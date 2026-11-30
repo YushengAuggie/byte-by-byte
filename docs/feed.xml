@@ -5,8 +5,510 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 28 Nov 2026 16:30:49 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 30 Nov 2026 16:16:40 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-11-30</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-11-30</guid>
+      <pubDate>Mon, 30 Nov 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Expert Synthesis</h2>
+
+<p>&gt; Day 161 | Synthesis Mode: CAP vs PACELC — 真实系统的一致性选择</p>
+
+<hr/>
+
+<h2>一致性光谱深度对比：从 CAP 到 PACELC</h2>
+
+<p><strong>想象你是 Amazon 首席架构师。</strong> DynamoDB 在网络分区时，到底该拒绝写入（强一致）还是继续接受写入（高可用）？这个决定影响数亿用户。</p>
+
+<hr/>
+
+<h3>🔄 CAP 定理（Day 12）的局限</h3>
+
+<p>CAP 只描述<strong>故障时</strong>的权衡。真实系统 99.9% 的时间都在正常运行，这时 CAP 什么都没说。</p>
+
+<pre><code>
+CAP 三角:
+  C (Consistency)     — 所有节点看到相同数据 (Linearizability)
+  A (Availability)    — 每个请求都得到响应
+  P (Partition Tol.)  — 网络分区时系统仍可运行
+
+现实: P 是必然的 → 真正选择只有 CP vs AP
+</code></pre>
+
+<hr/>
+
+<h3>🎯 PACELC：完整的一致性模型</h3>
+
+<pre><code>
+If   Partition → 选 Availability (AP) 或 Consistency (CP)
+Else (正常运行) → 选 Latency (低延迟) 或 Consistency (强一致)
+</code></pre>
+
+<p><strong>真实系统对照表：</strong></p>
+
+<p>| 系统 | 分区时 | 正常时 | 典型场景 |</p>
+<p>|------|--------|--------|----------|</p>
+<p>| DynamoDB | AP | EL | 购物车、会话 |</p>
+<p>| Zookeeper / etcd | CP | EC | 分布式锁、Leader选举 |</p>
+<p>| Cassandra | AP | EL | 时序、日志 |</p>
+<p>| Google Spanner | CP | EC | 金融交易 |</p>
+<p>| PostgreSQL (single) | CP | EC | 通用 CRUD |</p>
+<p>| CockroachDB | CP | EC | 全球分布式 SQL |</p>
+
+<hr/>
+
+<h3>🏗️ 写路径架构对比</h3>
+
+<pre><code>
+强一致 (CP) 写路径:
+  Client ──→ Leader
+               │ Replicate Log Entry
+               ├──→ Follower1 ──ACK──┐
+               ├──→ Follower2 ──ACK──┤ Quorum (W &gt; N/2)
+               └──→ Follower3        │
+  Client ←── ACK (only after majority confirms)
+
+最终一致 (AP) 写路径:
+  Client ──→ Any Node ──ACK──→ Client (immediately)
+               │
+               └──→ Background async replication
+                    (eventual propagation, possible conflicts)
+</code></pre>
+
+<p><strong>Quorum 读写：当 W + R &gt; N 时保证强一致</strong></p>
+<p>- N=3, W=2, R=2 → 强一致 ✅</p>
+<p>- N=3, W=1, R=1 → 高性能，最终一致 ⚡</p>
+
+<hr/>
+
+<h3>⚠️ 高频坑（面试必避）</h3>
+
+<p><strong>坑1：混淆&quot;一致性&quot;含义</strong></p>
+<p>- CAP 的 C = <strong>Linearizability</strong>（写后立刻读到）</p>
+<p>- ACID 的 C = <strong>约束不被破坏</strong>（外键、唯一键）</p>
+<p>- 完全不同！面试时务必说清楚你指的哪个</p>
+
+<p><strong>坑2：认为 CP = 低可用</strong></p>
+<p>Spanner SLA 是 99.999%。CP 只是说<strong>分区时</strong>拒绝请求，正常时照常服务。</p>
+
+<p><strong>坑3：一刀切选 CP 或 AP</strong></p>
+<p>同一个系统不同操作可选不同策略：</p>
+<pre><code>
+# DynamoDB 示例 — 同一个表，不同一致性读
+dynamodb.get_item(
+    TableName=&#x27;Orders&#x27;,
+    Key={&#x27;order_id&#x27;: &#x27;123&#x27;},
+    ConsistentRead=True   # CP: 强一致，慢2x，贵2x
+    # ConsistentRead=False  # AP: 最终一致，默认，更快
+)
+</code></pre>
+
+<hr/>
+
+<h3>🎓 面试答题框架</h3>
+
+<p>1. <strong>明确业务容忍度</strong> — &quot;用户能接受读到 1 秒前的数据吗？&quot;</p>
+<p>2. <strong>分析故障场景</strong> — &quot;发生跨 AZ 分区时，优先保证哪方？&quot;</p>
+<p>3. <strong>选择实现策略</strong> — Quorum / Leader-based / CRDTs</p>
+<p>4. <strong>说明监控指标</strong> — replication lag、conflict rate、read-repair frequency</p>
+
+<hr/>
+
+<p>📚 <strong>References</strong></p>
+<p>- [PACELC — Daniel Abadi (2012)](https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf)</p>
+<p>- [Consistency Models — Jepsen.io](https://jepsen.io/consistency)</p>
+<p>- [DynamoDB Read Consistency — AWS Docs](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html)</p>
+
+<p>🧒 <strong>ELI5</strong>: 你和朋友各有一本同步账本。CP = &quot;联系不上就停止记录，等恢复后再继续&quot;；AP = &quot;联系不上也继续记，之后合并（可能有冲突）&quot;。银行用 CP，购物车用 AP。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — #45 Jump Game II (Medium) — Greedy (3/8)</h2>
+
+<p>&gt; 🧩 <strong>贪心模式 (3/8)</strong> — 建立在 Day 158 (#55 Jump Game) 的模版基础上</p>
+
+<hr/>
+
+<p>🔗 [LeetCode #45](https://leetcode.com/problems/jump-game-ii/) 🟡 Medium | 📹 [NeetCode](https://neetcode.io/problems/jump-game-ii)</p>
+
+<hr/>
+
+<h2>与上一题的关键区别</h2>
+
+<p>| | Jump Game (#55) | Jump Game II (#45) |</p>
+<p>|--|--|--|</p>
+<p>| 问题 | <strong>能否</strong>到达终点？ | <strong>最少几跳</strong>到达终点？ |</p>
+<p>| 返回 | bool | int |</p>
+<p>| 贪心策略 | 维护最远可达 | 维护当前窗口边界 |</p>
+
+<p>前一题 (Day 159)：只需要维护 <code>max_reach</code>，到终点返回 True。</p>
+<p>这一题：需要知道&quot;当前跳&quot;能覆盖多远，到边界时<strong>强制跳一次</strong>。</p>
+
+<hr/>
+
+<h2>🎯 贪心直觉</h2>
+
+<p>把每一跳看作一个&quot;窗口&quot;：</p>
+<pre><code>
+nums = [2, 3, 1, 1, 4]
+         ^
+索引:    0  1  2  3  4
+
+第0跳: 站在 index 0, 可以跳到 [1..2]
+       窗口 [0..2] 内最远能到: max(1+3, 2+1) = index 4 → 一跳内能到终点
+第1跳: 窗口 [1..2] 变成下一跳的起点范围
+       到达终点，答案 = 2
+</code></pre>
+
+<hr/>
+
+<h2>🐍 Python 解法（BFS 层次思维）</h2>
+
+<pre><code>
+def jump(nums: list[int]) -&gt; int:
+    jumps = 0
+    cur_end = 0    # current jump&#x27;s window end
+    far_reach = 0  # farthest we can reach within current window
+
+    for i in range(len(nums) - 1):  # don&#x27;t need to jump from last
+        far_reach = max(far_reach, i + nums[i])  # extend reach
+
+        if i == cur_end:   # exhausted current window → must jump
+            jumps += 1
+            cur_end = far_reach  # next window starts
+
+            if cur_end &gt;= len(nums) - 1:
+                break  # already reached the end
+
+    return jumps
+
+# Trace on [2, 3, 1, 1, 4]:
+# i=0: far=max(0, 0+2)=2, i==cur_end(0) → jumps=1, cur_end=2
+# i=1: far=max(2, 1+3)=4, i!=cur_end(2)
+# i=2: far=max(4, 2+1)=4, i==cur_end(2) → jumps=2, cur_end=4 ≥ 4 → break
+# return 2 ✅
+
+# Trace on [2, 3, 0, 1, 4]:  (注意 nums[2]=0)
+# i=0: far=max(0,0+2)=2, i==cur_end(0) → jumps=1, cur_end=2
+# i=1: far=max(2,1+3)=4, i!=cur_end(2)
+# i=2: far=max(4,2+0)=4, i==cur_end(2) → jumps=2, cur_end=4 ≥ 4 → break
+# return 2 ✅
+</code></pre>
+
+<hr/>
+
+<h2>📊 复杂度</h2>
+<p>- Time: <strong>O(n)</strong> — 每个元素访问一次</p>
+<p>- Space: <strong>O(1)</strong> — 只用三个变量</p>
+
+<hr/>
+
+<h2>🔄 举一反三 — Greedy 块 (#3/8)</h2>
+
+<p>| 题 | 贪心关键 |</p>
+<p>|---|---------|</p>
+<p>| <strong>#53 MaxSubarray</strong> (1/8) | 负数前缀立刻重置 |</p>
+<p>| <strong>#55 Jump Game</strong> (2/8) | 维护 max_reach，能否 ≥ n-1 |</p>
+<p>| <strong>#45 Jump Game II</strong> (3/8) | 窗口到边界时强制跳，统计跳数 |</p>
+<p>| <strong>#134 Gas Station</strong> (4/8, 下次) | 局部亏损可由后续补偿 |</p>
+
+<hr/>
+
+<h2>📝 Quiz</h2>
+
+<pre><code>
+{&quot;question&quot;:&quot;nums=[2,3,0,1,4]，jump()应返回？&quot;,&quot;options&quot;:[&quot;1&quot;,&quot;2&quot;,&quot;3&quot;,&quot;4&quot;],&quot;correct_index&quot;:1}
+</code></pre>
+
+<p>&gt; 提示：LeetCode #45 保证输入一定可到达终点。上方 trace 已逐步演示了答案。</p>
+
+<hr/>
+
+<p>📚 <strong>References</strong></p>
+<p>- [LeetCode #45 官方题解](https://leetcode.com/problems/jump-game-ii/solutions/)</p>
+<p>- [NeetCode 视频](https://neetcode.io/problems/jump-game-ii)</p>
+<p>- [Greedy Algorithms — CLRS Chapter 16](https://mitpress.mit.edu/books/introduction-algorithms-fourth-edition)</p>
+
+<p>🧒 <strong>ELI5</strong>: 你在石头上跳，每块石头上写着&quot;最多能跳几格&quot;。你想用最少次数跳到终点。每次都在当前&quot;这跳能到的范围&quot;里，找到最远的落脚点，然后跳过去——就像青蛙每次都选视野最远的那块石头。</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Expert Synthesis</h2>
+
+<p>&gt; Day 161 | Synthesis: 当你成为技术决策的&quot;最后一道防线&quot;</p>
+
+<hr/>
+
+<h2>场景：你发现一个即将上线的系统存在根本性架构缺陷</h2>
+
+<p><strong>情景设定</strong>: 距 Q4 关键产品上线 2 周，你 Code Review 时发现新服务的数据库设计会在 6 个月内造成严重的性能瓶颈。PM 已对外承诺日期，团队士气高涨。</p>
+
+<hr/>
+
+<h3>为什么这道题难</h3>
+
+<p>这不是&quot;推迟上线 vs 按时上线&quot;的简单二选一。真正的挑战是：</p>
+<p>- 技术问题有<strong>不确定性</strong>（也许不会那么快爆炸）</p>
+<p>- 组织有<strong>惯性</strong>（已经 commit 的事很难撤回）</p>
+<p>- 你的信誉在<strong>两个方向</strong>都有风险（报假警 vs 沉默埋雷）</p>
+
+<hr/>
+
+<h3>STAR 拆解</h3>
+
+<p><strong>Situation</strong>: 量化问题。&quot;当前设计在 N 行数据下会有 O(n²) 查询&quot;——用数据说话，不用感觉。</p>
+
+<p><strong>Task</strong>: 明确你的角色。你不是 PM，不用决定是否推迟。你的任务是<strong>让决策者有完整信息</strong>。</p>
+
+<p><strong>Action (分层沟通)</strong>:</p>
+<p>1. <strong>先打草稿，别直接开会</strong> — 写一个 1 页的技术备忘录：问题、影响规模、三个方案（激进修复/渐进修复/上线后修复+监控）及各自风险</p>
+<p>2. <strong>先找盟友</strong> — 和直属 TL 或另一个 senior engineer 核实你的判断，避免误判</p>
+<p>3. <strong>带方案，不带炸弹</strong> — &quot;我发现了一个问题，这里有三个选项&quot; vs &quot;这个设计很糟糕我们不能上线&quot;</p>
+<p>4. <strong>设置决策 deadline</strong> — &quot;我需要在周三前知道我们走哪条路，否则修复窗口关闭&quot;</p>
+
+<p><strong>Result</strong>: 记录结论和你的建议，无论结果如何。如果决定带着风险上线，确保监控到位并有回滚预案。</p>
+
+<hr/>
+
+<h3>❌ 常见失误 vs ✅ Senior 做法</h3>
+
+<p>| ❌ | ✅ |</p>
+<p>|---|---|</p>
+<p>| 只说问题，不带方案 | 永远带至少 2 个选项 |</p>
+<p>| 在大群/开会时当众&quot;揭发&quot; | 先私下和负责人沟通 |</p>
+<p>| 用&quot;这个设计很烂&quot;这类措辞 | &quot;这个方案在 X 场景下会有 Y 风险&quot; |</p>
+<p>| 推迟上线后不跟进修复 | 上线后 sprint 里安排 remediation |</p>
+<p>| 被否决后就完全放手 | 记录决定，设置回顾节点 |</p>
+
+<hr/>
+
+<h3>Staff/Principal 加分项</h3>
+
+<p>- <strong>制度化</strong>：这次事件后推动&quot;架构评审清单&quot;，不靠个人英雄主义发现问题</p>
+<p>- <strong>归因思维</strong>：这个缺陷是怎么漏进 Review 流程的？怎么改流程？</p>
+<p>- <strong>心理安全</strong>：你的处理方式会影响下一个发现问题的人是否敢说出来</p>
+
+<hr/>
+
+<h3>一句话 Takeaway</h3>
+
+<p>&gt; &quot;你的工作不是做决定，是让决定被做得更好。带着数据、带着选项、带着尊重——然后让决策者决定。&quot;</p>
+
+<p>📚 <strong>References</strong></p>
+<p>- [Staff Engineer: Leadership beyond the management track — Will Larson](https://staffeng.com/book)</p>
+<p>- [The Art of Saying No at Work — Harvard Business Review](https://hbr.org/2020/09/how-to-say-no-when-it-matters-most)</p>
+<p>- [Blameless Post-Mortems — Google SRE Book](https://sre.google/sre-book/postmortem-culture/)</p>
+
+<p>🧒 <strong>ELI5</strong>: 想象你在建积木塔，发现底部有块歪了。别直接推倒，也别假装没看见。告诉大家：&quot;这块歪了，我们可以现在扶正（慢），或者先撑住继续建等稳了再修（快但有风险）。你们选。&quot;</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — Expert Synthesis</h2>
+
+<p>&gt; Day 161 | Synthesis: Python 内存模型深度 — 对象、引用与 <code>__slots__</code></p>
+
+<hr/>
+
+<h2>你以为你懂 Python 对象，但你真的懂吗？</h2>
+
+<pre><code>
+import sys
+
+x = 42
+y = 42
+print(x is y)      # True — why?
+
+a = 1000
+b = 1000
+print(a is b)      # False — why?!
+
+# CPython intern small integers [-5, 256]
+# 42 is cached → same object
+# 1000 is NOT cached → different objects every time
+print(sys.getrefcount(x))  # count + 1 (for the getrefcount arg itself)
+</code></pre>
+
+<hr/>
+
+<h2>Python 对象的内存布局</h2>
+
+<p>每个 Python 对象在内存中都有一个 <code>PyObject</code> 头：</p>
+
+<pre><code>
+PyObject (基础对象):
+  ┌─────────────────┐
+  │ ob_refcnt (8B)  │  — 引用计数
+  │ ob_type   (8B)  │  — 指向 type 对象的指针
+  └─────────────────┘
+  ... 实际数据 ...
+
+一个空 dict:   240 bytes
+一个空 list:   56 bytes
+一个 int(0):   28 bytes
+一个 str(&quot;a&quot;): 50 bytes
+</code></pre>
+
+<hr/>
+
+<h2>`__slots__` — 生产级内存优化</h2>
+
+<pre><code>
+import sys
+from dataclasses import dataclass
+
+# Without __slots__ — each instance has a __dict__
+class PointDict:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+# With __slots__ — no __dict__, fixed attribute layout
+class PointSlots:
+    __slots__ = (&#x27;x&#x27;, &#x27;y&#x27;)
+
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+p1 = PointDict(1.0, 2.0)
+p2 = PointSlots(1.0, 2.0)
+
+print(sys.getsizeof(p1))           # ~48 bytes (+ __dict__ ~232 bytes)
+print(sys.getsizeof(p2))           # ~56 bytes total — no __dict__
+
+# 百万实例场景:
+# PointDict:  ~280MB
+# PointSlots: ~56MB  — 5x memory reduction
+
+# Real benchmark:
+import tracemalloc
+tracemalloc.start()
+items = [PointSlots(i, i) for i in range(1_000_000)]
+_, peak = tracemalloc.get_traced_memory()
+print(f&quot;Peak: {peak / 1024 / 1024:.1f} MB&quot;)  # ~56 MB
+tracemalloc.stop()
+</code></pre>
+
+<hr/>
+
+<h2>循环引用与垃圾回收</h2>
+
+<pre><code>
+import gc
+
+class Node:
+    def __init__(self, val):
+        self.val = val
+        self.next = None
+
+# 循环引用 — refcount 永不归 0
+a = Node(1)
+b = Node(2)
+a.next = b
+b.next = a   # cycle!
+
+del a, b     # refcount drops to 1 (not 0) — NOT freed by refcounting
+gc.collect() # generational GC detects and collects the cycle
+
+# 生产建议: 用 weakref 打破循环
+import weakref
+
+class Node:
+    __slots__ = (&#x27;val&#x27;, &#x27;next&#x27;)
+    def __init__(self, val):
+        self.val = val
+        self.next = None   # use weakref.ref() for back-pointers
+</code></pre>
+
+<hr/>
+
+<h2>🧠 高频面试场景</h2>
+
+<p><strong>Q: 为什么 <code>[] == []</code> 是 True，但 <code>[] is []</code> 是 False？</strong></p>
+<p>- <code>==</code> 调用 <code>__eq__</code>，比较内容（结构相等）</p>
+<p>- <code>is</code> 比较对象 id（内存地址），两个空列表是不同对象</p>
+
+<p><strong>Q: <code>copy.copy</code> vs <code>copy.deepcopy</code> 的区别？</strong></p>
+<pre><code>
+import copy
+a = [[1, 2], [3, 4]]
+b = copy.copy(a)      # shallow: b[0] is a[0] → True
+c = copy.deepcopy(a)  # deep:    c[0] is a[0] → False
+</code></pre>
+
+<p><strong>Q: 什么时候用 <code>__slots__</code>？</strong></p>
+<p>- 大量实例（&gt;10万）的数据容器</p>
+<p>- 实时系统需要低 GC 压力</p>
+<p>- <strong>不适用</strong>：需要动态添加属性、需要 <code>__dict__</code> 的 mixin 场景</p>
+
+<hr/>
+
+<p>📚 <strong>References</strong></p>
+<p>- [Python Memory Management — Real Python](https://realpython.com/python-memory-management/)</p>
+<p>- [CPython Source: Objects/object.c](https://github.com/python/cpython/blob/main/Objects/object.c)</p>
+<p>- [Python <code>__slots__</code> — Python Docs](https://docs.python.org/3/reference/datamodel.html#slots)</p>
+
+<p>🧒 <strong>ELI5</strong>: Python 里每个变量都是贴着名字标签的盒子。<code>__slots__</code> 就像预定了固定格子的抽屉，省空间；普通对象则是随时可以加格子的百宝箱，灵活但费空间。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — News Roundup</h2>
+
+<p>&gt; Day 161 | November 30, 2026</p>
+
+<hr/>
+
+<h2>本周 AI 大事件</h2>
+
+<h3>🔮 1. Agentic AI 进入规模化部署阶段</h3>
+
+<p>据 McKinsey 2026 State of AI 报告（来源：[buildez.ai](https://buildez.ai/blog/ai-trends-november-2026-whats-changing)），40% 的大型企业已在规模化部署 AI Agents，较去年的 27% 显著提升。这些自主 Agent 能完成多步骤任务——计划、执行、监控、自我纠错——无需人工持续干预。</p>
+
+<p><strong>据报道</strong>，OpenAI 的代码 Agent Codex 在某些企业内部已承担了相当比例的日常编码工作。</p>
+
+<p><strong>工程师视角 / Engineer Take</strong>: Agent 大规模落地意味着你的系统会越来越多地被<strong>其他 AI</strong> 调用，而不是人类。API 设计要更考虑机器可理解性：清晰的错误码、幂等操作、结构化响应。</p>
+
+<hr/>
+
+<h3>🛡️ 2. AI 或将威胁现代加密体系</h3>
+
+<p>《卫报》报道（来源：[theguardian.com](https://www.theguardian.com/technology/2026/nov/28/ai-artificial-intelligence-encryption-global-chaos)），专家开始担忧强大 AI 模型可能破解支撑现代加密的数学难题，据报道这对银行系统、外交通信和个人隐私数据安全均有潜在影响。</p>
+
+<p><strong>工程师视角 / Engineer Take</strong>: 这加速了后量子密码学（Post-Quantum Cryptography）的部署紧迫性。NIST 已于 2024 年标准化了首批 PQC 算法（CRYSTALS-Kyber, CRYSTALS-Dilithium）。现在写新系统要考虑<strong>密码算法可替换性</strong>。</p>
+
+<hr/>
+
+<h3>💰 3. Anthropic IPO 临近，全球 AI 投资破万亿</h3>
+
+<p>据报道（来源：[aiedgeinsights.com](https://aiedgeinsights.com/ai-news-today-november-29-2026-top-ai-developments/)），Anthropic 正在推进 IPO，前九个月营收据报道达 $33.24B。与此同时，2026 年全球企业 AI 投资据报道已超 $1 万亿，较 2025 年增长约 46%。</p>
+
+<p>AI 市场整体规模据估计约 $539.5B，预计 2027 年将达 $737.5B。</p>
+
+<p><strong>工程师视角 / Engineer Take</strong>: 钱在涌入，但面试官会越来越关心你是否能<strong>证明 ROI</strong>。系统设计时除了可扩展性，还要考虑 AI 功能的成本追踪和效益量化。</p>
+
+<hr/>
+
+<h2>🔑 本周关键词</h2>
+
+<p>| 中文 | English | 一句话解释 |</p>
+<p>|------|---------|-----------|</p>
+<p>| 自主 Agent | Agentic AI | 能多步骤规划执行的 AI |</p>
+<p>| 后量子密码 | Post-Quantum Cryptography | 抵抗量子计算机的加密算法 |</p>
+<p>| AI 推理成本 | Inference Cost | 每次调用 AI 的计算/财务成本 |</p>
+
+<hr/>
+
+<p>📚 <strong>Sources</strong></p>
+<p>- [McKinsey State of AI 2026 via buildez.ai](https://buildez.ai/blog/ai-trends-november-2026-whats-changing)</p>
+<p>- [AI &amp; Encryption Threat — The Guardian, Nov 28](https://www.theguardian.com/technology/2026/nov/28/ai-artificial-intelligence-encryption-global-chaos)</p>
+<p>- [AI News Nov 29, 2026 — AI Edge Insights](https://aiedgeinsights.com/ai-news-today-november-29-2026-top-ai-developments/)</p>
+
+<p>🧒 <strong>ELI5</strong>: AI 这周很忙：越来越多公司在用 AI 机器人自动干活了；有人担心超强 AI 可以破解&quot;密码锁&quot;；而 AI 公司自己也在上市赚大钱。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-11-28</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
