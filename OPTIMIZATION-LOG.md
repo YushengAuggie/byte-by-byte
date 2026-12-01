@@ -1294,3 +1294,31 @@ _Report-only run — no code changes made._
 - Delivery rate (7d): 7/7
 - Cron errors: none (optimizer lastRunStatus=ok, lastRunError=null)
 - Current day: 160, lastSentDate: 2026-11-28
+
+## 2026-12-01 Optimization Run
+
+### Issues Found
+
+- **P0 (Telegram delivery fully broken since ~Nov 28):** Every Telegram send attempt fails with
+  `openclaw exited 1: Node.js >=22.22.3 <23, >=24.15.0 <25, or >=25.9.0 is required (current: v25.6.1)`.
+  The system `node` at `/usr/local/bin/node` is **v25.6.1**, which falls in the unsupported gap between
+  the 25.x range floor (`>=25.9.0`) and the 24.x range. All 3 retries fail on every run (Nov 28, 29, 30).
+  **Impact:** Telegram notifications to Yusheng (<telegram-target>) are not being delivered. **Email delivery is
+  unaffected** (SMTP path is independent — Nov 30 and Dec 1 both OK). Also blocks `openclaw cron list` from
+  returning output in this run (empty/failed), so cron error state could not be inspected.
+  **Fix (manual):** bump node to a supported version — `nvm install 24 && nvm use 24 && nvm alias default 24`
+  (or node >=25.9.0), then confirm `node -v` and re-test `logs/delivery.log`.
+
+- **P0 (Nov 29 missed entirely):** No `archive/2026-11-29-*.md` files and no `email-send-log.json` entry for
+  2026-11-29 (Sunday). Content was neither generated nor emailed that day — a genuine gap, not just a Telegram
+  failure. Nov 28 (Sat) and Nov 30 (Mon) both produced content normally, so this is an isolated single-day miss.
+  **Fix (manual):** investigate the Sunday cron run for 2026-11-29; consider a backup-send staleness check that
+  flags a day with no archive AND no email-log entry.
+
+- **P2:** `openclaw cron list --json` returned non-JSON/empty (downstream of the node version P0), so cron
+  job error-state metrics are unavailable this run. Will re-evaluate once node is fixed.
+
+### Metrics
+- Delivery rate (7d, email): 6/7 — missed 2026-11-29 (Sun)
+- Telegram delivery: 0/3 recent runs (node version block) — P0
+- Cron errors: unavailable (cron list blocked by node version P0)
