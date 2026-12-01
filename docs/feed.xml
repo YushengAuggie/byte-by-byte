@@ -5,8 +5,538 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 30 Nov 2026 16:16:40 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 01 Dec 2026 16:15:06 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-01</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-01</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 162 (Synthesis)</h2>
+
+<p>&gt; <strong>综合模式</strong> — 60个精选话题已全部覆盖。今天串联分布式系统核心概念。</p>
+
+<hr/>
+
+<h2>分布式事务设计模式深度对比 — 2PC vs Saga vs Transactional Outbox</h2>
+
+<h3>场景：为什么分布式事务难？</h3>
+
+<p>想象你在设计一个电商平台（Day 36 曾覆盖）。用户下单，需要<strong>原子地</strong>完成：</p>
+
+<p>1. 扣库存 → <code>inventory-service</code></p>
+<p>2. 扣余额 → <code>payment-service</code></p>
+<p>3. 创建订单 → <code>order-service</code></p>
+
+<p>三个服务，三个数据库。传统 <code>BEGIN/COMMIT</code> 不管用了。</p>
+
+<hr/>
+
+<h3>方案一：2PC（两阶段提交）</h3>
+
+<pre><code>
+Coordinator ──→ Phase 1 (Prepare): &quot;你准备好提交了吗？&quot;
+              → 所有参与者回复 &quot;Yes&quot;
+Coordinator ──→ Phase 2 (Commit):  &quot;提交！&quot;
+</code></pre>
+
+<p><strong>缺点（面试必答）：</strong></p>
+<p>- <strong>阻塞协议</strong>：协调者挂了，所有参与者持锁无限等待</p>
+<p>- 单点故障，低吞吐量</p>
+<p>- 不跨异构系统（如 MySQL + Kafka）</p>
+
+<hr/>
+
+<h3>方案二：Saga 模式（Day 13 消息队列的实际应用）</h3>
+
+<p>每一步都有对应的<strong>补偿事务</strong>：</p>
+
+<pre><code>
+Order Created → Reserve Inventory → Charge Payment
+     ↕ 失败?          ↕ 失败?
+Cancel Order  ← Release Inventory ← Refund
+</code></pre>
+
+<p>两种实现方式：</p>
+
+<p>| 方式 | 机制 | 优点 | 缺点 |</p>
+<p>|---|---|---|---|</p>
+<p>| <strong>Choreography</strong>（编舞） | 事件驱动，服务自治 | 低耦合 | 难调试 |</p>
+<p>| <strong>Orchestration</strong>（编排） | 中央协调器（Saga Orchestrator） | 易追踪 | 中心化风险 |</p>
+
+<p>&gt; AWS Step Functions、Temporal.io 都是编排模式的实现。</p>
+
+<hr/>
+
+<h3>方案三：Transactional Outbox（本地消息表）</h3>
+
+<p>解决&quot;本地 DB 写 + 发 MQ 消息&quot;的原子性问题：</p>
+
+<pre><code>
+-- 在同一个本地事务里做两件事
+BEGIN TRANSACTION;
+  INSERT INTO orders (id, user_id, amount) VALUES (...);
+  INSERT INTO outbox (event_type, payload) VALUES (&#x27;ORDER_CREATED&#x27;, &#x27;{&quot;id&quot;:...}&#x27;);
+COMMIT;
+
+-- 独立 Relay 进程：轮询 outbox → 发 Kafka → 删除记录
+</code></pre>
+
+<p>这样即使 Kafka 暂时不可用，消息也不会丢失。</p>
+
+<hr/>
+
+<h3>核心权衡总结</h3>
+
+<p>| | 2PC | Saga | Outbox |</p>
+<p>|---|---|---|---|</p>
+<p>| 一致性 | <strong>强一致</strong> | 最终一致 | 最终一致 |</p>
+<p>| 可用性 | 低（阻塞） | <strong>高</strong> | <strong>高</strong> |</p>
+<p>| 适用场景 | 单公司内部 DB | 微服务跨服务 | 本地 DB + MQ |</p>
+<p>| 复杂度 | 中 | 高（需补偿逻辑） | 中 |</p>
+
+<hr/>
+
+<h3>别踩这个坑 ⚠️</h3>
+
+<p><strong>Saga 的幂等性陷阱</strong>：补偿事务可能执行多次（网络重试）。每个操作必须设计为幂等——用 <code>idempotency_key</code> 防止重复扣款。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://microservices.io/patterns/data/saga.html</p>
+<p>- https://microservices.io/patterns/data/transactional-outbox.html</p>
+<p>- https://martinfowler.com/bliki/TwoPhaseCommit.html</p>
+
+<h3>🧒 ELI5</h3>
+<p>你和两个朋友分别去不同超市买火锅食材，要么全买成功，要么全退货。2PC 是你们在超市门口打电话确认后才一起刷卡——但如果协调者的手机没电，大家都在门口傻等。Saga 是每人独立买，买失败了就去退之前买的东西。Outbox 是在同一张购物清单上同时写&quot;买菜&quot;和&quot;转账记录&quot;，不会出现买了菜但没付钱的情况。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 162</h2>
+
+<p>🧩 <strong>贪心模式 Greedy (4/8)</strong> — building on the template from Day 159 (Jump Game II)</p>
+
+<p><strong>今日题目：</strong> #134 Gas Station 🟡 Medium</p>
+
+<p>🔗 https://leetcode.com/problems/gas-station/</p>
+<p>📹 https://neetcode.io/problems/gas-station</p>
+
+<hr/>
+
+<h2>与模版的关联</h2>
+
+<p>贪心模版核心：<strong>局部最优 → 全局最优</strong>。</p>
+
+<p>Gas Station 的贪心洞察：</p>
+<p>- 如果从第 <code>i</code> 站出发，走到某一站 <code>j</code> 时油箱为负 → <code>i</code> 到 <code>j</code> 之间任何起点都不行</p>
+<p>- 因此直接把起点跳到 <code>j+1</code></p>
+
+<p>这是对 Jump Game (Day 159) 的<strong>变体</strong>：不是问&quot;能不能到达终点&quot;，而是&quot;从哪里出发才能绕一圈&quot;。</p>
+
+<hr/>
+
+<h2>真实类比</h2>
+
+<p>想象你开车环游中国，只有 N 个加油站。每站可以加 <code>gas[i]</code> 升油，从该站到下一站消耗 <code>cost[i]</code> 升油。从哪个城市出发才能跑完全程？</p>
+
+<hr/>
+
+<h2>问题分析</h2>
+
+<pre><code>
+gas  = [1, 2, 3, 4, 5]
+cost = [3, 4, 5, 1, 2]
+</code></pre>
+
+<p><strong>关键观察：</strong></p>
+<p>1. 如果 <code>sum(gas) &lt; sum(cost)</code>，无解</p>
+<p>2. 如果有解，解必定唯一</p>
+<p>3. 从 i 开始累计 <code>tank</code>，一旦 <code>tank &lt; 0</code>，重置起点为 <code>i+1</code></p>
+
+<hr/>
+
+<h2>Python 解法（贪心，O(n)）</h2>
+
+<pre><code>
+def canCompleteCircuit(gas: list[int], cost: list[int]) -&gt; int:
+    # Global check: total gas must be &gt;= total cost
+    if sum(gas) &lt; sum(cost):
+        return -1
+    
+    start = 0
+    tank = 0
+    
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        
+        # Can&#x27;t reach i+1 from current start → reset
+        if tank &lt; 0:
+            start = i + 1
+            tank = 0
+    
+    return start
+</code></pre>
+
+<p><strong>执行追踪：</strong></p>
+<pre><code>
+i=0: tank=1-3=-2 → start=1, tank=0
+i=1: tank=2-4=-2 → start=2, tank=0
+i=2: tank=3-5=-2 → start=3, tank=0
+i=3: tank=4-1=+3 → tank=3
+i=4: tank=3+5-2=6 → tank=6
+→ return 3 ✅
+</code></pre>
+
+<p><strong>复杂度：</strong></p>
+<p>- Time: O(n)</p>
+<p>- Space: O(1)</p>
+
+<hr/>
+
+<h2>举一反三：同一模式的其他题</h2>
+
+<p>| 题目 | 贪心思路 |</p>
+<p>|---|---|</p>
+<p>| #53 Maximum Subarray (Day 158) | 累计和为负就重置，记录最大值 |</p>
+<p>| #55 Jump Game (Day 159) | 维护 maxReach，贪心更新 |</p>
+<p>| #45 Jump Game II (Day 161) | 维护当前层 end，贪心跳到最远 |</p>
+<p>| <strong>#134 Gas Station (今天)</strong> | 累计油量为负就重置起点 |</p>
+
+<p>&gt; 核心模式：<strong>维护一个&quot;窗口状态&quot;，一旦状态&quot;无效&quot;就贪心重置</strong></p>
+
+<hr/>
+
+<h2>📝 Quiz</h2>
+
+<pre><code>
+{&quot;question&quot;:&quot;gas=[5,1,2,3,4], cost=[4,4,1,5,1]. canCompleteCircuit 返回什么？&quot;,&quot;options&quot;:[&quot;0&quot;,&quot;4&quot;,&quot;2&quot;,&quot;无解(-1)&quot;],&quot;correct_index&quot;:1}
+</code></pre>
+
+<p>&lt;details&gt;&lt;summary&gt;解析&lt;/summary&gt;</p>
+<p>sum(gas)=15, sum(cost)=15 有解。从 i=0: tank=1; i=1: tank=-2 → start=2; i=2: tank=1; i=3: tank=-1 → start=4; i=4: tank=3。return 4。</p>
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://leetcode.com/problems/gas-station/editorial/</p>
+<p>- https://neetcode.io/problems/gas-station</p>
+
+<h3>🧒 ELI5</h3>
+<p>你骑自行车环形跑道，有些站加油有些站耗油。如果你从某个起点出发，骑到某站时没油了，说明从这个起点出发到那个站之间的任何起点都不行——直接从下一站重新试。最终找到一个起点，能撑过所有站，它就是答案。</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 162 (Synthesis)</h2>
+
+<p>&gt; <strong>综合模式</strong> — 60个精选行为面试题已全部覆盖。今天聚焦 Staff+ 工程师的&quot;模糊战略决策&quot;场景。</p>
+
+<hr/>
+
+<h2>场景：当你被要求&quot;定义问题&quot;而不只是解决问题</h2>
+
+<p><strong>Staff+ 工程师与 Senior 工程师最大的区别是什么？</strong></p>
+
+<p>Senior 工程师拿到问题，把它解决得很好。</p>
+<p>Staff 工程师问：&quot;我们在解决正确的问题吗？&quot;</p>
+
+<hr/>
+
+<h2>题目</h2>
+
+<p>&gt; &quot;产品经理告诉你：&#x27;我们的 API 太慢了，帮我们优化一下。&#x27; 你会怎么做？&quot;</p>
+
+<hr/>
+
+<h2>为什么这道题难？</h2>
+
+<p>这不是技术题，是<strong>问题定义</strong>题。</p>
+<p>- &quot;API 太慢&quot;是症状，不是问题</p>
+<p>- 随便加缓存可能解决 20%，但真正的瓶颈可能在别处</p>
+<p>- Staff 工程师需要先把问题说清楚</p>
+
+<hr/>
+
+<h2>STAR 拆解</h2>
+
+<p><strong>Situation（情境）：</strong></p>
+<p>&gt; 我们的 checkout API p99 latency 是 800ms，PM 说用户在抱怨，要我优化。</p>
+
+<p><strong>Task（任务）：</strong></p>
+<p>&gt; 在承诺方案前，先确定根本原因——是数据库查询？还是下游服务调用？还是用户的感知问题（其实是前端问题）？</p>
+
+<p><strong>Action（行动）：</strong></p>
+<p>1. <strong>数据先行</strong>：查 Datadog traces，找出哪段最慢（DB? 外部 API? 序列化?）</p>
+<p>2. <strong>定义成功</strong>：p99 降到多少算成功？是所有 endpoint 还是关键路径？</p>
+<p>3. <strong>分层优化</strong>：</p>
+<p>- 快赢（1-2天）：加 Redis 缓存高频查询</p>
+<p>- 中期（1周）：数据库 index 优化，减少 N+1 查询</p>
+<p>- 长期（1月）：异步化非关键路径，引入 CDN edge</p>
+
+<p><strong>Result（结果）：</strong></p>
+<p>&gt; p99 从 800ms → 180ms。更重要的是：通过数据分析，发现 60% 的&quot;慢感知&quot;其实是前端串行发请求——加了 Promise.all 就解决了，根本不需要后端改动。</p>
+
+<hr/>
+
+<h2>❌ 差回答 vs ✅ 好回答</h2>
+
+<p>| ❌ 差 | ✅ 好 |</p>
+<p>|---|---|</p>
+<p>| &quot;我会加缓存&quot; | &quot;我先看 traces 找根因，再决定方案&quot; |</p>
+<p>| 直接开始优化 | 先对齐成功指标再动手 |</p>
+<p>| 只说技术方案 | 说清楚为什么这个顺序 |</p>
+
+<hr/>
+
+<h2>Senior / Staff Tips</h2>
+
+<p>- <strong>Staff 工程师的价值在于减少公司做错事的概率</strong>，而不只是做快</p>
+<p>- 面试时主动说&quot;我会先收集数据&quot;——展示你不会乱猜</p>
+<p>- 结尾必须有量化结果：数字让故事可信</p>
+
+<hr/>
+
+<h2>Key Takeaways</h2>
+
+<p>1. 拿到模糊需求 → 先量化问题、定义成功</p>
+<p>2. 分层优化：快赢 + 中期 + 长期，管理期待</p>
+<p>3. 数据分析可能颠覆假设——保持开放心态</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://staffeng.com/guides/being-staff</p>
+<p>- https://lethain.com/defining-staff-engineering/</p>
+<p>- https://martinfowler.com/articles/developer-effectiveness.html</p>
+
+<h3>🧒 ELI5</h3>
+<p>医生来了不直接开刀，先问你哪里疼、做检查。Staff 工程师也一样——先诊断，再治疗。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — Day 162 (Synthesis)</h2>
+
+<p>&gt; <strong>综合模式</strong> — 50个精选 Python 话题已全部覆盖。今天深入：<strong>asyncio + 信号量 + 连接池的完整组合模式</strong></p>
+
+<hr/>
+
+<h2>场景：高并发爬虫 — 把学过的全部串起来</h2>
+
+<p>你需要并发抓取 10,000 个 URL，同时：</p>
+<p>- 限制并发数（Semaphore，Day 48）</p>
+<p>- 复用 HTTP 连接（Connection Pooling，Day 78）</p>
+<p>- 失败重试（Retry with Backoff，Day 79）</p>
+<p>- 结构化日志（structlog，Day 87）</p>
+
+<p>这是一个把 <strong>5+ 个 Python Craft 话题</strong>融合的真实场景。</p>
+
+<hr/>
+
+<h2>完整实现</h2>
+
+<pre><code>
+import asyncio
+import aiohttp
+import structlog
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+log = structlog.get_logger()
+
+# Semaphore: max 50 concurrent requests (Day 48 asyncio patterns)
+SEM = asyncio.Semaphore(50)
+
+# Shared session = connection pooling (Day 78)
+# aiohttp.TCPConnector reuses TCP connections
+connector = aiohttp.TCPConnector(limit=100)
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+)
+async def fetch_one(session: aiohttp.ClientSession, url: str) -&gt; dict:
+    async with SEM:  # Limit concurrency
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            resp.raise_for_status()
+            text = await resp.text()
+            log.info(&quot;fetched&quot;, url=url, status=resp.status, length=len(text))
+            return {&quot;url&quot;: url, &quot;status&quot;: resp.status, &quot;length&quot;: len(text)}
+
+async def crawl(urls: list[str]) -&gt; list[dict]:
+    async with aiohttp.ClientSession(connector=connector) as session:
+        tasks = [fetch_one(session, url) for url in urls]
+        # gather with return_exceptions=True: failures don&#x27;t cancel others
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+    
+    successes = [r for r in results if isinstance(r, dict)]
+    failures  = [r for r in results if isinstance(r, Exception)]
+    log.info(&quot;crawl_done&quot;, total=len(urls), ok=len(successes), failed=len(failures))
+    return successes
+
+if __name__ == &quot;__main__&quot;:
+    import structlog
+    structlog.configure(processors=[structlog.dev.ConsoleRenderer()])
+    
+    urls = [f&quot;https://httpbin.org/get?n={i}&quot; for i in range(10)]
+    results = asyncio.run(crawl(urls))
+    print(f&quot;Got {len(results)} results&quot;)
+</code></pre>
+
+<pre><code>
+# pip install aiohttp tenacity structlog
+</code></pre>
+
+<hr/>
+
+<h2>各层职责回顾</h2>
+
+<p>| 组件 | 话题 | 作用 |</p>
+<p>|---|---|---|</p>
+<p>| <code>asyncio.Semaphore</code> | Day 48 | 控制并发上限，防止 OOM |</p>
+<p>| <code>TCPConnector(limit=100)</code> | Day 78 | 复用 TCP 连接，减少握手开销 |</p>
+<p>| <code>@retry(...)</code> | Day 79 | 自动退避重试，处理瞬时故障 |</p>
+<p>| <code>structlog</code> | Day 87 | 结构化日志，便于 Datadog/ELK 聚合 |</p>
+<p>| <code>gather(return_exceptions=True)</code> | Day 48 | 部分失败不影响其他任务 |</p>
+
+<hr/>
+
+<h2>关键决策点</h2>
+
+<p><strong>为什么 Semaphore 而不是直接设 <code>TCPConnector.limit</code>？</strong></p>
+<p>- <code>limit</code> 控制连接池大小（物理资源）</p>
+<p>- <code>Semaphore</code> 控制同时处于&quot;等待响应&quot;状态的协程数（逻辑并发）</p>
+<p>- 两者配合：连接够用，不会因等待响应而积压</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://docs.aiohttp.org/en/stable/client_advanced.html#connectors</p>
+<p>- https://tenacity.readthedocs.io/en/latest/</p>
+<p>- https://www.structlog.org/en/stable/</p>
+
+<h3>🧒 ELI5</h3>
+<p>餐厅厨房（连接池）有 100 个炉子，但同时只允许 50 个厨师进厨房（信号量）。进去了但菜炒失败了，就等一会儿再试（重试）。每道菜的情况都记在日志本上（结构化日志）。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 162 (Synthesis)</h2>
+
+<p>&gt; <strong>综合模式</strong> — 30个精选 AI 话题已全部覆盖。今天深入：<strong>RAG + 向量数据库 + 重排序的完整流水线</strong></p>
+
+<hr/>
+
+<h2>从 RAG 到生产级检索系统</h2>
+
+<p>Day 16 我们介绍了 RAG 基础，Day 18 覆盖了向量数据库。今天把它们串成<strong>生产可用的完整架构</strong>。</p>
+
+<hr/>
+
+<h2>为什么基础 RAG 还不够？</h2>
+
+<pre><code>
+用户问题 → embed → 向量检索 top-k → 喂给 LLM → 回答
+</code></pre>
+
+<p>这个流程在实际中有三个痛点：</p>
+<p>1. <strong>向量相似度 ≠ 语义相关</strong>：embedding 有时把&quot;Apple 公司&quot;和&quot;苹果水果&quot;混淆</p>
+<p>2. <strong>top-k 噪音</strong>：检索到的文档质量参差不齐，LLM 会被干扰</p>
+<p>3. <strong>context 窗口浪费</strong>：不相关的文档占据 token</p>
+
+<hr/>
+
+<h2>生产级检索流水线</h2>
+
+<pre><code>
+Query
+  ↓
+[Query Rewriting]        ← 用 LLM 把用户问题改写为更利于检索的形式
+  ↓
+[Hybrid Search]          ← 向量检索 + BM25 关键词检索，取并集
+  ↓
+[Re-ranking]             ← Cross-encoder 模型重新打分，精排 top-k
+  ↓
+[Context Compression]   ← 只保留每个文档最相关的片段
+  ↓
+[LLM Generation]
+</code></pre>
+
+<hr/>
+
+<h2>关键组件详解</h2>
+
+<h3>1. Hybrid Search（混合检索）</h3>
+<pre><code>
+# Dense (向量) + Sparse (BM25) 结合
+# Reciprocal Rank Fusion (RRF) 合并排名
+def rrf_score(rank: int, k: int = 60) -&gt; float:
+    return 1 / (k + rank)
+
+# 对两个排名列表取并集，每个文档得分求和
+</code></pre>
+
+<h3>2. Re-ranking（重排序）</h3>
+<pre><code>
+# pip install sentence-transformers
+from sentence_transformers import CrossEncoder
+
+reranker = CrossEncoder(&quot;cross-encoder/ms-marco-MiniLM-L-6-v2&quot;)
+
+# cross-encoder 同时看 query + document，比 bi-encoder 更准
+scores = reranker.predict([(query, doc) for doc in candidates])
+top_docs = [doc for _, doc in sorted(zip(scores, candidates), reverse=True)][:5]
+</code></pre>
+
+<p><strong>Bi-encoder vs Cross-encoder：</strong></p>
+<p>| | Bi-encoder | Cross-encoder |</p>
+<p>|---|---|---|</p>
+<p>| 速度 | 快（预计算） | 慢（实时计算） |</p>
+<p>| 精度 | 中 | 高 |</p>
+<p>| 用途 | 粗排（召回） | 精排（重排序） |</p>
+
+<hr/>
+
+<h2>完整流水线代码骨架</h2>
+
+<pre><code>
+async def rag_pipeline(query: str, vector_db, bm25_index) -&gt; str:
+    # Step 1: Query rewriting
+    rewritten = await llm.complete(f&quot;Rewrite for retrieval: {query}&quot;)
+    
+    # Step 2: Hybrid retrieval
+    dense_results = vector_db.search(embed(rewritten), top_k=20)
+    sparse_results = bm25_index.search(rewritten, top_k=20)
+    candidates = rrf_merge(dense_results, sparse_results)  # top 20
+    
+    # Step 3: Re-rank
+    top5 = reranker.rerank(query, candidates, top_k=5)
+    
+    # Step 4: Generate
+    context = &quot;\n---\n&quot;.join(doc.text for doc in top5)
+    return await llm.complete(f&quot;Context:\n{context}\n\nQuestion: {query}&quot;)
+</code></pre>
+
+<hr/>
+
+<h2>效果对比（典型提升）</h2>
+
+<p>| 配置 | Recall@5 |</p>
+<p>|---|---|</p>
+<p>| 基础向量检索 | ~65% |</p>
+<p>| + BM25 混合 | ~72% |</p>
+<p>| + Re-ranking | ~83% |</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://www.pinecone.io/learn/series/rag/rerankers/</p>
+<p>- https://www.sbert.net/docs/cross_encoder/pretrained_models.html</p>
+<p>- https://python.langchain.com/docs/modules/data_connection/retrievers/contextual_compression/</p>
+
+<h3>🧒 ELI5</h3>
+<p>图书馆找书：先用搜索系统找出 20 本可能相关的书（粗排），再让最懂这个领域的专家翻翻这 20 本，选出最有用的 5 本（精排）。两步走比一步准多了。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-11-30</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
