@@ -5,8 +5,755 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 01 Dec 2026 16:15:06 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 16:10:07 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-02</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-02</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<p>🏗️ <strong>系统设计 / System Design — Day 163 (综合篇)</strong></p>
+
+<h2>幂等性工程：世界级系统如何处理重复请求</h2>
+<h2>Idempotency Engineering: How World-Class Systems Handle Duplicate Requests</h2>
+
+<p>&gt; <strong>综合领域 / Synthesis:</strong> 支付系统 · 消息队列 · 分布式缓存 · URL短链 · 分布式锁</p>
+
+<hr/>
+
+<h3>🎯 核心问题 / The Core Problem</h3>
+
+<p>想象你在设计 Stripe 支付接口。用户点击&quot;支付&quot;，网络超时——他们又点了一次。</p>
+<p>你收到了两次请求：是扣一次还是扣两次？</p>
+
+<p>Imagine you&#x27;re designing Stripe&#x27;s payment API. User clicks &quot;Pay&quot;, network times out — they click again.</p>
+<p>You receive two requests: charge once or twice?</p>
+
+<p><strong>幂等性定义：</strong> <code>f(f(x)) = f(x)</code> — 重复执行相同操作，结果与执行一次相同。</p>
+
+<hr/>
+
+<h3>🏛️ 四种核心模式 / Four Core Patterns</h3>
+
+<p>#### 1. 幂等键 / Idempotency Keys (Stripe-style)</p>
+
+<pre><code>
+Client                    Server
+  |                          |
+  |-- POST /charge           |
+  |   Idempotency-Key: uuid1 |
+  |                          |-- Check Redis: uuid1?
+  |                          |   No → Process → Store result
+  |&lt;-- 200 {&quot;id&quot;: &quot;ch_123&quot;}  |
+  |                          |
+  |-- POST /charge (retry)   |
+  |   Idempotency-Key: uuid1 |
+  |                          |-- Check Redis: uuid1?
+  |                          |   Yes → Return cached result
+  |&lt;-- 200 {&quot;id&quot;: &quot;ch_123&quot;}  |  (no second charge)
+</code></pre>
+
+<p><strong>关键设计 / Key Design:</strong></p>
+<p>- 客户端生成 UUID → 服务端用 Redis SETNX 实现原子检查</p>
+<p>- TTL = 24小时（Stripe 的策略）</p>
+<p>- 存储：<code>key → {status, response_body}</code></p>
+
+<p>#### 2. 数据库唯一约束 / DB Unique Constraints</p>
+
+<pre><code>
+-- Add unique constraint to orders table
+CREATE TABLE orders (
+    id UUID PRIMARY KEY,
+    external_ref VARCHAR(64) UNIQUE,  -- client-supplied key
+    amount DECIMAL,
+    status VARCHAR(20)
+);
+-- Duplicate INSERT → violates UNIQUE → catch exception → return original result
+</code></pre>
+
+<p><strong>适用：</strong> 创建类操作（订单、用户注册）</p>
+<p><strong>不适用：</strong> 更新类操作（状态变更）</p>
+
+<p>#### 3. 条件更新 / Conditional Updates (CAS)</p>
+
+<pre><code>
+-- Optimistic lock — only update when precondition is met
+UPDATE payments
+SET status = &#x27;completed&#x27;, version = version + 1
+WHERE id = :id
+  AND status = &#x27;pending&#x27;           -- precondition
+  AND version = :expected_version; -- version check
+-- 0 rows affected → already processed, return current state
+</code></pre>
+
+<p>#### 4. 事件去重 / Event Deduplication (Kafka/SQS)</p>
+
+<pre><code>
+Message ID: msg-abc123
+Consumer processes → marks msg-abc123 as &quot;seen&quot; in Redis
+If msg-abc123 arrives again → skip (already processed)
+TTL = max expected redelivery window (e.g., 7 days)
+</code></pre>
+
+<hr/>
+
+<h3>⚖️ 关键权衡 / Key Tradeoffs</h3>
+
+<p>| 场景 | 推荐方案 | 原因 |</p>
+<p>|------|----------|------|</p>
+<p>| Payment API | Idempotency Key + Redis | 客户端控制，快速查找 |</p>
+<p>| Order creation | DB UNIQUE constraint | 数据库保证，零额外代码 |</p>
+<p>| State machine transitions | Conditional UPDATE | 状态已定义，自带幂等语义 |</p>
+<p>| Event processing | Message ID dedup | 解耦消费者逻辑 |</p>
+
+<hr/>
+
+<h3>🚫 常见陷阱 / Common Mistakes</h3>
+
+<p>1. <strong>仅在应用层去重</strong> — 两个实例同时收到请求，都通过了检查。<strong>必须用原子操作</strong>（Redis SETNX、DB UNIQUE、CAS）。</p>
+
+<p>2. <strong>幂等键 TTL 太短</strong> — 重试窗口比 TTL 长，第二次请求被当作新请求处理。</p>
+
+<p>3. <strong>忘记幂等性边界</strong> — 幂等键只保证&quot;同一个操作&quot;，真正的两笔不同支付不应被合并。</p>
+
+<p>4. <strong>下游不幂等</strong> — 你的服务幂等了，但你调用的第三方 API 不幂等（如短信服务）。需在调用前也做去重。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://stripe.com/docs/api/idempotent_requests — Stripe Idempotency Keys</p>
+<p>- https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/ — AWS Builder&#x27;s Library</p>
+<p>- https://brandur.org/idempotency-keys — Deep dive on idempotency keys</p>
+
+<h3>🧒 ELI5</h3>
+<p>如果你按了两次电梯按钮，电梯只来一次——这就是幂等性。</p>
+<p>If you press the elevator button twice, the elevator still comes only once — that&#x27;s idempotency.</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<p>💻 <strong>算法 / Algorithms — Day 163</strong></p>
+<p>🧩 <strong>贪心模式 (5/8)</strong> — building on the template from earlier in this block</p>
+
+<h2>#846 Hand of Straights — 🟡 Medium</h2>
+<p>🔗 https://leetcode.com/problems/hand-of-straights/</p>
+<p>📹 https://neetcode.io/problems/hand-of-straights</p>
+
+<hr/>
+
+<h3>🧩 Pattern Reminder (5/8 — Greedy)</h3>
+
+<p>这是贪心模式第5题（共8题）。前4题的脉络：</p>
+<p>- <strong>#53 Maximum Subarray</strong> → 局部最优：要么接受负数子数组，要么重新开始</p>
+<p>- <strong>#55/#45 Jump Game I/II</strong> → 局部最优：每步尽量跳最远</p>
+<p>- <strong>#134 Gas Station</strong> → 局部最优：从剩余油量最多的站出发</p>
+
+<p><strong>今天的变化 / Today&#x27;s twist:</strong></p>
+<p>这道题的贪心策略是：<strong>永远从最小的未使用牌开始组连续序列</strong>。</p>
+
+<hr/>
+
+<h3>🌍 现实类比 / Real-World Analogy</h3>
+
+<p>你是一家牌局庄家，要把手牌分成若干组，每组 <code>groupSize</code> 张连续的牌（如 1,2,3 或 5,6,7）。</p>
+<p>能整除分完吗？</p>
+
+<p>You&#x27;re a card dealer splitting hands into groups of <code>groupSize</code> consecutive cards.</p>
+<p>Can you split the hand perfectly?</p>
+
+<hr/>
+
+<h3>📋 问题 / Problem</h3>
+
+<pre><code>
+Input:  hand = [1,2,3,6,2,3,4,7,8], groupSize = 3
+Output: True
+Explanation: [1,2,3], [2,3,4], [6,7,8]
+
+Input:  hand = [1,2,3,4,5], groupSize = 4
+Output: False
+</code></pre>
+
+<hr/>
+
+<h3>🗺️ 映射到贪心模板 / Map to Template</h3>
+
+<pre><code>
+# Greedy insight: always start the NEXT group from the smallest remaining card
+# If we can&#x27;t form a group starting from the minimum, it&#x27;s impossible
+
+from collections import Counter
+
+def isNStraightHand(hand: list[int], groupSize: int) -&gt; bool:
+    if len(hand) % groupSize != 0:   # early exit: total must be divisible
+        return False
+
+    count = Counter(hand)
+    # Sort unique keys — this ensures we always process minimum first
+    # Key insight: sorted order = greedy order
+    keys = sorted(count)
+
+    for card in keys:
+        if count[card] == 0:         # already used up
+            continue
+        # Need to form count[card] groups starting from this card
+        times = count[card]
+        for i in range(groupSize):   # fill card, card+1, ..., card+groupSize-1
+            if count[card + i] &lt; times:
+                return False         # can&#x27;t form enough groups
+            count[card + i] -= times
+
+    return True
+</code></pre>
+
+<p><strong>执行追踪 / Trace</strong> <code>hand = [1,2,3,6,2,3,4,7,8], groupSize = 3</code>:</p>
+<pre><code>
+count = {1:1, 2:2, 3:2, 4:1, 6:1, 7:1, 8:1}
+card=1: times=1 → remove 1×(1,2,3) → {1:0, 2:1, 3:1, 4:1, 6:1, 7:1, 8:1}
+card=2: times=1 → remove 1×(2,3,4) → {2:0, 3:0, 4:0, 6:1, 7:1, 8:1}
+card=6: times=1 → remove 1×(6,7,8) → all zeros → True ✅
+</code></pre>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<p>- Time: O(n log n) — sorting dominates</p>
+<p>- Space: O(n) — counter</p>
+
+<hr/>
+
+<h3>🔄 与模板的联系 / Connection to Template</h3>
+
+<pre><code>
+# Generic greedy template from pattern intro:
+items.sort(key=lambda x: x.end)
+for item in items:
+    if CAN_PICK(item): result += item.value
+
+# Hand of Straights maps to:
+keys = sorted(count)              # sort by card value (greedy order)
+for card in keys:                 # iterate in greedy order
+    if count[card] == 0: continue # CAN_PICK check
+    # greedily consume count[card] groups
+</code></pre>
+
+<p><strong>与同模式其他题的区别 / Difference from block peers:</strong></p>
+<p>- Jump Game: 从左到右扫，每步贪心取最优</p>
+<p>- Gas Station: 找起点，累计检验</p>
+<p>- <strong>Hand of Straights: 用 Counter + sorted keys，贪心从最小牌消费</strong></p>
+
+<hr/>
+
+<h3>举一反三 / Pattern Connections</h3>
+
+<p>- <strong>#1296 Divide Array in Sets of K Consecutive Numbers</strong> — 完全相同的问题，不同名字</p>
+<p>- <strong>模式第6题 Merge Triplets</strong> — 同样的&quot;永远处理最受限的元素&quot;贪心思路</p>
+<p>- 若 <code>groupSize = 2</code>，这道题等价于&quot;能否两两配对成连续对&quot;</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://leetcode.com/problems/hand-of-straights/editorial/ — Official editorial</p>
+<p>- https://neetcode.io/problems/hand-of-straights — NeetCode video</p>
+<p>- https://cp-algorithms.com/greedy/ — Greedy algorithms fundamentals</p>
+
+<h3>🧒 ELI5</h3>
+<p>你有一堆数字牌，要把它们分成几手，每手都得是连续数字。每次从最小的牌开始组一手，这样最省力——这就是贪心。</p>
+<p>You have numbered cards, need to split into groups of consecutive numbers. Always start from the smallest card — that&#x27;s greedy.</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<p>🗣️ <strong>软技能 / Soft Skills — Day 163 (综合篇)</strong></p>
+
+<h2>场景题：你发现技术债严重影响业务，但没人愿意停下来修</h2>
+<h2>Scenario: You Discover Tech Debt Severely Impacting Business, But No One Wants to Stop and Fix It</h2>
+
+<p>&gt; <strong>综合主题 / Synthesis:</strong> 技术债 · 优先级 · 影响力 · 向上管理</p>
+
+<hr/>
+
+<h3>🎯 场景设定 / The Scenario</h3>
+
+<p>你加入一个新团队3个月。系统每隔2周就有一次小故障，每次修3小时。</p>
+<p>代码库有10年历史，测试覆盖率 20%，大量硬编码配置。</p>
+<p>PM 说&quot;我们没时间做重构，Q4 功能排满了&quot;。</p>
+<p>Engineering Manager 说&quot;我支持你，但要你自己说服 PM&quot;。</p>
+
+<p>You joined a team 3 months ago. The system has minor outages every 2 weeks, each taking 3 hours to fix.</p>
+<p>Codebase is 10 years old, 20% test coverage, hardcoded configs everywhere.</p>
+<p>PM says &quot;We have no time for refactoring, Q4 features are packed.&quot;</p>
+<p>Your EM says &quot;I support you, but you need to convince the PM yourself.&quot;</p>
+
+<p><strong>问题：你会怎么做？/ Question: What would you do?</strong></p>
+
+<hr/>
+
+<h3>⭐ STAR 框架分解 / STAR Breakdown</h3>
+
+<p><strong>Situation（情境）：</strong></p>
+<p>技术债不是抽象概念——用数据说话。</p>
+<p>&quot;过去3个月，每2周1次故障 × 3小时 × 工程师 × 机会成本 = X 天/季度损失&quot;</p>
+
+<p><strong>Task（任务）：</strong></p>
+<p>不是&quot;说服 PM 做重构&quot;，而是&quot;让技术投入变成 PM 也能接受的业务语言&quot;。</p>
+
+<p><strong>Action（行动）：</strong></p>
+<p>1. <strong>量化成本</strong> — 把故障时间换算成工程师天数和功能延误</p>
+<p>2. <strong>不请求大块时间</strong> — 提议&quot;每个 Sprint 保留 20% buffer for reliability work&quot;</p>
+<p>3. <strong>捆绑发布</strong> — 重构与新功能一起完成（&quot;我们在做新支付流程时顺带清理这块&quot;）</p>
+<p>4. <strong>建立健康指标仪表盘</strong> — MTTR、部署频率、测试覆盖率可视化，让问题&quot;看得见&quot;</p>
+<p>5. <strong>找盟友</strong> — QA、SRE、甚至客服（他们天天被故障折磨）联合发声</p>
+
+<p><strong>Result（结果）：</strong></p>
+<p>目标不是&quot;赢得辩论&quot;，是&quot;找到 PM 也认可的共同语言&quot;。</p>
+<p>理想结局：约定每 Sprint 15-20% 的 reliability budget，持续改进而非大爆炸重构。</p>
+
+<hr/>
+
+<h3>❌ 避坑 vs ✅ 最佳实践</h3>
+
+<p>| ❌ 避免 | ✅ 推荐 |</p>
+<p>|--------|--------|</p>
+<p>| &quot;我们需要两个 Sprint 专门重构&quot; | &quot;每个 Sprint 预留 15% reliability 时间&quot; |</p>
+<p>| &quot;技术债会拖慢我们&quot; (没数据) | &quot;上季度故障造成 X 天工程师时间损失&quot; |</p>
+<p>| 单独找 PM 说 | 拉上 EM、SRE、QA 一起，形成合力 |</p>
+<p>| 把重构和功能对立 | 把可靠性投入框架为&quot;让 Q4 功能按时交付的基础&quot; |</p>
+
+<hr/>
+
+<h3>🏆 Senior/Staff 进阶视角 / Senior+ Lens</h3>
+
+<p>Staff 工程师不会说&quot;我们有技术债&quot;，而是说：</p>
+<p><strong>&quot;我们的系统 DORA 指标落后行业 P50，这是 Q4 OKR 的风险。这是我的修复计划和预期 ROI。&quot;</strong></p>
+
+<p>真正的影响力 = 技术问题 → 业务框架 → 可行方案 → 量化收益。</p>
+
+<hr/>
+
+<h3>💡 Key Takeaways</h3>
+<p>1. <strong>数据 &gt; 感受</strong> — 技术债必须翻译成业务语言（时间、钱、风险）</p>
+<p>2. <strong>渐进 &gt; 大爆炸</strong> — 持续 15% 比一次性 2 Sprint 更容易获批</p>
+<p>3. <strong>联盟 &gt; 单打</strong> — 找其他被技术债影响的角色联合发声</p>
+<p>4. <strong>捆绑 &gt; 单独</strong> — 把改进藏进功能开发，减少&quot;停下来修&quot;的感知成本</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://martinfowler.com/bliki/TechnicalDebt.html — Martin Fowler on Tech Debt</p>
+<p>- https://queue.acm.org/detail.cfm?id=3380777 — ACM Queue: The Technical Debt Trap</p>
+<p>- https://dora.dev/research/ — DORA State of DevOps Report</p>
+
+<h3>🧒 ELI5</h3>
+<p>你家厨房越来越乱，做饭越来越慢。你可以每次做饭顺便整理5分钟，比等到乱到不能用再大扫除要聪明得多。</p>
+<p>Your kitchen gets messier and cooking gets slower. Spending 5 minutes tidying after each meal beats waiting until it&#x27;s chaos.</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<p>🎨 <strong>前端 / Frontend — Day 163 (综合篇)</strong></p>
+
+<h2>React 状态管理全景：从 useState 到 Zustand，何时用什么？</h2>
+<h2>React State Management Panorama: From useState to Zustand, When to Use What?</h2>
+
+<p>&gt; <strong>综合领域 / Synthesis:</strong> useState · useReducer · Context · Zustand · Server State</p>
+
+<hr/>
+
+<h3>🎯 现实场景 / Real Scenario</h3>
+
+<p>你在做一个 SaaS dashboard，有以下状态需要管理：</p>
+<p>- 当前登录用户信息（全局）</p>
+<p>- 侧边栏展开/收起（本地 UI）</p>
+<p>- 服务器数据（API 返回的项目列表）</p>
+<p>- 表单临时状态（新建项目弹窗）</p>
+
+<p>用同一个方案管理所有这些 → 过度工程。</p>
+
+<hr/>
+
+<h3>🗺️ 状态分类框架 / State Classification Framework</h3>
+
+<pre><code>
+              LOCAL ◄──────────────────────► GLOBAL
+                │                               │
+                │   UI state (open/close)       │   User session
+                │   Form input temp state       │   Auth token
+                │   Hover / focus state         │   Theme
+                │                               │
+              EPHEMERAL ◄────────────────── PERSISTENT
+                │                               │
+                │                               │
+              CLIENT ◄──────────────────── SERVER
+                        Server State lives here:
+                        - API responses
+                        - Pagination, loading, errors
+</code></pre>
+
+<hr/>
+
+<h3>🛠️ 四层工具选择 / Four-Layer Tool Selection</h3>
+
+<p>#### Layer 1: 组件本地状态 → <code>useState</code> / <code>useReducer</code></p>
+
+<pre><code>
+// useState — simple, one value
+const [isOpen, setIsOpen] = useState(false);
+
+// useReducer — multiple related fields, complex transitions
+type State = { count: number; status: &#x27;idle&#x27; | &#x27;loading&#x27; | &#x27;error&#x27; };
+type Action = { type: &#x27;increment&#x27; } | { type: &#x27;setLoading&#x27; };
+
+const reducer = (state: State, action: Action): State =&gt; {
+  switch (action.type) {
+    case &#x27;increment&#x27;: return { ...state, count: state.count + 1 };
+    case &#x27;setLoading&#x27;: return { ...state, status: &#x27;loading&#x27; };
+    default: return state;
+  }
+};
+</code></pre>
+
+<p><strong>用 useReducer 当 / Use useReducer when:</strong></p>
+<p>- 状态有 3+ 相关字段</p>
+<p>- 状态转换有明确的业务含义</p>
+<p>- 下一状态依赖当前状态</p>
+
+<p>#### Layer 2: 跨层级传递 → <code>Context</code></p>
+
+<pre><code>
+// ✅ Good: infrequently-changing global data (theme, user, locale)
+const ThemeContext = createContext&lt;&#x27;light&#x27; | &#x27;dark&#x27;&gt;(&#x27;light&#x27;);
+
+// ❌ Bad: high-frequency updates (every keystroke, mouse move)
+// Context re-renders ALL consumers on every change
+</code></pre>
+
+<p>#### Layer 3: 客户端全局状态 → <code>Zustand</code></p>
+
+<pre><code>
+import { create } from &#x27;zustand&#x27;;
+
+interface SidebarStore {
+  isExpanded: boolean;
+  toggle: () =&gt; void;
+}
+
+const useSidebarStore = create&lt;SidebarStore&gt;((set) =&gt; ({
+  isExpanded: true,
+  toggle: () =&gt; set((state) =&gt; ({ isExpanded: !state.isExpanded })),
+}));
+
+// Usage: only re-renders if isExpanded changes
+const { isExpanded, toggle } = useSidebarStore();
+</code></pre>
+
+<p><strong>Zustand vs Context:</strong></p>
+<p>- Context: 适合低频更新的&quot;配置&quot;类数据</p>
+<p>- Zustand: 适合需要细粒度订阅、高频更新的交互状态</p>
+
+<p>#### Layer 4: 服务器状态 → <code>React Query / SWR</code></p>
+
+<pre><code>
+// Server state has unique challenges: caching, invalidation, background refresh
+import { useQuery, useMutation } from &#x27;@tanstack/react-query&#x27;;
+
+const { data: projects, isLoading } = useQuery({
+  queryKey: [&#x27;projects&#x27;],
+  queryFn: fetchProjects,
+  staleTime: 5 * 60 * 1000, // 5 min
+});
+
+// Automatically handles: loading, error, caching, refetch on focus
+</code></pre>
+
+<hr/>
+
+<h3>🧭 决策树 / Decision Tree</h3>
+
+<pre><code>
+Is the state only used in this component?
+  YES → useState / useReducer
+  NO ↓
+Is it server data (from API)?
+  YES → React Query / SWR
+  NO ↓
+Is it low-frequency global config (theme, user)?
+  YES → Context
+  NO ↓
+Is it high-frequency or needs selective subscription?
+  YES → Zustand / Jotai
+</code></pre>
+
+<hr/>
+
+<h3>❌ vs ✅ 常见错误</h3>
+
+<pre><code>
+// ❌ Bad: putting everything in one global store
+const useAppStore = create(() =&gt; ({
+  user: null,
+  projects: [],        // server state in Zustand = no caching
+  sidebarOpen: true,
+  theme: &#x27;light&#x27;,
+  formDraft: {},       // ephemeral UI state in global store = overkill
+}));
+
+// ✅ Good: right tool for right state
+// useState → formDraft
+// Context → theme, user
+// Zustand → sidebarOpen
+// React Query → projects
+</code></pre>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://react.dev/learn/managing-state — React official state guide</p>
+<p>- https://tkdodo.eu/blog/practical-react-query — Practical React Query (TkDodo)</p>
+<p>- https://zustand-demo.pmnd.rs/ — Zustand docs</p>
+
+<h3>🧒 ELI5</h3>
+<p>你家有不同的&quot;记忆&quot;：便利贴（本地），冰箱白板（全局配置），购物清单APP（服务器数据）。用同一个地方记所有东西反而更乱。</p>
+<p>Your home has different &quot;memories&quot;: sticky notes (local), whiteboard (global config), shopping app (server data). Using one place for everything makes it worse.</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<p>🤖 <strong>AI — Day 163 · 新闻速递 / News Roundup</strong></p>
+
+<p>📅 2026-12-02 | 来源 / Sources: The Verge AI</p>
+
+<hr/>
+
+<h3>🗞️ Story 1: Amazon 发布万亿参数开源模型 Ergo</h3>
+<h3>Amazon Launches 1.1-Trillion-Parameter Open-Weight Model &quot;Ergo&quot;</h3>
+
+<p><strong>来源 / Source:</strong> https://www.theverge.com/ai-artificial-intelligence</p>
+
+<p>Amazon 加入开源大模型竞争，据报道发布了 <strong>Amazon Ergo</strong>——一个据称拥有 1.1 万亿参数的开权重模型。Amazon 据称 Ergo 在速度和成本上优于其他开源竞争对手，尤其针对<strong>复杂编程任务和 Agentic 工作流</strong>。</p>
+
+<p>Amazon has reportedly entered the open-weight AI race with <strong>Amazon Ergo</strong>, a model reportedly with 1.1 trillion parameters. Amazon claims it&#x27;s faster and cheaper than open-weight rivals, with benchmarks showing competitive performance against frontier models. The model reportedly targets complex coding and agentic tasks.</p>
+
+<p><strong>为什么重要 / Why It Matters:</strong></p>
+<p>- 万亿参数级别开源模型意味着企业可以自部署超大规模模型</p>
+<p>- Agentic 能力成为开源模型竞争新维度（不仅是 benchmark 分数）</p>
+<p>- 加剧 Meta Llama、Mistral、Qwen 等的竞争格局</p>
+
+<hr/>
+
+<h3>🗞️ Story 2: Anthropic 数学家声称证明黎曼猜想，$100万奖金归谁？</h3>
+<h3>Anthropic Mathematician Claims Riemann Hypothesis Proof — Who Gets the Prize?</h3>
+
+<p><strong>来源 / Source:</strong> https://www.theverge.com/ai-artificial-intelligence/1010051/anthropic-riemann-hypothesis-millennium-prize-problem</p>
+
+<p>Anthropic 研究员 <strong>Levent Alpöge</strong> 声称已证明黎曼猜想——数学界最著名的未解难题之一，Clay 数学研究所为此设立了 <strong>$100万美元</strong>千禧大奖。然而，该研究所表示：&quot;我们还没决定&quot;如何处理奖金，因为其规则&quot;制定于 AI 时代之前&quot;——言下之意，AI 辅助完成的证明算不算人类证明？</p>
+
+<p>Anthropic researcher <strong>Levent Alpöge</strong> reportedly solved the Riemann hypothesis. The Clay Mathematics Institute — which set up a $1M Millennium Prize — said &quot;we haven&#x27;t decided&quot; who to pay, as the rules &quot;were drawn up in a pre-AI era.&quot; This raises profound questions about AI-assisted mathematical discovery.</p>
+
+<p><strong>深层问题 / Deeper Questions:</strong></p>
+<p>- AI 辅助的数学证明算&quot;人类成就&quot;吗？</p>
+<p>- 如果 AI 解决了 P vs NP，密码学会崩溃吗？</p>
+<p>- 知识产权和奖项归属在 AI 时代需要重新定义</p>
+
+<hr/>
+
+<h3>🗞️ Story 3: xAI 把 Cursor 改名为 &quot;Grok Build&quot;</h3>
+<h3>xAI Renames Cursor to &quot;Grok Build&quot;</h3>
+
+<p><strong>来源 / Source:</strong> https://www.theverge.com/ai-artificial-intelligence</p>
+
+<p>xAI（Elon Musk 旗下 AI 公司）据报道于8月收购 AI 编程工具 Cursor 后，现在将其与自家产品整合，更名为 <strong>Grok Build</strong>。xAI 据称已用 AI Agent &quot;从头重写&quot;，使其更快、内存占用更低，但核心 Cursor 体验&quot;基本不变&quot;。</p>
+
+<p>xAI (Elon Musk&#x27;s AI company, separate from SpaceX) reportedly acquired AI coding tool Cursor in August and has now rebranded it as <strong>Grok Build</strong>. xAI claims it was &quot;rewritten from scratch&quot; with AI agents for better performance and lower memory usage, though the core experience remains similar.</p>
+
+<p><strong>行业影响 / Industry Impact:</strong></p>
+<p>- Cursor 是当前最受开发者欢迎的 AI 编程工具之一</p>
+<p>- xAI 通过 Grok Build 直接切入开发者工具市场</p>
+<p>- AI coding tool 市场：GitHub Copilot vs Cursor/Grok Build vs Claude Code 三方角力</p>
+
+<hr/>
+
+<h3>💡 本周主题 / This Week&#x27;s Theme</h3>
+
+<p>三条新闻共同揭示了 AI 2026 年底的三个趋势：</p>
+<p>1. <strong>开源大模型军备竞赛</strong>持续（Amazon 入场）</p>
+<p>2. <strong>AI × 科学发现</strong>的伦理和法律边界还在摸索（黎曼猜想）</p>
+<p>3. <strong>AI 编程工具</strong>的整合与大厂化（Cursor → Grok Build）</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://www.theverge.com/ai-artificial-intelligence — Amazon Ergo coverage</p>
+<p>- https://www.theverge.com/ai-artificial-intelligence/1010051/anthropic-riemann-hypothesis-millennium-prize-problem — Riemann Hypothesis story</p>
+<p>- https://www.theverge.com/ai-artificial-intelligence — Grok Build coverage</p>
+
+<h3>🧒 ELI5</h3>
+<p>这周 AI 界：亚马逊出了个超大开源模型，一个数学家（有 AI 帮忙）可能解开了100年难题，还有个代码编辑器换了个新东家和新名字。</p>
+<p>This week in AI: Amazon dropped a huge open model, a mathematician (with AI help) may have cracked a 100-year puzzle, and a popular coding editor got a new owner and name.</p>
+
+<hr/>
+<h1>Frontend</h1>
+<p>🎨 <strong>前端 / Frontend — Day 163 (综合篇)</strong></p>
+
+<h2>React 状态管理全景：从 useState 到 Zustand，何时用什么？</h2>
+<h2>React State Management Panorama: From useState to Zustand, When to Use What?</h2>
+
+<p>&gt; <strong>综合领域 / Synthesis:</strong> useState · useReducer · Context · Zustand · Server State</p>
+
+<hr/>
+
+<h3>🎯 现实场景 / Real Scenario</h3>
+
+<p>你在做一个 SaaS dashboard，有以下状态需要管理：</p>
+<p>- 当前登录用户信息（全局）</p>
+<p>- 侧边栏展开/收起（本地 UI）</p>
+<p>- 服务器数据（API 返回的项目列表）</p>
+<p>- 表单临时状态（新建项目弹窗）</p>
+
+<p>用同一个方案管理所有这些 → 过度工程。</p>
+
+<hr/>
+
+<h3>🗺️ 状态分类框架 / State Classification Framework</h3>
+
+<pre><code>
+              LOCAL ◄──────────────────────► GLOBAL
+                │                               │
+                │   UI state (open/close)       │   User session
+                │   Form input temp state       │   Auth token
+                │   Hover / focus state         │   Theme
+                │                               │
+              EPHEMERAL ◄────────────────── PERSISTENT
+                │                               │
+                │                               │
+              CLIENT ◄──────────────────── SERVER
+                        Server State lives here:
+                        - API responses
+                        - Pagination, loading, errors
+</code></pre>
+
+<hr/>
+
+<h3>🛠️ 四层工具选择 / Four-Layer Tool Selection</h3>
+
+<p>#### Layer 1: 组件本地状态 → <code>useState</code> / <code>useReducer</code></p>
+
+<pre><code>
+// useState — simple, one value
+const [isOpen, setIsOpen] = useState(false);
+
+// useReducer — multiple related fields, complex transitions
+type State = { count: number; status: &#x27;idle&#x27; | &#x27;loading&#x27; | &#x27;error&#x27; };
+type Action = { type: &#x27;increment&#x27; } | { type: &#x27;setLoading&#x27; };
+
+const reducer = (state: State, action: Action): State =&gt; {
+  switch (action.type) {
+    case &#x27;increment&#x27;: return { ...state, count: state.count + 1 };
+    case &#x27;setLoading&#x27;: return { ...state, status: &#x27;loading&#x27; };
+    default: return state;
+  }
+};
+</code></pre>
+
+<p><strong>用 useReducer 当 / Use useReducer when:</strong></p>
+<p>- 状态有 3+ 相关字段</p>
+<p>- 状态转换有明确的业务含义</p>
+<p>- 下一状态依赖当前状态</p>
+
+<p>#### Layer 2: 跨层级传递 → <code>Context</code></p>
+
+<pre><code>
+// ✅ Good: infrequently-changing global data (theme, user, locale)
+const ThemeContext = createContext&lt;&#x27;light&#x27; | &#x27;dark&#x27;&gt;(&#x27;light&#x27;);
+
+// ❌ Bad: high-frequency updates (every keystroke, mouse move)
+// Context re-renders ALL consumers on every change
+</code></pre>
+
+<p>#### Layer 3: 客户端全局状态 → <code>Zustand</code></p>
+
+<pre><code>
+import { create } from &#x27;zustand&#x27;;
+
+interface SidebarStore {
+  isExpanded: boolean;
+  toggle: () =&gt; void;
+}
+
+const useSidebarStore = create&lt;SidebarStore&gt;((set) =&gt; ({
+  isExpanded: true,
+  toggle: () =&gt; set((state) =&gt; ({ isExpanded: !state.isExpanded })),
+}));
+
+// Usage: only re-renders if isExpanded changes
+const { isExpanded, toggle } = useSidebarStore();
+</code></pre>
+
+<p><strong>Zustand vs Context:</strong></p>
+<p>- Context: 适合低频更新的&quot;配置&quot;类数据</p>
+<p>- Zustand: 适合需要细粒度订阅、高频更新的交互状态</p>
+
+<p>#### Layer 4: 服务器状态 → <code>React Query / SWR</code></p>
+
+<pre><code>
+// Server state has unique challenges: caching, invalidation, background refresh
+import { useQuery, useMutation } from &#x27;@tanstack/react-query&#x27;;
+
+const { data: projects, isLoading } = useQuery({
+  queryKey: [&#x27;projects&#x27;],
+  queryFn: fetchProjects,
+  staleTime: 5 * 60 * 1000, // 5 min
+});
+
+// Automatically handles: loading, error, caching, refetch on focus
+</code></pre>
+
+<hr/>
+
+<h3>🧭 决策树 / Decision Tree</h3>
+
+<pre><code>
+Is the state only used in this component?
+  YES → useState / useReducer
+  NO ↓
+Is it server data (from API)?
+  YES → React Query / SWR
+  NO ↓
+Is it low-frequency global config (theme, user)?
+  YES → Context
+  NO ↓
+Is it high-frequency or needs selective subscription?
+  YES → Zustand / Jotai
+</code></pre>
+
+<hr/>
+
+<h3>❌ vs ✅ 常见错误</h3>
+
+<pre><code>
+// ❌ Bad: putting everything in one global store
+const useAppStore = create(() =&gt; ({
+  user: null,
+  projects: [],        // server state in Zustand = no caching
+  sidebarOpen: true,
+  theme: &#x27;light&#x27;,
+  formDraft: {},       // ephemeral UI state in global store = overkill
+}));
+
+// ✅ Good: right tool for right state
+// useState → formDraft
+// Context → theme, user
+// Zustand → sidebarOpen
+// React Query → projects
+</code></pre>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://react.dev/learn/managing-state — React official state guide</p>
+<p>- https://tkdodo.eu/blog/practical-react-query — Practical React Query (TkDodo)</p>
+<p>- https://zustand-demo.pmnd.rs/ — Zustand docs</p>
+
+<h3>🧒 ELI5</h3>
+<p>你家有不同的&quot;记忆&quot;：便利贴（本地），冰箱白板（全局配置），购物清单APP（服务器数据）。用同一个地方记所有东西反而更乱。</p>
+<p>Your home has different &quot;memories&quot;: sticky notes (local), whiteboard (global config), shopping app (server data). Using one place for everything makes it worse.</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-01</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
