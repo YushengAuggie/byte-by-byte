@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>byte-by-byte — 2026-12-03</title>
+  <meta name="description" content="byte-by-byte daily lessons for Thursday, December 3, 2026: system design, algorithms, soft skills, Python craft, AI." />
+  <meta property="og:title" content="byte-by-byte — Thursday, December 3, 2026" />
+  <meta property="og:description" content="Daily bilingual tech lessons: system design, algorithms, soft skills, Python craft, AI." />
+  <meta property="og:url" content="https://yushengauggie.github.io/byte-by-byte/days/2026-12-03.html" />
+  <style>
+
+:root {
+  --bg: #0f0f13;
+  --bg2: #16161d;
+  --bg3: #1e1e2a;
+  --border: #2e2e3e;
+  --text: #e8e8f0;
+  --text2: #c0bdd8;
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --accent3: #c4b5fd;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8f7ff; --bg2: #ffffff; --bg3: #f0eeff;
+    --border: #d8d4ee; --text: #1a1a2e; --text2: #444466;
+    --accent: #5b35e0; --accent2: #6d46f5; --accent3: #7c5cfc;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+a { color: var(--accent2); text-decoration: none; }
+a:hover { color: var(--accent3); text-decoration: underline; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(15,15,19,0.88); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px; display: flex; align-items: center;
+  justify-content: space-between; height: 56px;
+}
+@media (prefers-color-scheme: light) { nav { background: rgba(248,247,255,0.92); } }
+.nav-brand { font-weight: 700; font-size: 1.05rem; color: var(--accent3); }
+.nav-links { display: flex; gap: 20px; font-size: 0.88rem; }
+.nav-links a { color: var(--text2); transition: color 0.2s; }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+
+.page-header {
+  background: linear-gradient(135deg, #1a0a3e 0%, #0f0f20 60%);
+  padding: 48px 24px 40px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header-inner { max-width: 800px; margin: 0 auto; }
+.day-badge {
+  display: inline-block;
+  background: var(--accent); color: white;
+  font-size: 0.75rem; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px; margin-bottom: 12px;
+}
+.page-header h1 {
+  font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+  font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px;
+  color: #ffffff;
+}
+.page-header-meta { color: #d4d0e8; font-size: 0.9rem; }
+.page-header-meta span { margin-right: 16px; }
+
+.nav-days {
+  display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;
+}
+.nav-day-btn {
+  padding: 6px 14px; border-radius: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text2); font-size: 0.82rem; cursor: pointer;
+  transition: all 0.15s;
+}
+.nav-day-btn:hover, .nav-day-btn.active {
+  background: var(--accent); border-color: var(--accent);
+  color: white; text-decoration: none;
+}
+
+main { max-width: 800px; margin: 0 auto; padding: 40px 24px 80px; }
+
+.section-block {
+  margin-bottom: 32px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+
+.section-header {
+  background: linear-gradient(135deg, #2a1a5e, #1a1a3e);
+  padding: 16px 24px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer;
+  /* Rendered as a <button> for keyboard accessibility — reset button chrome */
+  width: 100%; border: none; text-align: left; font-family: inherit; color: inherit;
+}
+.section-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (prefers-color-scheme: light) {
+  .section-header { background: linear-gradient(135deg, #e8e0ff, #f0eeff); }
+}
+.section-header-icon { font-size: 1.5rem; }
+.section-header-title { font-weight: 700; font-size: 1rem; color: var(--text); }
+.section-header-sub { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+.section-header-chevron {
+  margin-left: auto; font-size: 0.9rem; color: var(--text2);
+  transition: transform 0.2s;
+}
+.section-header.open .section-header-chevron { transform: rotate(180deg); }
+
+.section-content {
+  padding: 24px;
+  display: none;
+}
+.section-content.open { display: block; }
+
+/* Markdown rendering */
+.section-content h1, .section-content h2, .section-content h3 {
+  font-weight: 700; margin: 20px 0 10px;
+  color: var(--text);
+}
+.section-content h1 { font-size: 1.2rem; }
+.section-content h2 { font-size: 1.05rem; }
+.section-content h3 { font-size: 0.95rem; }
+.section-content p { margin-bottom: 12px; font-size: 0.93rem; color: var(--text); }
+.section-content ul, .section-content ol {
+  margin: 8px 0 12px 20px; font-size: 0.93rem; color: var(--text);
+}
+.section-content li { margin-bottom: 4px; color: var(--text); }
+.section-content blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 8px 16px; margin: 12px 0;
+  background: var(--bg3); border-radius: 0 8px 8px 0;
+  color: var(--text2); font-style: italic;
+}
+.section-content strong { color: var(--text); font-weight: 700; }
+.section-content em { color: var(--text2); }
+
+.section-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.section-content th, .section-content td {
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.section-content th {
+  background: #667eea;
+  color: white;
+  font-weight: 700;
+}
+.section-content td {
+  color: var(--text);
+}
+.section-content tbody tr:nth-child(even) {
+  background: rgba(124, 92, 252, 0.08);
+}
+
+.code-block {
+  position: relative;
+  margin: 14px 0;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
+  color: #d6d6ee;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  background: rgba(255,255,255,0.14);
+}
+
+.code-block pre {
+  background: #09090f;
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 20px;
+  overflow-x: auto;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.82rem; line-height: 1.65; margin: 12px 0;
+  color: #e8e8f0;
+}
+@media (prefers-color-scheme: light) { .code-block pre { background: #1e1b2e; color: #e8e8f0; } }
+
+code {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  background: var(--bg3); padding: 1px 5px; border-radius: 4px;
+  color: var(--accent3);
+}
+.code-block pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+.diagram-block {
+  background: #1a1a2e;
+  border-left: 4px solid var(--accent);
+  padding: 16px;
+  border-radius: 8px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  white-space: pre;
+  overflow-x: auto;
+  color: #e8e8f0;
+  line-height: 1.4;
+  margin: 12px 0;
+}
+@media (prefers-color-scheme: light) { .diagram-block { background: #1e1b2e; } }
+
+.live-demo {
+  margin: 12px 0 20px;
+  padding: 16px;
+  background: #f8f7ff;
+  border: 1px solid #ddd8fa;
+  border-radius: 12px;
+  color: #1a1a2e;
+}
+.live-demo-label {
+  color: #555;
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+.live-demo-canvas {
+  overflow-x: auto;
+}
+
+.trace-card {
+  margin: 18px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(96,165,250,0.08));
+}
+.trace-card h3 {
+  margin: 0 0 12px;
+}
+.trace-steps {
+  display: grid;
+  gap: 10px;
+}
+.trace-step {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 10, 18, 0.34);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.trace-step-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent3);
+}
+.trace-step-body {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.8rem;
+  color: #dfe5ff;
+}
+
+.flow-chart {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+}
+.flow-node {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  box-shadow: 0 18px 36px rgba(0,0,0,0.16);
+}
+.flow-node-browser { background: linear-gradient(135deg, rgba(59,130,246,0.24), rgba(37,99,235,0.08)); }
+.flow-node-cache { background: linear-gradient(135deg, rgba(34,197,94,0.24), rgba(22,163,74,0.08)); }
+.flow-node-resolver { background: linear-gradient(135deg, rgba(249,115,22,0.24), rgba(234,88,12,0.08)); }
+.flow-node-root { background: linear-gradient(135deg, rgba(239,68,68,0.22), rgba(185,28,28,0.08)); }
+.flow-node-tld { background: linear-gradient(135deg, rgba(168,85,247,0.24), rgba(126,34,206,0.08)); }
+.flow-node-authoritative { background: linear-gradient(135deg, rgba(20,184,166,0.24), rgba(13,148,136,0.08)); }
+.flow-node-return { background: linear-gradient(135deg, rgba(124,92,252,0.24), rgba(96,165,250,0.08)); }
+.flow-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(10,10,18,0.48);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.flow-copy {
+  min-width: 0;
+}
+.flow-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #f5f3ff;
+}
+.flow-subtitle {
+  color: rgba(232,232,240,0.78);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+.flow-arrow {
+  width: 2px;
+  height: 28px;
+  margin: -4px auto -2px;
+  background: linear-gradient(180deg, rgba(124,92,252,0.2), rgba(124,92,252,0.9));
+  position: relative;
+}
+.flow-arrow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 10px solid var(--accent3);
+}
+
+.sequence-diagram {
+  margin: 16px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(17,24,39,0.82));
+}
+.sequence-grid {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) 64px minmax(88px, 1fr);
+  gap: 14px 10px;
+  align-items: center;
+}
+.seq-party {
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f5f3ff;
+}
+.seq-party.server { text-align: right; }
+.seq-line {
+  grid-column: 2;
+  justify-self: center;
+  width: 2px;
+  height: 100%;
+  min-height: 36px;
+  background: linear-gradient(180deg, rgba(196,181,253,0.18), rgba(196,181,253,0.82));
+}
+.seq-event {
+  display: contents;
+}
+.seq-label {
+  font-size: 0.82rem;
+  color: var(--text2);
+}
+.seq-label.right {
+  text-align: right;
+}
+.seq-arrow {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent2);
+}
+.seq-arrow.syn { background: linear-gradient(90deg, #60a5fa, #38bdf8); }
+.seq-arrow.syn-ack { background: linear-gradient(90deg, #f472b6, #fb7185); }
+.seq-arrow.ack { background: linear-gradient(90deg, #34d399, #22c55e); }
+.seq-arrow.right::after,
+.seq-arrow.left::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.seq-arrow.right::after {
+  right: -1px;
+  border-left: 12px solid currentColor;
+}
+.seq-arrow.left::before {
+  left: -1px;
+  border-right: 12px solid currentColor;
+}
+.seq-arrow.syn { color: #38bdf8; }
+.seq-arrow.syn-ack { color: #fb7185; }
+.seq-arrow.ack { color: #22c55e; }
+.seq-est {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(34,197,94,0.18), rgba(16,185,129,0.34));
+  border: 1px solid rgba(34,197,94,0.35);
+  color: #d1fae5;
+}
+
+.playground {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(55,48,163,0.2));
+}
+.playground h3,
+.attention-card h3 {
+  margin: 0 0 10px;
+}
+.playground-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.playground-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text2);
+}
+.playground-controls select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(15,15,19,0.95);
+  color: var(--text);
+}
+.playground-stage {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+}
+.playground-canvas,
+.playground-compare {
+  background: rgba(9,9,15,0.68);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+.playground-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--text2);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.playground-demo {
+  min-height: 200px;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    rgba(255,255,255,0.02);
+}
+.playground-box,
+.compare-box {
+  border-radius: 12px;
+  min-width: 56px;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+.playground-box.a,
+.compare-box.a { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+.playground-box.b,
+.compare-box.b { background: linear-gradient(135deg, #f472b6, #db2777); }
+.playground-box.c,
+.compare-box.c { background: linear-gradient(135deg, #34d399, #059669); }
+.playground-demo.column .playground-box {
+  width: 100%;
+}
+.playground-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.compare-scenario {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.02);
+  padding: 12px;
+}
+.compare-row {
+  display: flex;
+  gap: 10px;
+}
+.compare-scenario p {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text2);
+}
+.compare-box {
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.attention-card {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(88,28,135,0.28), rgba(17,24,39,0.88));
+}
+.heatmap-wrap {
+  overflow-x: auto;
+}
+.heatmap {
+  border-collapse: separate;
+  border-spacing: 6px;
+  width: max-content;
+  min-width: 100%;
+}
+.heatmap th,
+.heatmap td {
+  border: none;
+  padding: 0;
+}
+.heatmap-axis {
+  font-size: 0.74rem;
+  color: var(--text2);
+  padding: 6px 8px;
+  text-align: center;
+}
+.heatmap-axis.row-label {
+  text-align: right;
+  padding-right: 10px;
+}
+.heatmap-cell {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.heatmap-cell:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.08);
+}
+
+.trace-card {
+  margin: 18px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(96,165,250,0.08));
+}
+.trace-visual {
+  display: grid;
+  gap: 14px;
+}
+.trace-step {
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(10, 10, 18, 0.42);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.trace-step-index {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), #4f46e5);
+  box-shadow: 0 10px 24px rgba(124,92,252,0.35);
+}
+.trace-step-copy {
+  display: grid;
+  gap: 10px;
+}
+.trace-step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trace-step-label {
+  font-size: 0.84rem;
+}
+.trace-step-note {
+  font-size: 0.84rem;
+  color: var(--text2);
+}
+.hash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+.hash-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  display: grid;
+  gap: 4px;
+  min-height: 76px;
+}
+.hash-box.active {
+  border-color: rgba(124,92,252,0.9);
+  box-shadow: 0 0 0 1px rgba(124,92,252,0.45), 0 0 18px rgba(124,92,252,0.28);
+}
+.hash-box.done {
+  border-color: rgba(34,197,94,0.45);
+  background: rgba(34,197,94,0.08);
+}
+.hash-key {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.78rem;
+  color: var(--text2);
+}
+.hash-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.hash-status {
+  font-size: 0.78rem;
+  color: var(--text2);
+}
+
+hr {
+  border: none; border-top: 1px solid var(--border); margin: 20px 0;
+}
+
+.day-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 32px; flex-wrap: wrap; gap: 12px;
+}
+.day-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px;
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text2); font-size: 0.88rem;
+  transition: all 0.15s;
+}
+.day-nav-btn:hover {
+  border-color: var(--accent); color: var(--text); text-decoration: none;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 24px; text-align: center;
+  color: var(--text2); font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .nav-links { display: none; }
+  main { padding: 20px 12px 60px; }
+
+  /* Mobile typography — bigger, more readable */
+  .section-content p,
+  .section-content li,
+  .section-content blockquote { font-size: 1rem; line-height: 1.7; }
+  .section-content h1 { font-size: 1.25rem; }
+  .section-content h2 { font-size: 1.1rem; }
+  .section-content h3 { font-size: 1rem; }
+
+  /* Section padding */
+  .section-content { padding: 16px; }
+  .section-header { padding: 14px 16px; }
+
+  /* Tables: horizontal scroll on mobile */
+  .section-content table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  .section-content th, .section-content td { padding: 8px 10px; font-size: 0.85rem; min-width: 100px; }
+
+  /* Code blocks */
+  .code-block pre { font-size: 0.8rem; padding: 14px 12px; padding-top: 42px; }
+  .copy-btn { top: 8px; right: 8px; padding: 4px 10px; font-size: 0.7rem; }
+
+  /* Cards and visual components */
+  .trace-step { grid-template-columns: 1fr; padding: 12px; }
+  .trace-card, .playground, .attention-card, .sequence-diagram { padding: 14px; border-radius: 14px; }
+
+  .flow-node { grid-template-columns: 1fr; padding: 12px 14px; }
+  .flow-badge { width: 32px; height: 32px; font-size: 0.8rem; }
+  .flow-title { font-size: 0.9rem; }
+  .flow-subtitle { font-size: 0.8rem; }
+  .flow-arrow { height: 20px; }
+
+  .sequence-grid {
+    grid-template-columns: minmax(64px, 1fr) 32px minmax(64px, 1fr);
+    gap: 10px 6px;
+  }
+  .seq-party { font-size: 0.75rem; }
+  .seq-label { font-size: 0.75rem; }
+
+  .playground-controls,
+  .playground-stage,
+  .playground-compare-grid { grid-template-columns: 1fr; }
+  .playground-demo { min-height: 140px; }
+  .playground-controls select { padding: 10px; font-size: 0.9rem; }
+
+  .heatmap-cell { width: 32px; height: 32px; border-radius: 6px; }
+  .heatmap-axis { font-size: 0.65rem; padding: 4px; }
+
+  .hash-grid { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
+  .hash-box { padding: 8px; min-height: 60px; }
+  .hash-key { font-size: 0.7rem; }
+  .hash-value { font-size: 1rem; }
+
+  /* Nav day chips */
+  .nav-day-btn { padding: 8px 14px; font-size: 0.82rem; min-height: 44px; }
+  .nav-days { gap: 6px; }
+
+  /* Page header */
+  .page-header { padding: 32px 16px 28px; }
+  .page-header h1 { font-size: 1.4rem; }
+  .page-header-meta { font-size: 0.85rem; }
+
+  /* Diagram blocks */
+  .diagram-block { font-size: 0.75rem; padding: 12px; overflow-x: auto; }
+
+  /* Light mode mobile fixes */
+  @media (prefers-color-scheme: light) {
+    .section-content p, .section-content li { color: #222; }
+    .section-content h1, .section-content h2, .section-content h3 { color: #1a1a2e; }
+    .section-content strong { color: #111; }
+    .section-content em { color: #444; }
+    .section-content blockquote { color: #333; }
+    .section-header { background: linear-gradient(135deg, #e8e4ff, #d8d4ff); }
+    .section-header-title { color: #1a1a2e; }
+    .section-header-sub { color: #444466; }
+    .page-header { background: linear-gradient(135deg, #5b35e0, #3a1e9e); }
+    .flow-node { border-color: rgba(0,0,0,0.1); }
+    .trace-card, .playground, .attention-card, .sequence-diagram {
+      border-color: rgba(0,0,0,0.1);
+      background: linear-gradient(135deg, rgba(248,247,255,0.98), rgba(240,238,255,0.95));
+    }
+    .trace-step, .hash-box, .compare-scenario {
+      background: rgba(0,0,0,0.03);
+      border-color: rgba(0,0,0,0.08);
+    }
+  }
+}
+
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../index.html" class="nav-brand">🧠 byte-by-byte</a>
+  <div class="nav-links">
+    <a href="../archive.html">← Archive</a>
+    <a href="2026-12-02.html" style="color:var(--text2)">← 2026-12-02</a>
+    
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-inner">
+    <span class="day-badge">📅 2026-12-03</span>
+    <h1>Thursday, December 3, 2026</h1>
+    <div class="page-header-meta">
+      <span>4 sections</span>
+      <span>~15 min read</span>
+      <span>🌏 Bilingual 中/EN</span>
+    </div>
+    <div class="nav-days">
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="day-nav">
+    <a href="2026-12-02.html" class="day-nav-btn">← 2026-12-02</a>
+    <a href="../archive.html" class="day-nav-btn">📂 All Days</a>
+    <span></span>
+  </div>
+
+  
+    <div class="section-block" id="section-system-design">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-system-design" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🏗️</span>
+        <div>
+          <div class="section-header-title">🏗️ System Design</div>
+          <div class="section-header-sub">系统设计综合 / System Design Synthesis — Day 164</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-system-design">
+        <h1>系统设计综合 / System Design Synthesis — Day 164</h1>
+<p><strong>主题：数据存储选型终极框架 / The Ultimate Data Store Selection Framework</strong></p>
+
+<hr/>
+
+<p>🏗️ <strong>系统设计综合 / System Design Synthesis</strong></p>
+
+<blockquote>我们已经覆盖了60个系统设计主题。今天综合整理：<strong>面对任何系统，如何选对存储层</strong>。</blockquote>
+
+<hr/>
+
+<h2>场景引入 / The Core Question</h2>
+
+<p>想象你在设计一个新系统，CTO 问你：</p>
+<p>"我们用 Postgres 还是 Mongo？Redis 还是 Memcached？要不要上 Elasticsearch？"</p>
+
+<p><strong>你的回答不应该是偏好，而应该是框架。</strong></p>
+
+<hr/>
+
+<h2>决策框架 / Decision Framework</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="                    你的访问模式？&#10;                    /            \&#10;              关系型              非关系型&#10;            /      \           /    |    \&#10;         OLTP     OLAP      文档   KV    图/时序&#10;          |         |         |     |      |&#10;       Postgres  Redshift   Mongo  Redis  Neo4j/&#10;       MySQL     BigQuery   Dynamo Memcache InfluxDB">Copy</button>
+  <pre><code class="language-text">                    你的访问模式？
+                    /            \
+              关系型              非关系型
+            /      \           /    |    \
+         OLTP     OLAP      文档   KV    图/时序
+          |         |         |     |      |
+       Postgres  Redshift   Mongo  Redis  Neo4j/
+       MySQL     BigQuery   Dynamo Memcache InfluxDB</code></pre>
+</div>
+
+<p><strong>五个核心维度：</strong></p>
+
+<table><thead><tr><th>维度</th><th>问题</th></tr></thead><tbody><tr><td><strong>访问模式</strong></td><td>读多写少？写多读少？随机访问？顺序扫描？</td></tr><tr><td><strong>数据结构</strong></td><td>关系型？文档？时序？图？宽列？</td></tr><tr><td><strong>一致性需求</strong></td><td>强一致 (bank)？最终一致 (social feed)？</td></tr><tr><td><strong>规模</strong></td><td>10GB？10TB？100TB？写入 QPS？</td></tr><tr><td><strong>查询复杂度</strong></td><td>点查？范围查？全文搜索？聚合分析？</td></tr></tbody></table>
+
+<hr/>
+
+<h2>各存储系统定位 / When to Use What</h2>
+
+<h3>✅ PostgreSQL / MySQL — 关系型 OLTP</h3>
+<ul><li><strong>用当：</strong> 事务 (ACID)、复杂 JOIN、金融/电商数据</li><li><strong>别用当：</strong> 超高写入 QPS (&gt;100k/s)、非结构化数据、图遍历</li><li><strong>我们设计过的系统：</strong> Payment System (Stripe)、Ticket Booking (Ticketmaster)</li></ul>
+
+<h3>✅ DynamoDB / Cassandra — NoSQL 宽列</h3>
+<ul><li><strong>用当：</strong> 超高写入吞吐、时间序列事件、全球分布</li><li><strong>核心限制：</strong> 必须按 access pattern 设计 schema，不支持灵活查询</li><li><strong>我们设计过的系统：</strong> 推荐系统、用户行为事件流</li></ul>
+
+<h3>✅ Redis — 内存 KV + 数据结构</h3>
+<ul><li><strong>不只是缓存！</strong> 也是：排行榜 (Sorted Set)、消息队列 (Stream)、分布式锁、计数器</li><li><strong>限制：</strong> 内存昂贵、持久化有延迟（AOF/RDB 权衡）</li><li><strong>我们设计过的系统：</strong> Rate Limiter、URL Shortener (counter)、Leaderboard</li></ul>
+
+<h3>✅ Elasticsearch — 倒排索引 + 全文搜索</h3>
+<ul><li><strong>用当：</strong> 全文搜索、日志分析 (ELK Stack)、faceted search</li><li><strong>别用当：</strong> 主存储（它是派生存储，从 DB 同步）</li><li><strong>我们设计过的系统：</strong> Web Crawler/Search Engine、Logging System (ELK)</li></ul>
+
+<h3>✅ InfluxDB / TimescaleDB — 时序数据库</h3>
+<ul><li><strong>用当：</strong> 监控指标、IoT 传感器、金融 tick 数据</li><li><strong>核心特性：</strong> 自动过期 (retention policy)、降采样 (downsampling)</li><li><strong>我们设计过的系统：</strong> Monitoring &amp; Alerting (Datadog clone)、Time-Series DB Design</li></ul>
+
+<h3>✅ S3 / GCS / HDFS — 对象存储 / 分布式文件系统</h3>
+<ul><li><strong>用当：</strong> 大文件 (图片/视频/日志归档)、批处理、ML 训练数据</li><li><strong>不是数据库：</strong> 无法做行级查询，只能按 key 读整个对象</li><li><strong>我们设计过的系统：</strong> YouTube/Netflix、Google Drive/Dropbox</li></ul>
+
+<h3>✅ Neo4j / Amazon Neptune — 图数据库</h3>
+<ul><li><strong>用当：</strong> 社交图、知识图谱、推荐 (协同过滤)、依赖分析</li><li><strong>限制：</strong> 不擅长高写入、不擅长非图查询</li><li><strong>我们设计过的系统：</strong> 推荐系统 (图算法部分)</li></ul>
+
+<hr/>
+
+<h2>多存储组合模式 / Polyglot Persistence</h2>
+
+<p><strong>真实大型系统通常同时用多个存储：</strong></p>
+
+<div class="diagram-block">Instagram 架构示意：
+  User Writes → PostgreSQL (source of truth)
+                    ↓ CDC (Change Data Capture)
+              Elasticsearch (search)
+              Redis (cache + session)
+              Cassandra (activity feed)
+              S3 (photos/videos)</div>
+
+<p><strong>关键原则：</strong> 主存储 (source of truth) → 派生存储 (derived/read replica)</p>
+<ul><li>写入主存储</li><li>通过 CDC / event stream 同步到派生存储</li><li>派生存储宕机可以重建</li></ul>
+
+<hr/>
+
+<h2>常见陷阱 / Anti-Patterns</h2>
+
+<div class="diagram-block">❌ "我们用 MongoDB 因为它更灵活"
+   → 灵活性不是选型标准，访问模式才是
+
+❌ "Redis 只是缓存"
+   → Redis 是数据结构服务器，远不止缓存
+
+❌ "关系型 DB 不能 scale"
+   → Postgres 加读副本 + 分片可以支撑亿级数据
+
+❌ "NoSQL 更快"
+   → 取决于访问模式；随机读 Redis O(1) 快，
+     但 Postgres 的 B-tree 索引点查也是 O(log n)</div>
+
+<hr/>
+
+<h2>面试回答模板 / Interview Answer Template</h2>
+
+<blockquote>"我会首先问几个问题：访问模式是什么？QPS 和数据量是多少？一致性要求如何？</blockquote>
+<blockquote>基于这些，我会选择... 因为... 但需要注意的 trade-off 是..."</blockquote>
+
+<p><strong>📚 References:</strong></p>
+<ul><li>https://dataintensive.net/ (Martin Kleppmann — Designing Data-Intensive Applications)</li><li>https://www.databricks.com/blog/2021/08/02/the-data-lakehouse-pattern.html</li><li>https://aws.amazon.com/nosql/</li></ul>
+
+<p><strong>🧒 ELI5:</strong> 存储选型就像选交通工具：短途骑自行车（Redis），城市通勤坐地铁（Postgres），洲际飞行（S3+Hadoop）。没有万能工具，只有适合场景的工具。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-algorithms">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-algorithms" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">💻</span>
+        <div>
+          <div class="section-header-title">💻 Algorithms</div>
+          <div class="section-header-sub">算法 / Algorithms — Day 164</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-algorithms">
+        <h1>算法 / Algorithms — Day 164</h1>
+<p><strong>#1899 Merge Triplets to Form Target Triplet (Medium) — Greedy</strong></p>
+
+<hr/>
+
+<p>💻 <strong>算法 / Algorithms</strong></p>
+
+<p>🧩 <strong>贪心模式 (6/8)</strong> — building on the template from Days 158-162</p>
+
+<div class="diagram-block">今天是贪心块第 6 题。前5题：Maximum Subarray → Jump Game → Jump Game II → Gas Station → Hand of Straights。贪心的核心依然是：**局部最优决策的正确性**。</div>
+
+<hr/>
+
+<h2>题目链接 / Links</h2>
+
+<p>🔗 <a href="https://leetcode.com/problems/merge-triplets-to-form-target-triplet/">LeetCode #1899</a> 🟡 Medium</p>
+<p>📹 <a href="https://neetcode.io/problems/merge-triplets-to-form-target-triplet">NeetCode Solution</a></p>
+
+<hr/>
+
+<h2>现实类比 / Real-World Analogy</h2>
+
+<p>想象你在选三个供应商，每个供应商提供 (质量, 速度, 价格) 三个指标。</p>
+<p>你的目标是达到 target = (tq, ts, tp)。</p>
+<p>你可以 <strong>合并</strong> 多个供应商的方案（取每项最大值），但前提是：</p>
+<p><strong>合并后的任何一项不能超过 target</strong>。</p>
+<p>贪心策略：只选"不会超标"的供应商。</p>
+
+<hr/>
+
+<h2>问题定义 / Problem</h2>
+
+<p>给定 <code>triplets = [[a1,b1,c1], [a2,b2,c2], ...]</code> 和 <code>target = [x,y,z]</code>。</p>
+<p><strong>合并操作：</strong> <code>result[i] = max(result[i], triplet[i])</code> for each dimension.</p>
+<p>问：能否通过合并某些 triplet，使最终结果恰好等于 target？</p>
+
+<hr/>
+
+<h2>贪心洞察 / Greedy Insight</h2>
+
+<p><strong>关键观察：</strong></p>
+<p>如果某个 triplet 的任意一维 <strong>超过</strong> target 对应维度，它一定不能用！</p>
+<p>（合并后会让某维超标，永远无法等于 target）</p>
+
+<p><strong>贪心策略：</strong></p>
+<ol><li>过滤掉任意维度超过 target 的 triplet</li><li>对剩余 triplet 做合并（取每维最大值）</li><li>检查合并结果是否 == target</li></ol>
+
+<p><strong>为什么贪心正确？</strong></p>
+<ul><li>安全的 triplet 不会让任何维度超标</li><li>我们要最大化每维，所以取 max 是最优的</li><li>因此：用所有安全 triplet → 结果最大 → 检查是否恰好等于 target</li></ul>
+
+<hr/>
+
+<h2>Python 解法 / Solution</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def mergeTriplets(triplets, target):&#10;    result = [0, 0, 0]&#10;    &#10;    for t in triplets:&#10;        # Greedy filter: skip triplets that exceed target in ANY dimension&#10;        if t[0] &gt; target[0] or t[1] &gt; target[1] or t[2] &gt; target[2]:&#10;            continue&#10;        # Merge: take element-wise max&#10;        for i in range(3):&#10;            result[i] = max(result[i], t[i])&#10;    &#10;    return result == target">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> mergeTriplets(triplets, target):
+    result = [<span style="color:#56b6c2;">0</span>, <span style="color:#56b6c2;">0</span>, <span style="color:#56b6c2;">0</span>]
+    
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> triplets:
+        <span style="color:#5c6370;"># Greedy filter: skip triplets that exceed target in ANY dimension</span>
+        <span style="color:#c678dd;">if</span> t[<span style="color:#56b6c2;">0</span>] &gt; target[<span style="color:#56b6c2;">0</span>] <span style="color:#c678dd;">or</span> t[<span style="color:#56b6c2;">1</span>] &gt; target[<span style="color:#56b6c2;">1</span>] <span style="color:#c678dd;">or</span> t[<span style="color:#56b6c2;">2</span>] &gt; target[<span style="color:#56b6c2;">2</span>]:
+            <span style="color:#c678dd;">continue</span>
+        <span style="color:#5c6370;"># Merge: take element-wise max</span>
+        <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">3</span>):
+            result[i] = max(result[i], t[i])
+    
+    <span style="color:#c678dd;">return</span> result == target</code></pre>
+</div>
+
+<p><strong>执行追踪 / Trace:</strong></p>
+<div class="diagram-block">triplets = [[2,5,3],[2,3,4],[1,2,5],[5,2,3]], target = [5,5,5]
+
+[2,5,3]: max(5,3)=5 ✗ skip (5 &gt; target[1]=5? No... wait 5==5 OK)
+         Actually check: 2&lt;=5, 5&lt;=5, 3&lt;=5 → safe
+         result = [2,5,3]
+
+[2,3,4]: 2&lt;=5, 3&lt;=5, 4&lt;=5 → safe
+         result = [2,5,4]
+
+[1,2,5]: 1&lt;=5, 2&lt;=5, 5&lt;=5 → safe
+         result = [2,5,5]
+
+[5,2,3]: 5&lt;=5, 2&lt;=5, 3&lt;=5 → safe
+         result = [5,5,5]
+
+result == [5,5,5] → True ✅</div>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<ul><li>Time: O(n) — single pass</li><li>Space: O(1) — only 3-element result array</li></ul>
+
+<hr/>
+
+<h2>与模版的映射 / Mapping to Template</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Greedy template: sort by criteria, then greedily pick&#10;# Here: no sorting needed (order-independent)&#10;# CAN_PICK = all dimensions ≤ target&#10;&#10;result = [0, 0, 0]&#10;for triplet in triplets:&#10;    if CAN_PICK(triplet, target):  # no dimension exceeds target&#10;        result = element_wise_max(result, triplet)&#10;return result == target">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Greedy template: sort by criteria, then greedily pick</span>
+<span style="color:#5c6370;"># Here: no sorting needed (order-independent)</span>
+<span style="color:#5c6370;"># CAN_PICK = all dimensions ≤ target</span>
+
+result = [<span style="color:#56b6c2;">0</span>, <span style="color:#56b6c2;">0</span>, <span style="color:#56b6c2;">0</span>]
+<span style="color:#c678dd;">for</span> triplet <span style="color:#c678dd;">in</span> triplets:
+    <span style="color:#c678dd;">if</span> CAN_PICK(triplet, target):  <span style="color:#5c6370;"># no dimension exceeds target</span>
+        result = element_wise_max(result, triplet)
+<span style="color:#c678dd;">return</span> result == target</code></pre>
+</div>
+
+<hr/>
+
+<h2>举一反三 / Pattern Connections</h2>
+
+<table><thead><tr><th>题目</th><th>贪心策略</th><th>相似点</th></tr></thead><tbody><tr><td>Jump Game (Day 159)</td><td>维护 max_reach</td><td>局部决策不影响后续</td></tr><tr><td>Gas Station (Day 162)</td><td>只用 total &gt;= 0 判断</td><td>过滤"无效"节点</td></tr><tr><td><strong>今天: Merge Triplets</strong></td><td>过滤超标 triplet</td><td>"坏"的就跳过</td></tr><tr><td>Partition Labels (Day 165)</td><td>维护最大右边界</td><td>类似 max_reach</td></tr></tbody></table>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>你在玩乐高，有一堆乐高块，每块有 (高, 宽, 长) 三个数字。</p>
+<p>你可以把几块叠在一起（每个维度取最大）。</p>
+<p>目标：恰好拼出 (5, 5, 5)。</p>
+<p>诀窍：如果某块某个数字 &gt; 5，扔掉它，因为叠上去一定超标。</p>
+
+<p><strong>📚 References:</strong></p>
+<ul><li>https://leetcode.com/problems/merge-triplets-to-form-target-triplet/solutions/</li><li>https://neetcode.io/problems/merge-triplets-to-form-target-triplet</li><li>https://en.wikipedia.org/wiki/Greedy_algorithm</li></ul>
+
+<hr/>
+
+<p><strong>Quiz (写入 /tmp/bbb-quiz-2.json):</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="{&quot;question&quot;:&quot;For mergeTriplets([[2,5,3],[7,1,1],[2,2,2]], target=[2,2,2]), which triplet is discarded?&quot;,&quot;options&quot;:[&quot;[2,5,3] because 5 &gt; 2&quot;,&quot;[7,1,1] because 7 &gt; 2&quot;,&quot;[2,2,2] because it equals target&quot;,&quot;Both [2,5,3] and [7,1,1]&quot;],&quot;correct_index&quot;:3}">Copy</button>
+  <pre><code class="language-json">{<span style="color:#56b6c2;">"question"</span>:"For mergeTriplets([[<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">5</span>,<span style="color:#56b6c2;">3</span>],[<span style="color:#56b6c2;">7</span>,<span style="color:#56b6c2;">1</span>,<span style="color:#56b6c2;">1</span>],[<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>]], target=[<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>]), which triplet is discarded?",<span style="color:#56b6c2;">"options"</span>:["[<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">5</span>,<span style="color:#56b6c2;">3</span>] because <span style="color:#56b6c2;">5</span> &gt; <span style="color:#56b6c2;">2</span>","[<span style="color:#56b6c2;">7</span>,<span style="color:#56b6c2;">1</span>,<span style="color:#56b6c2;">1</span>] because <span style="color:#56b6c2;">7</span> &gt; <span style="color:#56b6c2;">2</span>","[<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">2</span>] because it equals target","Both [<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">5</span>,<span style="color:#56b6c2;">3</span>] and [<span style="color:#56b6c2;">7</span>,<span style="color:#56b6c2;">1</span>,<span style="color:#56b6c2;">1</span>]"],<span style="color:#56b6c2;">"correct_index"</span>:<span style="color:#56b6c2;">3</span>}</code></pre>
+</div>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-soft-skills">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-soft-skills" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🗣️</span>
+        <div>
+          <div class="section-header-title">🗣️ Soft Skills</div>
+          <div class="section-header-sub">软技能 / Soft Skills — Day 164</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-soft-skills">
+        <h1>软技能 / Soft Skills — Day 164</h1>
+<p><strong>综合场景：当两个强势 Staff Engineer 在技术方向上死锁</strong></p>
+
+<hr/>
+
+<p>🗣️ <strong>软技能 / Soft Skills — Senior/Staff Synthesis</strong></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<blockquote>你是 Staff Engineer。你的团队里有两位 Senior Engineer，他们在一个关键架构决策上意见完全相反，争论已持续两周，项目开始 delay。你的 EM 希望你出面解决。</blockquote>
+
+<p>这是一个 <strong>综合场景</strong>，考察你在以下已学主题上的综合能力：</p>
+<ul><li><strong>决策制定</strong>（Day 1）</li><li><strong>不同意管理者</strong>（Day 3）</li><li><strong>推动跨团队对齐</strong>（Day 39）</li><li><strong>管理技术债 trade-off</strong>（Day 16）</li><li><strong>影响力而非权威</strong>（Day 2）</li></ul>
+
+<hr/>
+
+<h2>STAR 拆解 / STAR Framework</h2>
+
+<h3>Situation</h3>
+<p>两位工程师 A 和 B 分别支持微服务 vs 单体重构方案。双方都有充分的技术依据，讨论在无结论中消耗时间。</p>
+
+<h3>Task</h3>
+<p>作为 Staff Engineer，你需要<strong>催化决策</strong>而不是<strong>替他们决策</strong>。核心职责：让团队从"争谁对"转向"选什么更好"。</p>
+
+<h3>Action — 五步框架</h3>
+
+<div class="diagram-block">1. 分开 1:1 而非联合开会
+   → 在联合会议里，人们捍卫立场而非探索事实
+   → 分开谈，了解各自"真实顾虑"（通常不是技术问题）
+
+2. 把争论从"人"转到"文档"
+   → 要求双方各写一页 RFC：方案、前提假设、风险
+   → 文档化后，争的是方案而非自尊
+
+3. 建立决策标准 BEFORE 评估方案
+   → "我们最重要的3个约束是什么？"
+   → 例：部署独立性 &gt; 开发速度 &gt; 操作复杂度
+   → 有了标准，评估才客观
+
+4. 进行一个限时 spike
+   → "我们花3天 spike 两个方案最不确定的部分"
+   → 数据 &gt; 意见
+
+5. 明确谁是决策者 (DRI)
+   → "我们讨论的目的是给 DRI 提供信息，不是达成共识"
+   → 共识不是目标，对齐才是</div>
+
+<h3>Result</h3>
+<ul><li>两周死锁 → 一周内决策</li><li>双方都感到被尊重（their concerns were heard）</li><li>建立了可复用的决策流程</li></ul>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<div class="diagram-block">❌ "我来拍板，用方案 A"
+   → 你有权力但没有买入，执行会出问题
+
+❌ "大家投票吧"
+   → 民主决策适合意见，不适合技术架构
+
+❌ "继续讨论，你们自己解决"
+   → 失职，这正是 Staff 被需要的场景
+
+✅ 建立框架，推动流程，而非替代思考
+✅ 让双方都觉得决策过程公平
+✅ 分离"意见收集"和"决策"两个阶段</div>
+
+<hr/>
+
+<h2>Senior vs Staff 视角 / Level Difference</h2>
+
+<table><thead><tr><th>Senior</th><th>Staff</th></tr></thead><tbody><tr><td>解决技术问题</td><td>解决 <strong>人 + 技术</strong> 的复合问题</td></tr><tr><td>自己做决策</td><td>推动团队做出更好的决策</td></tr><tr><td>关注方案对错</td><td>关注决策流程健康度</td></tr><tr><td>影响本 team</td><td>影响跨 team</td></tr></tbody></table>
+
+<hr/>
+
+<h2>Key Takeaways</h2>
+
+<ol><li><strong>分歧 ≠ 坏事</strong> — 健康的技术争论说明团队有思考深度</li><li><strong>DRI 明确</strong> — 谁负责决策必须在争论前说清楚</li><li><strong>把"谁对"变成"什么更优"</strong> — 语言框架的改变能改变氛围</li><li><strong>文档化是强迫症</strong> — 写下来才能被检验，口头争论永远没有终点</li></ol>
+
+<p><strong>📚 References:</strong></p>
+<ul><li>https://staffeng.com/guides/being-the-staff-in-staff-meeting</li><li>https://www.amazon.com/Accelerate-Software-Performing-Technology-Organizations/dp/1942788339 (DORA metrics for tech decisions)</li><li>https://www.rfc-editor.org/rfc/rfc2119 (RFC culture in tech)</li></ul>
+
+<p><strong>🧒 ELI5:</strong> 两个小朋友争玩什么游戏。聪明的老师不直接说玩什么，而是先问"你们最想要什么感觉？" ——然后找一个满足大家需求的游戏。规则比裁判更重要。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-ai">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-ai" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🤖</span>
+        <div>
+          <div class="section-header-title">🤖 AI</div>
+          <div class="section-header-sub">AI 综合 / AI Synthesis — Day 164</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-ai">
+        <h1>AI 综合 / AI Synthesis — Day 164</h1>
+<p><strong>主题：LLM 推理优化全景 — 从 KV Cache 到 Speculative Decoding</strong></p>
+
+<hr/>
+
+<p>🤖 <strong>AI 综合 / Expert Synthesis</strong></p>
+
+<blockquote>我们在 Day 46 覆盖过 KV Cache 和 Speculative Decoding 的基础。今天深入：<strong>生产环境 LLM 推理的完整优化栈</strong>。</blockquote>
+
+<hr/>
+
+<h2>为什么推理优化重要？</h2>
+
+<p>训练是一次性成本。<strong>推理是持续成本。</strong></p>
+<p>GPT-4 每次对话推理费用 &gt;&gt; 对应训练分摊成本。</p>
+<p>理解推理优化 = 理解 AI 公司的核心 unit economics。</p>
+
+<hr/>
+
+<h2>推理优化四层架构 / Four-Layer Optimization Stack</h2>
+
+<div class="diagram-block">┌─────────────────────────────────┐
+│  Layer 4: Serving Infrastructure │  batching, routing, caching
+├─────────────────────────────────┤
+│  Layer 3: Quantization           │  INT8/INT4, weight compression
+├─────────────────────────────────┤
+│  Layer 2: Attention Optimization │  KV Cache, FlashAttention, GQA
+├─────────────────────────────────┤
+│  Layer 1: Decoding Strategy      │  Speculative Decoding, Beam Search
+└─────────────────────────────────┘</div>
+
+<hr/>
+
+<h2>Layer 1: Decoding 策略</h2>
+
+<h3>Greedy vs Beam Search vs Sampling</h3>
+<div class="diagram-block">Greedy:   每步选 argmax(logits)       → 最快，质量一般
+Beam (k): 维护 k 个候选序列           → 更好质量，k倍内存
+Sampling: 按概率分布采样 + temperature → 多样性，可控</div>
+
+<h3>Speculative Decoding (我们的 Day 46 进阶)</h3>
+<div class="diagram-block">核心思路：用小模型 (draft) 生成多 token，
+         大模型 (verifier) 并行验证
+
+小模型生成: [t1, t2, t3, t4]  ← 一次 forward pass
+大模型验证: [✅, ✅, ❌, -]   ← 并行检查
+接受前2个 token，从 t3 重新生成
+
+加速比: 2-4x (取决于接受率)
+代价: 需要维护两个模型</div>
+
+<hr/>
+
+<h2>Layer 2: Attention 优化</h2>
+
+<h3>KV Cache — 我们在 Day 46 覆盖过</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 朴素 attention: 每次重新计算所有 token 的 K, V&#10;# KV Cache: 缓存已计算的 K, V，只计算新 token&#10;&#10;# 问题：长上下文时 KV Cache 占用大量 GPU 内存&#10;# 128K context window, 70B model → ~140GB KV Cache!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 朴素 attention: 每次重新计算所有 token 的 K, V</span>
+<span style="color:#5c6370;"># KV Cache: 缓存已计算的 K, V，只计算新 token</span>
+
+<span style="color:#5c6370;"># 问题：长上下文时 KV Cache 占用大量 GPU 内存</span>
+<span style="color:#5c6370;"># 128K context window, 70B model → ~140GB KV Cache!</span></code></pre>
+</div>
+
+<h3>PagedAttention (vLLM 核心创新)</h3>
+<div class="diagram-block">灵感来自操作系统的虚拟内存分页：
+- KV Cache 不再连续存储
+- 分成固定大小的"块" (block)
+- 按需分配，支持动态序列长度
+- 多请求共享相同 prompt 的 KV blocks
+
+效果：GPU 内存利用率从 ~40% → ~90%+</div>
+
+<h3>FlashAttention</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="核心问题：标准 attention 需要 O(n²) 内存 (n=sequence length)&#10;FlashAttention：分块计算，不存储完整 attention matrix&#10;内存：O(n) instead of O(n²)&#10;速度：2-4x faster (better GPU memory bandwidth utilization)">Copy</button>
+  <pre><code class="language-text">核心问题：标准 attention 需要 O(n²) 内存 (n=sequence length)
+FlashAttention：分块计算，不存储完整 attention matrix
+内存：O(n) instead of O(n²)
+速度：2-4x faster (better GPU memory bandwidth utilization)</code></pre>
+</div>
+
+<hr/>
+
+<h2>Layer 3: 量化 (我们在 Day 44 覆盖过，今天进阶)</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 量化效果对比:&#10;# FP32: 4 bytes/param → 70B model = 280GB&#10;# FP16: 2 bytes/param → 70B model = 140GB&#10;# INT8: 1 byte/param  → 70B model = 70GB  (轻微精度损失)&#10;# INT4: 0.5 bytes     → 70B model = 35GB  (可接受精度损失)&#10;# AWQ/GPTQ: 量化感知，精度损失更小&#10;&#10;# 实践：4-bit 量化 + Flash Attention = 单张 A100 跑 70B 模型&#10;from transformers import AutoModelForCausalLM, BitsAndBytesConfig&#10;import torch&#10;&#10;quantization_config = BitsAndBytesConfig(&#10;    load_in_4bit=True,&#10;    bnb_4bit_compute_dtype=torch.float16&#10;)&#10;model = AutoModelForCausalLM.from_pretrained(&#10;    &quot;meta-llama/Llama-2-70b-chat-hf&quot;,&#10;    quantization_config=quantization_config,&#10;    device_map=&quot;auto&quot;&#10;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 量化效果对比:</span>
+<span style="color:#5c6370;"># FP32: 4 bytes/param → 70B model = 280GB</span>
+<span style="color:#5c6370;"># FP16: 2 bytes/param → 70B model = 140GB</span>
+<span style="color:#5c6370;"># INT8: 1 byte/param  → 70B model = 70GB  (轻微精度损失)</span>
+<span style="color:#5c6370;"># INT4: 0.5 bytes     → 70B model = 35GB  (可接受精度损失)</span>
+<span style="color:#5c6370;"># AWQ/GPTQ: 量化感知，精度损失更小</span>
+
+<span style="color:#5c6370;"># 实践：4-bit 量化 + Flash Attention = 单张 A100 跑 70B 模型</span>
+<span style="color:#c678dd;">from</span> transformers <span style="color:#c678dd;">import</span> AutoModelForCausalLM, BitsAndBytesConfig
+<span style="color:#c678dd;">import</span> torch
+
+quantization_config = BitsAndBytesConfig(
+    load_in_4bit=<span style="color:#c678dd;">True</span>,
+    bnb_4bit_compute_dtype=torch.float16
+)
+model = AutoModelForCausalLM.from_pretrained(
+    <span style="color:#e5c07b;">"meta-llama/Llama-2-70b-chat-hf"</span>,
+    quantization_config=quantization_config,
+    device_map=<span style="color:#e5c07b;">"auto"</span>
+)</code></pre>
+</div>
+
+<hr/>
+
+<h2>Layer 4: Serving 基础设施</h2>
+
+<h3>Continuous Batching</h3>
+<div class="diagram-block">传统 static batching:
+  请求1: [████████████████] 完成等请求2
+  请求2: [        ██████]   等到批次结束
+
+Continuous batching:
+  请求1: [████████████████]
+  请求2:     [██████]        插入空闲槽位
+  请求3:         [████]
+  
+GPU 利用率: 40% → 85%+</div>
+
+<h3>Prefix Caching</h3>
+<div class="diagram-block">系统 prompt 通常相同，所有请求共享
+"You are a helpful assistant..." → 一次计算，所有请求复用
+节省：system prompt 长度 / total context 比例的计算量</div>
+
+<hr/>
+
+<h2>整体效果叠加 / Combined Effect</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="Baseline (naive):   1x throughput&#10;+ Quantization:     2x (更多请求能进 GPU 内存)&#10;+ FlashAttention:   4x (attention 更快)&#10;+ PagedAttention:   7x (更少 KV Cache 浪费)&#10;+ Cont. Batching:   15x (更高 GPU 利用率)&#10;+ Spec. Decoding:   25-30x (与 baseline 比)&#10;&#10;这就是 vLLM/SGLang 的核心价值">Copy</button>
+  <pre><code class="language-text">Baseline (naive):   1x throughput
++ Quantization:     2x (更多请求能进 GPU 内存)
++ FlashAttention:   4x (attention 更快)
++ PagedAttention:   7x (更少 KV Cache 浪费)
++ Cont. Batching:   15x (更高 GPU 利用率)
++ Spec. Decoding:   25-30x (与 baseline 比)
+
+这就是 vLLM/SGLang 的核心价值</code></pre>
+</div>
+
+<p><strong>📚 References:</strong></p>
+<ul><li>https://vllm.ai/ (PagedAttention + continuous batching)</li><li>https://arxiv.org/abs/2205.14135 (FlashAttention paper)</li><li>https://arxiv.org/abs/2211.17192 (Speculative Decoding)</li></ul>
+
+<p><strong>🧒 ELI5:</strong> 大模型回答问题就像厨师做菜。优化推理就像：用更小的碗（量化）、记住已切好的菜（KV Cache）、同时做多道菜（batching）、让学徒先预备食材（speculative decoding）。每个技巧叠加，整体效率飞升。</p>
+
+<div class="attention-card">
+  <h3>Attention Heatmap</h3>
+  <p>When the model processes <code>it</code>, it attends most strongly to <code>animal</code>.</p>
+  <div class="heatmap-wrap">
+    <table class="heatmap">
+      <thead>
+        <tr>
+          <th></th>
+          <th class="heatmap-axis">The</th><th class="heatmap-axis">animal</th><th class="heatmap-axis">didnt</th><th class="heatmap-axis">cross</th><th class="heatmap-axis">the</th><th class="heatmap-axis">street</th><th class="heatmap-axis">because</th><th class="heatmap-axis">it</th><th class="heatmap-axis">was</th><th class="heatmap-axis">too</th><th class="heatmap-axis">tired</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th class="heatmap-axis row-label">it →</th>
+          <td><div class="heatmap-cell" title="The: 0.02" aria-label="The attention weight 0.02" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="animal: 0.86" aria-label="animal attention weight 0.86" style="background:rgba(167, 139, 250, 0.86);"></div></td><td><div class="heatmap-cell" title="didnt: 0.03" aria-label="didnt attention weight 0.03" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="cross: 0.04" aria-label="cross attention weight 0.04" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="the: 0.02" aria-label="the attention weight 0.02" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="street: 0.08" aria-label="street attention weight 0.08" style="background:rgba(167, 139, 250, 0.08);"></div></td><td><div class="heatmap-cell" title="because: 0.05" aria-label="because attention weight 0.05" style="background:rgba(167, 139, 250, 0.05);"></div></td><td><div class="heatmap-cell" title="it: 0.03" aria-label="it attention weight 0.03" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="was: 0.07" aria-label="was attention weight 0.07" style="background:rgba(167, 139, 250, 0.07);"></div></td><td><div class="heatmap-cell" title="too: 0.10" aria-label="too attention weight 0.10" style="background:rgba(167, 139, 250, 0.10);"></div></td><td><div class="heatmap-cell" title="tired: 0.30" aria-label="tired attention weight 0.30" style="background:rgba(167, 139, 250, 0.30);"></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+      </div>
+    </div>
+</main>
+
+<footer>
+  <a href="../archive.html">← Back to Archive</a> ·
+  <a href="../index.html">byte-by-byte home</a> ·
+  <a href="https://github.com/YushengAuggie/byte-by-byte">GitHub</a>
+  <br/><br/>
+  <span style="opacity:0.5; font-size:0.8rem;">
+    A little bit every day. A lot over time. 🧠 · MIT License
+  </span>
+</footer>
+
+<script>
+function toggleSection(header) {
+  const isOpen = header.classList.toggle('open');
+  header.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  const content = header.nextElementSibling;
+  content.classList.toggle('open');
+}
+
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const text = button.getAttribute('data-copy').replace(/&#10;/g, '\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      const original = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = original; }, 1200);
+    } catch (err) {
+      button.textContent = 'Failed';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
+    }
+  });
+});
+
+document.querySelectorAll('[data-flexbox-playground]').forEach((playground) => {
+  const demo = playground.querySelector('[data-playground-demo]');
+  const controls = playground.querySelectorAll('[data-control]');
+  const applyState = () => {
+    const direction = playground.querySelector('[data-control="flex-direction"]').value;
+    demo.style.justifyContent = playground.querySelector('[data-control="justify-content"]').value;
+    demo.style.alignItems = playground.querySelector('[data-control="align-items"]').value;
+    demo.style.flexDirection = direction;
+    demo.classList.toggle('column', direction === 'column');
+  };
+  controls.forEach((control) => control.addEventListener('change', applyState));
+  applyState();
+});
+</script>
+
+</body>
+</html>

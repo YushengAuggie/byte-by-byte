@@ -5,8 +5,752 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 02 Dec 2026 16:10:07 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 03 Dec 2026 16:12:40 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-03</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-03</guid>
+      <pubDate>Thu, 03 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>系统设计综合 / System Design Synthesis — Day 164</h2>
+<p><strong>主题：数据存储选型终极框架 / The Ultimate Data Store Selection Framework</strong></p>
+
+<hr/>
+
+<p>🏗️ <strong>系统设计综合 / System Design Synthesis</strong></p>
+
+<p>&gt; 我们已经覆盖了60个系统设计主题。今天综合整理：<strong>面对任何系统，如何选对存储层</strong>。</p>
+
+<hr/>
+
+<h2>场景引入 / The Core Question</h2>
+
+<p>想象你在设计一个新系统，CTO 问你：</p>
+<p>&quot;我们用 Postgres 还是 Mongo？Redis 还是 Memcached？要不要上 Elasticsearch？&quot;</p>
+
+<p><strong>你的回答不应该是偏好，而应该是框架。</strong></p>
+
+<hr/>
+
+<h2>决策框架 / Decision Framework</h2>
+
+<pre><code>
+                    你的访问模式？
+                    /            \
+              关系型              非关系型
+            /      \           /    |    \
+         OLTP     OLAP      文档   KV    图/时序
+          |         |         |     |      |
+       Postgres  Redshift   Mongo  Redis  Neo4j/
+       MySQL     BigQuery   Dynamo Memcache InfluxDB
+</code></pre>
+
+<p><strong>五个核心维度：</strong></p>
+
+<p>| 维度 | 问题 |</p>
+<p>|------|------|</p>
+<p>| <strong>访问模式</strong> | 读多写少？写多读少？随机访问？顺序扫描？ |</p>
+<p>| <strong>数据结构</strong> | 关系型？文档？时序？图？宽列？ |</p>
+<p>| <strong>一致性需求</strong> | 强一致 (bank)？最终一致 (social feed)？ |</p>
+<p>| <strong>规模</strong> | 10GB？10TB？100TB？写入 QPS？ |</p>
+<p>| <strong>查询复杂度</strong> | 点查？范围查？全文搜索？聚合分析？ |</p>
+
+<hr/>
+
+<h2>各存储系统定位 / When to Use What</h2>
+
+<h3>✅ PostgreSQL / MySQL — 关系型 OLTP</h3>
+<p>- <strong>用当：</strong> 事务 (ACID)、复杂 JOIN、金融/电商数据</p>
+<p>- <strong>别用当：</strong> 超高写入 QPS (&gt;100k/s)、非结构化数据、图遍历</p>
+<p>- <strong>我们设计过的系统：</strong> Payment System (Stripe)、Ticket Booking (Ticketmaster)</p>
+
+<h3>✅ DynamoDB / Cassandra — NoSQL 宽列</h3>
+<p>- <strong>用当：</strong> 超高写入吞吐、时间序列事件、全球分布</p>
+<p>- <strong>核心限制：</strong> 必须按 access pattern 设计 schema，不支持灵活查询</p>
+<p>- <strong>我们设计过的系统：</strong> 推荐系统、用户行为事件流</p>
+
+<h3>✅ Redis — 内存 KV + 数据结构</h3>
+<p>- <strong>不只是缓存！</strong> 也是：排行榜 (Sorted Set)、消息队列 (Stream)、分布式锁、计数器</p>
+<p>- <strong>限制：</strong> 内存昂贵、持久化有延迟（AOF/RDB 权衡）</p>
+<p>- <strong>我们设计过的系统：</strong> Rate Limiter、URL Shortener (counter)、Leaderboard</p>
+
+<h3>✅ Elasticsearch — 倒排索引 + 全文搜索</h3>
+<p>- <strong>用当：</strong> 全文搜索、日志分析 (ELK Stack)、faceted search</p>
+<p>- <strong>别用当：</strong> 主存储（它是派生存储，从 DB 同步）</p>
+<p>- <strong>我们设计过的系统：</strong> Web Crawler/Search Engine、Logging System (ELK)</p>
+
+<h3>✅ InfluxDB / TimescaleDB — 时序数据库</h3>
+<p>- <strong>用当：</strong> 监控指标、IoT 传感器、金融 tick 数据</p>
+<p>- <strong>核心特性：</strong> 自动过期 (retention policy)、降采样 (downsampling)</p>
+<p>- <strong>我们设计过的系统：</strong> Monitoring &amp; Alerting (Datadog clone)、Time-Series DB Design</p>
+
+<h3>✅ S3 / GCS / HDFS — 对象存储 / 分布式文件系统</h3>
+<p>- <strong>用当：</strong> 大文件 (图片/视频/日志归档)、批处理、ML 训练数据</p>
+<p>- <strong>不是数据库：</strong> 无法做行级查询，只能按 key 读整个对象</p>
+<p>- <strong>我们设计过的系统：</strong> YouTube/Netflix、Google Drive/Dropbox</p>
+
+<h3>✅ Neo4j / Amazon Neptune — 图数据库</h3>
+<p>- <strong>用当：</strong> 社交图、知识图谱、推荐 (协同过滤)、依赖分析</p>
+<p>- <strong>限制：</strong> 不擅长高写入、不擅长非图查询</p>
+<p>- <strong>我们设计过的系统：</strong> 推荐系统 (图算法部分)</p>
+
+<hr/>
+
+<h2>多存储组合模式 / Polyglot Persistence</h2>
+
+<p><strong>真实大型系统通常同时用多个存储：</strong></p>
+
+<pre><code>
+Instagram 架构示意：
+  User Writes → PostgreSQL (source of truth)
+                    ↓ CDC (Change Data Capture)
+              Elasticsearch (search)
+              Redis (cache + session)
+              Cassandra (activity feed)
+              S3 (photos/videos)
+</code></pre>
+
+<p><strong>关键原则：</strong> 主存储 (source of truth) → 派生存储 (derived/read replica)</p>
+<p>- 写入主存储</p>
+<p>- 通过 CDC / event stream 同步到派生存储</p>
+<p>- 派生存储宕机可以重建</p>
+
+<hr/>
+
+<h2>常见陷阱 / Anti-Patterns</h2>
+
+<pre><code>
+❌ &quot;我们用 MongoDB 因为它更灵活&quot;
+   → 灵活性不是选型标准，访问模式才是
+
+❌ &quot;Redis 只是缓存&quot;
+   → Redis 是数据结构服务器，远不止缓存
+
+❌ &quot;关系型 DB 不能 scale&quot;
+   → Postgres 加读副本 + 分片可以支撑亿级数据
+
+❌ &quot;NoSQL 更快&quot;
+   → 取决于访问模式；随机读 Redis O(1) 快，
+     但 Postgres 的 B-tree 索引点查也是 O(log n)
+</code></pre>
+
+<hr/>
+
+<h2>面试回答模板 / Interview Answer Template</h2>
+
+<p>&gt; &quot;我会首先问几个问题：访问模式是什么？QPS 和数据量是多少？一致性要求如何？</p>
+<p>&gt; 基于这些，我会选择... 因为... 但需要注意的 trade-off 是...&quot;</p>
+
+<p><strong>📚 References:</strong></p>
+<p>- https://dataintensive.net/ (Martin Kleppmann — Designing Data-Intensive Applications)</p>
+<p>- https://www.databricks.com/blog/2021/08/02/the-data-lakehouse-pattern.html</p>
+<p>- https://aws.amazon.com/nosql/</p>
+
+<p><strong>🧒 ELI5:</strong> 存储选型就像选交通工具：短途骑自行车（Redis），城市通勤坐地铁（Postgres），洲际飞行（S3+Hadoop）。没有万能工具，只有适合场景的工具。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>算法 / Algorithms — Day 164</h2>
+<p><strong>#1899 Merge Triplets to Form Target Triplet (Medium) — Greedy</strong></p>
+
+<hr/>
+
+<p>💻 <strong>算法 / Algorithms</strong></p>
+
+<p>🧩 <strong>贪心模式 (6/8)</strong> — building on the template from Days 158-162</p>
+
+<p>今天是贪心块第 6 题。前5题：Maximum Subarray → Jump Game → Jump Game II → Gas Station → Hand of Straights。贪心的核心依然是：<strong>局部最优决策的正确性</strong>。</p>
+
+<hr/>
+
+<h2>题目链接 / Links</h2>
+
+<p>🔗 [LeetCode #1899](https://leetcode.com/problems/merge-triplets-to-form-target-triplet/) 🟡 Medium</p>
+<p>📹 [NeetCode Solution](https://neetcode.io/problems/merge-triplets-to-form-target-triplet)</p>
+
+<hr/>
+
+<h2>现实类比 / Real-World Analogy</h2>
+
+<p>想象你在选三个供应商，每个供应商提供 (质量, 速度, 价格) 三个指标。</p>
+<p>你的目标是达到 target = (tq, ts, tp)。</p>
+<p>你可以 <strong>合并</strong> 多个供应商的方案（取每项最大值），但前提是：</p>
+<p><strong>合并后的任何一项不能超过 target</strong>。</p>
+<p>贪心策略：只选&quot;不会超标&quot;的供应商。</p>
+
+<hr/>
+
+<h2>问题定义 / Problem</h2>
+
+<p>给定 <code>triplets = [[a1,b1,c1], [a2,b2,c2], ...]</code> 和 <code>target = [x,y,z]</code>。</p>
+<p><strong>合并操作：</strong> <code>result[i] = max(result[i], triplet[i])</code> for each dimension.</p>
+<p>问：能否通过合并某些 triplet，使最终结果恰好等于 target？</p>
+
+<hr/>
+
+<h2>贪心洞察 / Greedy Insight</h2>
+
+<p><strong>关键观察：</strong></p>
+<p>如果某个 triplet 的任意一维 <strong>超过</strong> target 对应维度，它一定不能用！</p>
+<p>（合并后会让某维超标，永远无法等于 target）</p>
+
+<p><strong>贪心策略：</strong></p>
+<p>1. 过滤掉任意维度超过 target 的 triplet</p>
+<p>2. 对剩余 triplet 做合并（取每维最大值）</p>
+<p>3. 检查合并结果是否 == target</p>
+
+<p><strong>为什么贪心正确？</strong></p>
+<p>- 安全的 triplet 不会让任何维度超标</p>
+<p>- 我们要最大化每维，所以取 max 是最优的</p>
+<p>- 因此：用所有安全 triplet → 结果最大 → 检查是否恰好等于 target</p>
+
+<hr/>
+
+<h2>Python 解法 / Solution</h2>
+
+<pre><code>
+def mergeTriplets(triplets, target):
+    result = [0, 0, 0]
+    
+    for t in triplets:
+        # Greedy filter: skip triplets that exceed target in ANY dimension
+        if t[0] &gt; target[0] or t[1] &gt; target[1] or t[2] &gt; target[2]:
+            continue
+        # Merge: take element-wise max
+        for i in range(3):
+            result[i] = max(result[i], t[i])
+    
+    return result == target
+</code></pre>
+
+<p><strong>执行追踪 / Trace:</strong></p>
+<pre><code>
+triplets = [[2,5,3],[2,3,4],[1,2,5],[5,2,3]], target = [5,5,5]
+
+[2,5,3]: max(5,3)=5 ✗ skip (5 &gt; target[1]=5? No... wait 5==5 OK)
+         Actually check: 2&lt;=5, 5&lt;=5, 3&lt;=5 → safe
+         result = [2,5,3]
+
+[2,3,4]: 2&lt;=5, 3&lt;=5, 4&lt;=5 → safe
+         result = [2,5,4]
+
+[1,2,5]: 1&lt;=5, 2&lt;=5, 5&lt;=5 → safe
+         result = [2,5,5]
+
+[5,2,3]: 5&lt;=5, 2&lt;=5, 3&lt;=5 → safe
+         result = [5,5,5]
+
+result == [5,5,5] → True ✅
+</code></pre>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<p>- Time: O(n) — single pass</p>
+<p>- Space: O(1) — only 3-element result array</p>
+
+<hr/>
+
+<h2>与模版的映射 / Mapping to Template</h2>
+
+<pre><code>
+# Greedy template: sort by criteria, then greedily pick
+# Here: no sorting needed (order-independent)
+# CAN_PICK = all dimensions ≤ target
+
+result = [0, 0, 0]
+for triplet in triplets:
+    if CAN_PICK(triplet, target):  # no dimension exceeds target
+        result = element_wise_max(result, triplet)
+return result == target
+</code></pre>
+
+<hr/>
+
+<h2>举一反三 / Pattern Connections</h2>
+
+<p>| 题目 | 贪心策略 | 相似点 |</p>
+<p>|------|----------|--------|</p>
+<p>| Jump Game (Day 159) | 维护 max_reach | 局部决策不影响后续 |</p>
+<p>| Gas Station (Day 162) | 只用 total &gt;= 0 判断 | 过滤&quot;无效&quot;节点 |</p>
+<p>| <strong>今天: Merge Triplets</strong> | 过滤超标 triplet | &quot;坏&quot;的就跳过 |</p>
+<p>| Partition Labels (Day 165) | 维护最大右边界 | 类似 max_reach |</p>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>你在玩乐高，有一堆乐高块，每块有 (高, 宽, 长) 三个数字。</p>
+<p>你可以把几块叠在一起（每个维度取最大）。</p>
+<p>目标：恰好拼出 (5, 5, 5)。</p>
+<p>诀窍：如果某块某个数字 &gt; 5，扔掉它，因为叠上去一定超标。</p>
+
+<p><strong>📚 References:</strong></p>
+<p>- https://leetcode.com/problems/merge-triplets-to-form-target-triplet/solutions/</p>
+<p>- https://neetcode.io/problems/merge-triplets-to-form-target-triplet</p>
+<p>- https://en.wikipedia.org/wiki/Greedy_algorithm</p>
+
+<hr/>
+
+<p><strong>Quiz (写入 /tmp/bbb-quiz-2.json):</strong></p>
+<pre><code>
+{&quot;question&quot;:&quot;For mergeTriplets([[2,5,3],[7,1,1],[2,2,2]], target=[2,2,2]), which triplet is discarded?&quot;,&quot;options&quot;:[&quot;[2,5,3] because 5 &gt; 2&quot;,&quot;[7,1,1] because 7 &gt; 2&quot;,&quot;[2,2,2] because it equals target&quot;,&quot;Both [2,5,3] and [7,1,1]&quot;],&quot;correct_index&quot;:3}
+</code></pre>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>软技能 / Soft Skills — Day 164</h2>
+<p><strong>综合场景：当两个强势 Staff Engineer 在技术方向上死锁</strong></p>
+
+<hr/>
+
+<p>🗣️ <strong>软技能 / Soft Skills — Senior/Staff Synthesis</strong></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>&gt; 你是 Staff Engineer。你的团队里有两位 Senior Engineer，他们在一个关键架构决策上意见完全相反，争论已持续两周，项目开始 delay。你的 EM 希望你出面解决。</p>
+
+<p>这是一个 <strong>综合场景</strong>，考察你在以下已学主题上的综合能力：</p>
+<p>- <strong>决策制定</strong>（Day 1）</p>
+<p>- <strong>不同意管理者</strong>（Day 3）</p>
+<p>- <strong>推动跨团队对齐</strong>（Day 39）</p>
+<p>- <strong>管理技术债 trade-off</strong>（Day 16）</p>
+<p>- <strong>影响力而非权威</strong>（Day 2）</p>
+
+<hr/>
+
+<h2>STAR 拆解 / STAR Framework</h2>
+
+<h3>Situation</h3>
+<p>两位工程师 A 和 B 分别支持微服务 vs 单体重构方案。双方都有充分的技术依据，讨论在无结论中消耗时间。</p>
+
+<h3>Task</h3>
+<p>作为 Staff Engineer，你需要<strong>催化决策</strong>而不是<strong>替他们决策</strong>。核心职责：让团队从&quot;争谁对&quot;转向&quot;选什么更好&quot;。</p>
+
+<h3>Action — 五步框架</h3>
+
+<pre><code>
+1. 分开 1:1 而非联合开会
+   → 在联合会议里，人们捍卫立场而非探索事实
+   → 分开谈，了解各自&quot;真实顾虑&quot;（通常不是技术问题）
+
+2. 把争论从&quot;人&quot;转到&quot;文档&quot;
+   → 要求双方各写一页 RFC：方案、前提假设、风险
+   → 文档化后，争的是方案而非自尊
+
+3. 建立决策标准 BEFORE 评估方案
+   → &quot;我们最重要的3个约束是什么？&quot;
+   → 例：部署独立性 &gt; 开发速度 &gt; 操作复杂度
+   → 有了标准，评估才客观
+
+4. 进行一个限时 spike
+   → &quot;我们花3天 spike 两个方案最不确定的部分&quot;
+   → 数据 &gt; 意见
+
+5. 明确谁是决策者 (DRI)
+   → &quot;我们讨论的目的是给 DRI 提供信息，不是达成共识&quot;
+   → 共识不是目标，对齐才是
+</code></pre>
+
+<h3>Result</h3>
+<p>- 两周死锁 → 一周内决策</p>
+<p>- 双方都感到被尊重（their concerns were heard）</p>
+<p>- 建立了可复用的决策流程</p>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<pre><code>
+❌ &quot;我来拍板，用方案 A&quot;
+   → 你有权力但没有买入，执行会出问题
+
+❌ &quot;大家投票吧&quot;
+   → 民主决策适合意见，不适合技术架构
+
+❌ &quot;继续讨论，你们自己解决&quot;
+   → 失职，这正是 Staff 被需要的场景
+
+✅ 建立框架，推动流程，而非替代思考
+✅ 让双方都觉得决策过程公平
+✅ 分离&quot;意见收集&quot;和&quot;决策&quot;两个阶段
+</code></pre>
+
+<hr/>
+
+<h2>Senior vs Staff 视角 / Level Difference</h2>
+
+<p>| Senior | Staff |</p>
+<p>|--------|-------|</p>
+<p>| 解决技术问题 | 解决 <strong>人 + 技术</strong> 的复合问题 |</p>
+<p>| 自己做决策 | 推动团队做出更好的决策 |</p>
+<p>| 关注方案对错 | 关注决策流程健康度 |</p>
+<p>| 影响本 team | 影响跨 team |</p>
+
+<hr/>
+
+<h2>Key Takeaways</h2>
+
+<p>1. <strong>分歧 ≠ 坏事</strong> — 健康的技术争论说明团队有思考深度</p>
+<p>2. <strong>DRI 明确</strong> — 谁负责决策必须在争论前说清楚</p>
+<p>3. <strong>把&quot;谁对&quot;变成&quot;什么更优&quot;</strong> — 语言框架的改变能改变氛围</p>
+<p>4. <strong>文档化是强迫症</strong> — 写下来才能被检验，口头争论永远没有终点</p>
+
+<p><strong>📚 References:</strong></p>
+<p>- https://staffeng.com/guides/being-the-staff-in-staff-meeting</p>
+<p>- https://www.amazon.com/Accelerate-Software-Performing-Technology-Organizations/dp/1942788339 (DORA metrics for tech decisions)</p>
+<p>- https://www.rfc-editor.org/rfc/rfc2119 (RFC culture in tech)</p>
+
+<p><strong>🧒 ELI5:</strong> 两个小朋友争玩什么游戏。聪明的老师不直接说玩什么，而是先问&quot;你们最想要什么感觉？&quot; ——然后找一个满足大家需求的游戏。规则比裁判更重要。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>Python Craft 综合 / Python Craft Synthesis — Day 164</h2>
+<p><strong>主题：Python 性能调优全景 — 从 GIL 到 C 扩展</strong></p>
+
+<hr/>
+
+<p>🐍 <strong>Python Craft 综合 / Expert Synthesis</strong></p>
+
+<p>&gt; 我们已经覆盖了50个 Python Craft 主题。今天综合整理：<strong>写出高性能 Python 的完整工具链</strong>。</p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你的 Python 服务在压测时 P99 延迟飙升。你需要系统地找到瓶颈并解决，而不是靠猜测。</p>
+
+<hr/>
+
+<h2>性能问题定位金字塔 / Profiling Pyramid</h2>
+
+<pre><code>
+           ┌────────────────┐
+           │  Application   │  ← 算法复杂度、N+1 查询
+           ├────────────────┤
+           │  Python Level  │  ← GIL、对象创建、内存
+           ├────────────────┤
+           │  I/O Bound     │  ← 网络、磁盘、DB 查询
+           └────────────────┘
+  先确认瓶颈在哪一层，再选工具！
+</code></pre>
+
+<hr/>
+
+<h2>工具链全景 / The Full Toolkit</h2>
+
+<h3>1. 找热点函数 — cProfile + snakeviz</h3>
+<pre><code>
+# 我们在 Day 97 覆盖过
+import cProfile
+cProfile.run(&#x27;your_function()&#x27;, &#x27;/tmp/profile.prof&#x27;)
+# snakeviz /tmp/profile.prof  # visual flame graph
+</code></pre>
+
+<h3>2. 找内存泄漏 — tracemalloc</h3>
+<pre><code>
+import tracemalloc
+
+tracemalloc.start()
+# ... run your code ...
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(&#x27;lineno&#x27;)
+for stat in top_stats[:5]:
+    print(stat)
+# Output: mymodule.py:42: 1.5 MiB (10 objects)
+</code></pre>
+
+<h3>3. GIL 瓶颈 — 我们在 Day 54 深入过</h3>
+<pre><code>
+# CPU-bound: GIL 是瓶颈 → multiprocessing
+# I/O-bound: GIL 自动释放 → asyncio or threading
+
+import asyncio
+# asyncio (Day 48-49): I/O 并发的黄金标准
+# 我们学过 gather, Semaphore, Queue
+
+from concurrent.futures import ProcessPoolExecutor  # Day 52
+# CPU-bound 任务专用
+</code></pre>
+
+<h3>4. 对象创建优化 — slots + dataclasses</h3>
+
+<pre><code>
+# ❌ 普通 class: 每个实例有 __dict__，大量内存
+class Point:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+# ✅ __slots__: 固定属性，节省 ~40% 内存
+class Point:
+    __slots__ = (&#x27;x&#x27;, &#x27;y&#x27;)
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+# ✅ dataclass + slots (Python 3.10+)
+from dataclasses import dataclass
+
+@dataclass(slots=True)
+class Point:
+    x: float
+    y: float
+
+# 百万对象时差距显著：
+# 普通: ~56 bytes/obj → slots: ~32 bytes/obj
+</code></pre>
+
+<h3>5. 生成器 vs 列表 — 我们在 Day 98 覆盖过</h3>
+
+<pre><code>
+# ❌ 一次性加载全部到内存
+def process_large_file(path):
+    return [line.strip() for line in open(path)]  # 全部进内存
+
+# ✅ 生成器：流式处理
+def process_large_file(path):
+    for line in open(path):  # 每次只读一行
+        yield line.strip()
+
+# itertools 组合器：Day 98
+import itertools
+# chain, islice, groupby, takewhile — 零内存开销
+</code></pre>
+
+<h3>6. NumPy / 向量化 — C 速度的 Python</h3>
+
+<pre><code>
+import numpy as np
+
+# ❌ Python loop: O(n) Python ops
+result = [x**2 for x in range(1_000_000)]  # ~200ms
+
+# ✅ NumPy vectorization: C underneath
+arr = np.arange(1_000_000)
+result = arr ** 2  # ~1ms — 200x faster!
+
+# 关键规则：能向量化的绝不用 for loop
+</code></pre>
+
+<h3>7. 缓存策略综合 — 我们在 Day 101 覆盖过</h3>
+
+<pre><code>
+from functools import lru_cache
+
+# lru_cache: 进程内缓存，重启消失
+@lru_cache(maxsize=1000)
+def expensive_computation(n):
+    ...
+
+# Redis (Day 101): 跨进程、跨机器、可设 TTL
+# 缓存失效三大策略:
+# - TTL (time-based): 简单，可能短暂不一致
+# - Write-through: 写 DB 同时写缓存
+# - Cache-aside: 读时 miss 才写缓存 (最常用)
+</code></pre>
+
+<hr/>
+
+<h2>综合决策树 / Decision Tree</h2>
+
+<pre><code>
+性能问题？
+  │
+  ├─ 算法层：复杂度是否最优？
+  │          → 先优化算法，再优化常数
+  │
+  ├─ I/O 层：是否 I/O-bound？
+  │          → asyncio + connection pooling (Day 78)
+  │
+  ├─ CPU 层：是否 CPU-bound？
+  │          → multiprocessing or NumPy vectorize
+  │          → 极端情况：Cython/ctypes
+  │
+  └─ 内存层：是否内存过高？
+             → generators + __slots__ + tracemalloc
+</code></pre>
+
+<hr/>
+
+<h2>一条核心原则 / The One Rule</h2>
+
+<p>&gt; <strong>&quot;先 measure，后 optimize。&quot;</strong></p>
+<p>&gt; 过早优化是万恶之源 (Knuth)。</p>
+<p>&gt; Python 的慢通常在你意想不到的地方。</p>
+
+<p><strong>📚 References:</strong></p>
+<p>- https://docs.python.org/3/library/tracemalloc.html</p>
+<p>- https://numpy.org/doc/stable/user/whatisnumpy.html</p>
+<p>- https://wiki.python.org/moin/PythonSpeed/PerformanceTips</p>
+
+<p><strong>🧒 ELI5:</strong> 厨房很乱，不知从哪下手。聪明的做法：先看哪个环节最慢（量化），再专门改进那一步。不要因为觉得某处&quot;可能慢&quot;就盲目重写。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>AI 综合 / AI Synthesis — Day 164</h2>
+<p><strong>主题：LLM 推理优化全景 — 从 KV Cache 到 Speculative Decoding</strong></p>
+
+<hr/>
+
+<p>🤖 <strong>AI 综合 / Expert Synthesis</strong></p>
+
+<p>&gt; 我们在 Day 46 覆盖过 KV Cache 和 Speculative Decoding 的基础。今天深入：<strong>生产环境 LLM 推理的完整优化栈</strong>。</p>
+
+<hr/>
+
+<h2>为什么推理优化重要？</h2>
+
+<p>训练是一次性成本。<strong>推理是持续成本。</strong></p>
+<p>GPT-4 每次对话推理费用 &gt;&gt; 对应训练分摊成本。</p>
+<p>理解推理优化 = 理解 AI 公司的核心 unit economics。</p>
+
+<hr/>
+
+<h2>推理优化四层架构 / Four-Layer Optimization Stack</h2>
+
+<pre><code>
+┌─────────────────────────────────┐
+│  Layer 4: Serving Infrastructure │  batching, routing, caching
+├─────────────────────────────────┤
+│  Layer 3: Quantization           │  INT8/INT4, weight compression
+├─────────────────────────────────┤
+│  Layer 2: Attention Optimization │  KV Cache, FlashAttention, GQA
+├─────────────────────────────────┤
+│  Layer 1: Decoding Strategy      │  Speculative Decoding, Beam Search
+└─────────────────────────────────┘
+</code></pre>
+
+<hr/>
+
+<h2>Layer 1: Decoding 策略</h2>
+
+<h3>Greedy vs Beam Search vs Sampling</h3>
+<pre><code>
+Greedy:   每步选 argmax(logits)       → 最快，质量一般
+Beam (k): 维护 k 个候选序列           → 更好质量，k倍内存
+Sampling: 按概率分布采样 + temperature → 多样性，可控
+</code></pre>
+
+<h3>Speculative Decoding (我们的 Day 46 进阶)</h3>
+<pre><code>
+核心思路：用小模型 (draft) 生成多 token，
+         大模型 (verifier) 并行验证
+
+小模型生成: [t1, t2, t3, t4]  ← 一次 forward pass
+大模型验证: [✅, ✅, ❌, -]   ← 并行检查
+接受前2个 token，从 t3 重新生成
+
+加速比: 2-4x (取决于接受率)
+代价: 需要维护两个模型
+</code></pre>
+
+<hr/>
+
+<h2>Layer 2: Attention 优化</h2>
+
+<h3>KV Cache — 我们在 Day 46 覆盖过</h3>
+<pre><code>
+# 朴素 attention: 每次重新计算所有 token 的 K, V
+# KV Cache: 缓存已计算的 K, V，只计算新 token
+
+# 问题：长上下文时 KV Cache 占用大量 GPU 内存
+# 128K context window, 70B model → ~140GB KV Cache!
+</code></pre>
+
+<h3>PagedAttention (vLLM 核心创新)</h3>
+<pre><code>
+灵感来自操作系统的虚拟内存分页：
+- KV Cache 不再连续存储
+- 分成固定大小的&quot;块&quot; (block)
+- 按需分配，支持动态序列长度
+- 多请求共享相同 prompt 的 KV blocks
+
+效果：GPU 内存利用率从 ~40% → ~90%+
+</code></pre>
+
+<h3>FlashAttention</h3>
+<pre><code>
+核心问题：标准 attention 需要 O(n²) 内存 (n=sequence length)
+FlashAttention：分块计算，不存储完整 attention matrix
+内存：O(n) instead of O(n²)
+速度：2-4x faster (better GPU memory bandwidth utilization)
+</code></pre>
+
+<hr/>
+
+<h2>Layer 3: 量化 (我们在 Day 44 覆盖过，今天进阶)</h2>
+
+<pre><code>
+# 量化效果对比:
+# FP32: 4 bytes/param → 70B model = 280GB
+# FP16: 2 bytes/param → 70B model = 140GB
+# INT8: 1 byte/param  → 70B model = 70GB  (轻微精度损失)
+# INT4: 0.5 bytes     → 70B model = 35GB  (可接受精度损失)
+# AWQ/GPTQ: 量化感知，精度损失更小
+
+# 实践：4-bit 量化 + Flash Attention = 单张 A100 跑 70B 模型
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+import torch
+
+quantization_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_compute_dtype=torch.float16
+)
+model = AutoModelForCausalLM.from_pretrained(
+    &quot;meta-llama/Llama-2-70b-chat-hf&quot;,
+    quantization_config=quantization_config,
+    device_map=&quot;auto&quot;
+)
+</code></pre>
+
+<hr/>
+
+<h2>Layer 4: Serving 基础设施</h2>
+
+<h3>Continuous Batching</h3>
+<pre><code>
+传统 static batching:
+  请求1: [████████████████] 完成等请求2
+  请求2: [        ██████]   等到批次结束
+
+Continuous batching:
+  请求1: [████████████████]
+  请求2:     [██████]        插入空闲槽位
+  请求3:         [████]
+  
+GPU 利用率: 40% → 85%+
+</code></pre>
+
+<h3>Prefix Caching</h3>
+<pre><code>
+系统 prompt 通常相同，所有请求共享
+&quot;You are a helpful assistant...&quot; → 一次计算，所有请求复用
+节省：system prompt 长度 / total context 比例的计算量
+</code></pre>
+
+<hr/>
+
+<h2>整体效果叠加 / Combined Effect</h2>
+
+<pre><code>
+Baseline (naive):   1x throughput
++ Quantization:     2x (更多请求能进 GPU 内存)
++ FlashAttention:   4x (attention 更快)
++ PagedAttention:   7x (更少 KV Cache 浪费)
++ Cont. Batching:   15x (更高 GPU 利用率)
++ Spec. Decoding:   25-30x (与 baseline 比)
+
+这就是 vLLM/SGLang 的核心价值
+</code></pre>
+
+<p><strong>📚 References:</strong></p>
+<p>- https://vllm.ai/ (PagedAttention + continuous batching)</p>
+<p>- https://arxiv.org/abs/2205.14135 (FlashAttention paper)</p>
+<p>- https://arxiv.org/abs/2211.17192 (Speculative Decoding)</p>
+
+<p><strong>🧒 ELI5:</strong> 大模型回答问题就像厨师做菜。优化推理就像：用更小的碗（量化）、记住已切好的菜（KV Cache）、同时做多道菜（batching）、让学徒先预备食材（speculative decoding）。每个技巧叠加，整体效率飞升。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-02</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
