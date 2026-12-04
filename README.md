@@ -81,8 +81,8 @@ Every lesson is written in both Chinese and English — not translated, but **na
 
 | Field | Value |
 |-------|-------|
-| **Current Day** | Day 164 |
-| **Last Sent** | 2026-12-03 |
+| **Current Day** | Day 165 |
+| **Last Sent** | 2026-12-04 |
 | **Algorithms** | 127 / 150 (NeetCode 150) |
 | **System Design** | 60 / 60 |
 | **Python Craft** | 50 / 50 |

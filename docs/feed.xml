@@ -5,8 +5,104 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 03 Dec 2026 16:12:40 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 04 Dec 2026 16:07:44 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-04</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-04</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>Review</h1>
+<h2>🔄 复习日 / Review Day — Day 165</h2>
+<p><strong>Date:</strong> 2026-12-04 | <strong>Days 161–164 Review</strong></p>
+
+<hr/>
+
+<p>📊 NeetCode: 127/150 · SysDesign: 60/40 · Behavioral: 60/40 · Frontend: 37/50 · AI: 30/30</p>
+<p>🔥 4-day streak!</p>
+
+<hr/>
+
+<p>今天是复习日！回顾过去4天的内容。</p>
+<p>Days 161–164 covered: CAP vs PACELC, Idempotency, Jump Game II, Gas Station, Hand of Straights, Merge Triplets, Python asyncio+semaphore, tech debt scenarios.</p>
+
+<hr/>
+
+<h3>📝 Quick Quiz — 3 Mini-Reviews</h3>
+
+<p><strong>Q1: [🏗️ System Design]</strong> 你在设计一个全球支付系统。工程师争论说&quot;用 Cassandra，它是 AP 系统&quot;。你作为 Staff 工程师如何回应？PACELC 视角下，AP 意味着什么？</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<p>AP（Availability + Partition Tolerance）只描述了 <strong>网络分区时</strong> 的行为——而分区很少发生。真正每天影响延迟的是 PACELC 的 &quot;ELC&quot; 部分：<strong>正常操作下，你在 Latency 和 Consistency 之间如何取舍</strong>？</p>
+
+<p>Cassandra 默认是 EL（延迟优先），但通过调整 <code>quorum</code> 写入策略可以接近 EC（一致性优先）。</p>
+
+<p><strong>支付系统的正确答案</strong>：你需要幂等性 + 写入一致性（强一致或最终一致+幂等键）。别让 CAP/AP 标签误导你——分区罕见，但每笔交易都要求正确性。正确姿势：Cassandra with LWT（轻量事务）或直接用强一致系统如 Spanner/CockroachDB。</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p><strong>Q2: [💻 Algorithms]</strong> Gas Station (LC #134)：给定 <code>gas = [1,2,3,4,5]</code>, <code>cost = [3,4,5,1,2]</code>，贪心起点如何确定？为什么从 total_surplus 最小的站之后出发是正确的？</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<p><strong>关键公式：</strong> 如果 <code>sum(gas) &gt;= sum(cost)</code>，解一定存在且唯一。</p>
+
+<p>贪心策略：从头遍历，维护 <code>current_surplus</code>。一旦 <code>current_surplus &lt; 0</code>，说明从当前起点走到这里已经&quot;撑不住&quot;了——<strong>把起点重置为下一站</strong>，同时把负数亏损&quot;记账&quot;到 <code>total_surplus</code>。</p>
+
+<pre><code>
+start = 0; total = curr = 0
+for i, (g, c) in enumerate(zip(gas, cost)):
+    curr += g - c
+    total += g - c
+    if curr &lt; 0:
+        start = i + 1
+        curr = 0
+return start if total &gt;= 0 else -1
+</code></pre>
+
+<p>对于示例：站3（index=3）是最优起点，各站差值为 <code>[4-1, 5-2, 1-3, 2-4, 3-5] = [3,3,-2,-2,-2]</code>，从index=3出发累计 <code>3→6→4→2→0</code>，全程非负。<strong>贪心正确性：</strong> 被跳过的站集合中没有任何一个能作为合法起点。</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p><strong>Q3: [💡 Python Craft]</strong> 你的 asyncio 服务需要并发调用10个外部API，但下游限制最多同时3个连接。如何用 <code>asyncio.Semaphore</code> 实现？如果不加信号量，可能出现什么问题？</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<pre><code>
+import asyncio, aiohttp
+
+async def fetch(session, url, sem):
+    async with sem:          # max 3 concurrent holders
+        async with session.get(url) as resp:
+            return await resp.json()
+
+async def fetch_all(urls):
+    sem = asyncio.Semaphore(3)   # &lt;= key line
+    async with aiohttp.ClientSession() as session:
+        tasks = [fetch(session, url, sem) for url in urls]
+        return await asyncio.gather(*tasks)
+</code></pre>
+
+<p><strong>不加信号量的后果：</strong></p>
+<p>- 10个协程同时持有连接 → 下游触发 429 / 连接池耗尽</p>
+<p>- 若用 <code>aiohttp</code> 默认连接池（100），短期爆发仍会打垮小型下游服务</p>
+<p>- Race condition 可能导致部分请求静默失败</p>
+
+<p><strong>Semaphore vs 连接池区别：</strong> 信号量控制的是<strong>并发协程数</strong>，连接池控制的是<strong>TCP连接复用</strong>。生产中两者都要配置。</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p>💡 <em>复习巩固记忆，螺旋式上升。贪心、分布式一致性、并发控制——这三个主题在 Staff 面试中高频出现。</em></p>
+<p>📅 明天继续新内容！</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-03</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
