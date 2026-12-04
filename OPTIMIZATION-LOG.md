@@ -1322,3 +1322,25 @@ _Report-only run — no code changes made._
 - Delivery rate (7d, email): 6/7 — missed 2026-11-29 (Sun)
 - Telegram delivery: 0/3 recent runs (node version block) — P0
 - Cron errors: unavailable (cron list blocked by node version P0)
+
+## 2026-12-04 Optimization Run
+
+### Issues Found
+
+- **P0 (Telegram delivery STILL broken — node version):** `/usr/local/bin/node` is still **v25.6.1**,
+  in the unsupported gap (`>=25.9.0` or 24.15.x–24.x). Every Telegram send retries 3x and fails with
+  `Node.js >=22.22.3 <23, >=24.15.0 <25, or >=25.9.0 is required (current: v25.6.1)`. Last failure logged
+  2026-12-03T10:00:58Z (all 3 attempts). **Good news:** `~/.nvm/versions/node/v25.9.0` is now installed —
+  the fix just needs activating. **Fix (manual):** repoint the delivery runtime to v25.9.0, e.g.
+  `nvm alias default 25.9.0` (and/or update the PATH/`/usr/local/bin/node` symlink the delivery script uses),
+  then confirm `node -v` and re-test a Telegram send. Email (SMTP) remains unaffected.
+
+- **P1 (Nov 29 miss — historical, now out of 7d window next run):** Still no `archive/2026-11-29-*` and no
+  email-log entry for 2026-11-29 (Sunday). Isolated single-day gap; Nov 28/30 generated normally. No new
+  staleness-check guard added yet. Low recurrence — monitor.
+
+### Metrics
+- Delivery rate (7d, email): 6/7 — missed 2026-11-29 (Sun)
+- Telegram delivery: 0/3 recent runs (node version block) — P0, fix now available (v25.9.0 installed)
+- Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
+- Current day: 165, lastSentDate: 2026-12-04
