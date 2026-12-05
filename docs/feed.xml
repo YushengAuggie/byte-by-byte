@@ -5,8 +5,576 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 04 Dec 2026 16:07:44 +0000</lastBuildDate>
+    <lastBuildDate>Sat, 05 Dec 2026 16:13:44 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-05</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-05</guid>
+      <pubDate>Sat, 05 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>Deepdive</h1>
+<p>🔬 <strong>Saturday Deep Dive: TanStack Query v5 — 征服服务器状态 (15 min read)</strong></p>
+<p>📊 NeetCode: 127/150 · SysDesign: 60/60 · Behavioral: 60/60 · Frontend: 37/50 · AI: 30/30</p>
+<p>🔥 5-day streak!</p>
+
+<hr/>
+
+<h2>Overview / 概述</h2>
+
+<p><strong>中文：</strong></p>
+<p>你有没有想过，为什么现代前端代码里到处是 <code>isLoading</code>、<code>isError</code>、<code>data</code>，还要手写缓存、手动失效、担心竞态条件？这就是<strong>服务器状态</strong>（Server State）管理的痛点。</p>
+
+<p>TanStack Query（原 React Query）解决的核心问题是：<strong>远程数据的缓存、同步、后台更新</strong>。它不是全局状态管理工具（不要用来存主题色或登录态），而是专门管理&quot;从服务器来的异步数据&quot;的库。</p>
+
+<p>v5 在 2023 年底发布，API 大幅简化，本篇基于 v5。</p>
+
+<p><strong>English:</strong></p>
+<p>Every React app that fetches data eventually re-invents the same wheel: loading spinners, error states, cache invalidation, refetch-on-focus, deduplication. TanStack Query handles all of this with a tiny surface area.</p>
+
+<p>The key insight: <strong>server state is fundamentally different from client state</strong>. It lives on a remote server, is shared across users, can go stale at any moment, and requires async operations to update. Trying to manage it with <code>useState</code> or even Zustand is fighting the wrong battle.</p>
+
+<p>This deep dive covers the theory behind TanStack Query&#x27;s design, a full implementation walkthrough, and the gotchas that trip up even experienced engineers.</p>
+
+<hr/>
+
+<h2>Part 1: Theory / 理论基础 (5 min)</h2>
+
+<h3>1.1 两种状态的本质区别 / Two Fundamentally Different Kinds of State</h3>
+
+<p><strong>中文：</strong></p>
+
+<p>| 维度 | 客户端状态 | 服务器状态 |</p>
+<p>|------|-----------|-----------|</p>
+<p>| 存储位置 | 仅在本地内存 | 远端数据库/服务 |</p>
+<p>| 所有权 | 只有你 | 多个客户端共享 |</p>
+<p>| 是否会过时 | 不会 | 随时可能过时 |</p>
+<p>| 更新方式 | 同步直接修改 | 异步请求 |</p>
+<p>| 典型例子 | 模态框是否打开 | 用户列表、文章详情 |</p>
+
+<p><strong>结论</strong>：用 Redux/Zustand 管理服务器状态就像用锤子拧螺丝——能用，但不对。</p>
+
+<p><strong>English:</strong></p>
+<p>Client state: modal visibility, selected tab, theme preference — things that live only in the browser and you own completely. Synchronous, local.</p>
+
+<p>Server state: user profiles, posts, orders — things that live on a server, can change independently of your UI, and must be fetched asynchronously. The source of truth is <strong>not</strong> your Redux store; it&#x27;s the database.</p>
+
+<p>The mismatch is why pre-TanStack-Query codebases have bugs like: &quot;I deleted a post but it still shows in the list&quot; or &quot;Two components fetch the same user data, making two API calls.&quot;</p>
+
+<hr/>
+
+<h3>1.2 Stale-While-Revalidate：核心缓存策略</h3>
+
+<p><strong>中文：</strong></p>
+<p>TanStack Query 的缓存策略来自 HTTP RFC 5861：<strong>先返回缓存（stale），同时在后台重新请求（revalidate）</strong>。</p>
+
+<pre><code>
+用户打开页面
+  → 缓存有数据？立刻展示（不等网络）
+  → 同时在后台重新请求最新数据
+  → 请求完成后，无缝更新 UI
+</code></pre>
+
+<p>这比传统的&quot;先 loading，再展示&quot;用户体验好得多。</p>
+
+<p>关键参数：</p>
+<p>- <code>staleTime</code>：数据在多久内被认为是&quot;新鲜&quot;的（默认 0 = 立刻过期）</p>
+<p>- <code>gcTime</code>（v5 改名，之前叫 <code>cacheTime</code>）：数据在内存中保留多久（默认 5 分钟）</p>
+
+<p><strong>English:</strong></p>
+<p>The mental model: think of TanStack Query as an intelligent HTTP cache living in your React app.</p>
+
+<pre><code>
+staleTime: 0        → &quot;Data is immediately stale; re-fetch on every mount&quot;
+staleTime: 60_000   → &quot;Data stays fresh for 1 minute; don&#x27;t re-fetch during that window&quot;
+staleTime: Infinity → &quot;Never auto-refetch; manually invalidate when needed&quot;
+</code></pre>
+
+<p><code>gcTime</code> controls how long <strong>unused</strong> data stays in memory before garbage collection. If a component unmounts and remounts within <code>gcTime</code>, TanStack Query serves the cached version instantly before fetching fresh data.</p>
+
+<hr/>
+
+<h3>1.3 查询生命周期 / Query Lifecycle</h3>
+
+<p><strong>中文：</strong></p>
+<p>一个查询（Query）的状态机：</p>
+
+<pre><code>
+         ┌─────────────────────────────────────────────┐
+         │                                             │
+  mount  ▼                                             │
+  ┌────────────┐  fetch  ┌─────────┐  success  ┌──────────┐
+  │  pending   │ ──────▶ │fetching │ ────────▶  │ success  │
+  └────────────┘         └─────────┘            └──────────┘
+                              │                      │
+                          error│               staleTime到期
+                              ▼                      ▼
+                         ┌────────┐          ┌──────────────┐
+                         │ error  │          │  stale+refetch│
+                         └────────┘          └──────────────┘
+</code></pre>
+
+<p>注意 v5 的命名变化：</p>
+<p>- <code>isLoading</code> → 改为 <code>isPending</code>（首次加载无缓存时）</p>
+<p>- <code>isFetching</code> → 有缓存但正在后台刷新时为 true</p>
+<p>- <code>isError</code> / <code>isSuccess</code> → 不变</p>
+
+<p><strong>English:</strong></p>
+<p>The key distinction between <code>isPending</code> and <code>isFetching</code>:</p>
+<p>- <code>isPending</code>: no data exists yet (skeleton UI, full spinner)</p>
+<p>- <code>isFetching</code>: data exists but a background fetch is running (subtle indicator, don&#x27;t blank the page)</p>
+
+<p>This distinction alone fixes a common UX antipattern of showing a full loading spinner on every refetch.</p>
+
+<hr/>
+
+<h2>Part 2: Step-by-Step Implementation / 一步一步实现 (8 min)</h2>
+
+<h3>2.1 安装与基础配置 / Setup</h3>
+
+<pre><code>
+npm install @tanstack/react-query
+npm install @tanstack/react-query-devtools  # 强烈推荐开发时使用
+</code></pre>
+
+<pre><code>
+// main.tsx — Root setup
+import { QueryClient, QueryClientProvider } from &#x27;@tanstack/react-query&#x27;
+import { ReactQueryDevtools } from &#x27;@tanstack/react-query-devtools&#x27;
+
+// Create a QueryClient with sensible defaults for most apps
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,    // 5 minutes: data stays fresh
+      gcTime: 1000 * 60 * 10,      // 10 minutes: keep in memory after unmount
+      retry: 2,                     // Retry failed queries twice
+      refetchOnWindowFocus: true,   // Re-fetch when user tabs back (great for dashboards)
+    },
+  },
+})
+
+function App() {
+  return (
+    &lt;QueryClientProvider client={queryClient}&gt;
+      &lt;MyApp /&gt;
+      {/* DevTools shows the query cache in a floating panel — invaluable for debugging */}
+      &lt;ReactQueryDevtools initialIsOpen={false} /&gt;
+    &lt;/QueryClientProvider&gt;
+  )
+}
+</code></pre>
+
+<hr/>
+
+<h3>2.2 useQuery：基础数据获取 / Basic Data Fetching</h3>
+
+<p><strong>中文：</strong> 最常用的 hook，把&quot;异步请求 + 缓存&quot;封装成声明式 API。</p>
+
+<pre><code>
+import { useQuery } from &#x27;@tanstack/react-query&#x27;
+
+// Define your query key and fetch function separately for reuse
+// Query keys are like cache keys — same key = same cached data
+const userKeys = {
+  all: [&#x27;users&#x27;] as const,
+  lists: () =&gt; [...userKeys.all, &#x27;list&#x27;] as const,
+  list: (filters: string) =&gt; [...userKeys.lists(), { filters }] as const,
+  details: () =&gt; [...userKeys.all, &#x27;detail&#x27;] as const,
+  detail: (id: number) =&gt; [...userKeys.details(), id] as const,
+}
+
+// Typed fetch function — keep this separate from the hook
+async function fetchUser(id: number): Promise&lt;User&gt; {
+  const response = await fetch(`/api/users/${id}`)
+  if (!response.ok) {
+    // TanStack Query catches thrown errors and surfaces them as `error`
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+// Component
+function UserProfile({ userId }: { userId: number }) {
+  const {
+    data: user,         // The fetched data (undefined when pending)
+    isPending,          // True on first load with no cached data
+    isFetching,         // True whenever a background fetch is running
+    isError,
+    error,
+  } = useQuery({
+    queryKey: userKeys.detail(userId),   // Cache key — MUST change when userId changes
+    queryFn: () =&gt; fetchUser(userId),
+    staleTime: 1000 * 60 * 2,            // Override default: users change rarely
+  })
+
+  // Show skeleton only on first load, not on background re-fetches
+  if (isPending) return &lt;UserSkeleton /&gt;
+
+  // After first load, errors show inline; don&#x27;t blow away existing data
+  if (isError) return &lt;ErrorBanner message={error.message} /&gt;
+
+  return (
+    &lt;div&gt;
+      {/* isFetching = background refresh; show subtle indicator */}
+      {isFetching &amp;&amp; &lt;div className=&quot;refresh-indicator&quot; /&gt;}
+      &lt;h1&gt;{user.name}&lt;/h1&gt;
+      &lt;p&gt;{user.email}&lt;/p&gt;
+    &lt;/div&gt;
+  )
+}
+</code></pre>
+
+<p><strong>Key insight on query keys:</strong> TanStack Query uses the key as a unique identifier for the cache entry. If <code>userId</code> changes, <code>userKeys.detail(userId)</code> produces a different key, triggering a new fetch automatically. This eliminates the classic <code>useEffect</code> bug of not updating when props change.</p>
+
+<hr/>
+
+<h3>2.3 useMutation + 乐观更新 / Mutations + Optimistic Updates</h3>
+
+<p><strong>中文：</strong></p>
+<p>乐观更新（Optimistic Update）是指：<strong>假设请求会成功，立刻更新 UI，如果失败则回滚</strong>。</p>
+
+<p>这让 UI 感觉瞬间响应，是 Twitter、Notion 等产品&quot;点了就生效&quot;体验的关键。</p>
+
+<pre><code>
+import { useMutation, useQueryClient } from &#x27;@tanstack/react-query&#x27;
+
+async function updateUserBio(params: { id: number; bio: string }): Promise&lt;User&gt; {
+  const response = await fetch(`/api/users/${params.id}`, {
+    method: &#x27;PATCH&#x27;,
+    headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },
+    body: JSON.stringify({ bio: params.bio }),
+  })
+  if (!response.ok) throw new Error(&#x27;Failed to update bio&#x27;)
+  return response.json()
+}
+
+function EditBioForm({ userId }: { userId: number }) {
+  const queryClient = useQueryClient()
+
+  const mutation = useMutation({
+    mutationFn: updateUserBio,
+
+    // Optimistic update: runs BEFORE the network request
+    onMutate: async ({ id, bio }) =&gt; {
+      // 1. Cancel any in-flight queries for this user (avoid overwriting our optimistic update)
+      await queryClient.cancelQueries({ queryKey: userKeys.detail(id) })
+
+      // 2. Snapshot the current cached value (for rollback)
+      const previousUser = queryClient.getQueryData&lt;User&gt;(userKeys.detail(id))
+
+      // 3. Optimistically update the cache NOW (before server responds)
+      queryClient.setQueryData&lt;User&gt;(userKeys.detail(id), (old) =&gt;
+        old ? { ...old, bio } : old
+      )
+
+      // 4. Return the snapshot so we can roll back on error
+      return { previousUser }
+    },
+
+    // If the mutation fails, roll back to the snapshot
+    onError: (error, { id }, context) =&gt; {
+      if (context?.previousUser) {
+        queryClient.setQueryData(userKeys.detail(id), context.previousUser)
+      }
+      console.error(&#x27;Bio update failed, rolled back:&#x27;, error)
+    },
+
+    // Always refetch after success or error to sync with server
+    onSettled: (data, error, { id }) =&gt; {
+      queryClient.invalidateQueries({ queryKey: userKeys.detail(id) })
+    },
+  })
+
+  return (
+    &lt;form
+      onSubmit={(e) =&gt; {
+        e.preventDefault()
+        const bio = new FormData(e.currentTarget).get(&#x27;bio&#x27;) as string
+        mutation.mutate({ id: userId, bio })
+      }}
+    &gt;
+      &lt;textarea name=&quot;bio&quot; /&gt;
+      &lt;button type=&quot;submit&quot; disabled={mutation.isPending}&gt;
+        {mutation.isPending ? &#x27;Saving...&#x27; : &#x27;Save Bio&#x27;}
+      &lt;/button&gt;
+      {mutation.isError &amp;&amp; &lt;p&gt;Error: {mutation.error.message}&lt;/p&gt;}
+    &lt;/form&gt;
+  )
+}
+</code></pre>
+
+<hr/>
+
+<h3>2.4 Query Invalidation：缓存失效策略 / Cache Invalidation</h3>
+
+<p><strong>中文：</strong></p>
+<p>服务器状态的核心难题是<strong>缓存失效</strong>（Cache Invalidation）。TanStack Query 提供了分层失效机制：</p>
+
+<pre><code>
+const queryClient = useQueryClient()
+
+// 1. Invalidate a specific record
+queryClient.invalidateQueries({ queryKey: userKeys.detail(42) })
+
+// 2. Invalidate all user queries (lists + details)
+queryClient.invalidateQueries({ queryKey: userKeys.all })
+
+// 3. Invalidate everything
+queryClient.invalidateQueries()
+
+// 4. Direct cache update (skip re-fetch when you have the new data)
+// Use this when your mutation response returns the updated resource
+queryClient.setQueryData(userKeys.detail(42), updatedUser)
+
+// 5. Prefetch: load data before the user navigates to it
+// Great for hover-prefetch on navigation links
+await queryClient.prefetchQuery({
+  queryKey: userKeys.detail(42),
+  queryFn: () =&gt; fetchUser(42),
+})
+</code></pre>
+
+<p><strong>English:</strong></p>
+<p>Hierarchy matters for invalidation. If you structure query keys as arrays (as shown in <code>userKeys</code>), you can invalidate at any level of specificity. Invalidating <code>[&#x27;users&#x27;]</code> will mark <code>[&#x27;users&#x27;, &#x27;list&#x27;, ...]</code>, <code>[&#x27;users&#x27;, &#x27;detail&#x27;, 42]</code>, etc. as stale simultaneously.</p>
+
+<hr/>
+
+<h3>2.5 Infinite Queries：分页与无限滚动 / Pagination &amp; Infinite Scroll</h3>
+
+<pre><code>
+import { useInfiniteQuery } from &#x27;@tanstack/react-query&#x27;
+
+interface PostsPage {
+  posts: Post[]
+  nextCursor: string | null
+}
+
+function InfiniteFeed() {
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: [&#x27;posts&#x27;, &#x27;infinite&#x27;],
+    queryFn: async ({ pageParam }) =&gt; {
+      const url = pageParam
+        ? `/api/posts?cursor=${pageParam}`
+        : &#x27;/api/posts&#x27;
+      const res = await fetch(url)
+      return res.json() as Promise&lt;PostsPage&gt;
+    },
+    initialPageParam: null as string | null,
+    // Tell TanStack Query how to get the next page&#x27;s param
+    getNextPageParam: (lastPage) =&gt; lastPage.nextCursor ?? undefined,
+  })
+
+  // data.pages is an array of page results — flatten for rendering
+  const allPosts = data?.pages.flatMap((page) =&gt; page.posts) ?? []
+
+  return (
+    &lt;div&gt;
+      {allPosts.map((post) =&gt; (
+        &lt;PostCard key={post.id} post={post} /&gt;
+      ))}
+      &lt;button
+        onClick={() =&gt; fetchNextPage()}
+        disabled={!hasNextPage || isFetchingNextPage}
+      &gt;
+        {isFetchingNextPage
+          ? &#x27;Loading more...&#x27;
+          : hasNextPage
+          ? &#x27;Load More&#x27;
+          : &#x27;All caught up!&#x27;}
+      &lt;/button&gt;
+    &lt;/div&gt;
+  )
+}
+</code></pre>
+
+<hr/>
+
+<h2>Part 3: Edge Cases &amp; Gotchas / 边界情况 (2 min)</h2>
+
+<p><strong>中文+English:</strong></p>
+
+<h3>⚠️ Gotcha 1: Query Key 不够细化导致缓存污染</h3>
+
+<pre><code>
+// ❌ BAD: same key for different users
+useQuery({ queryKey: [&#x27;user&#x27;], queryFn: () =&gt; fetchUser(userId) })
+
+// ✅ GOOD: userId is part of the key
+useQuery({ queryKey: [&#x27;user&#x27;, userId], queryFn: () =&gt; fetchUser(userId) })
+</code></pre>
+
+<p>If <code>userId</code> changes but the key stays the same, stale data from the previous user is served instantly — which is a data privacy risk in multi-user apps, not just a UX bug.</p>
+
+<hr/>
+
+<h3>⚠️ Gotcha 2: 乐观更新里的 cancelQueries 是必须的</h3>
+
+<p>Skipping <code>cancelQueries</code> in <code>onMutate</code> creates a race condition:</p>
+<pre><code>
+1. User updates bio → optimistic update sets bio = &quot;New bio&quot;
+2. In-flight background refetch completes → overwrites cache with old bio
+3. User sees their change vanish
+</code></pre>
+<p><code>cancelQueries</code> prevents step 2 from clobbering the optimistic state.</p>
+
+<hr/>
+
+<h3>⚠️ Gotcha 3: 不要在 queryFn 里 try/catch 吞掉错误</h3>
+
+<pre><code>
+// ❌ BAD: TanStack Query never sees the error; query stays pending forever
+queryFn: async () =&gt; {
+  try {
+    return await fetch(&#x27;/api/data&#x27;).then(r =&gt; r.json())
+  } catch (e) {
+    console.error(e)
+    return null  // Don&#x27;t do this
+  }
+}
+
+// ✅ GOOD: throw the error so TanStack Query can handle retry/error state
+queryFn: async () =&gt; {
+  const res = await fetch(&#x27;/api/data&#x27;)
+  if (!res.ok) throw new Error(`${res.status}`)
+  return res.json()
+}
+</code></pre>
+
+<hr/>
+
+<h3>⚠️ Gotcha 4: staleTime: 0 在高频组件里造成请求爆炸</h3>
+
+<p>Default <code>staleTime: 0</code> means every component mount triggers a refetch. If you have a user avatar in the navbar, sidebar, and 20 list items all calling <code>useQuery({ queryKey: [&#x27;me&#x27;] })</code>, <strong>they all share the same cache entry</strong> (zero duplicate requests) — but TanStack Query will still refetch on every focus event. Set a sensible <code>staleTime</code> for user/session data.</p>
+
+<hr/>
+
+<h3>⚠️ Gotcha 5: v4 → v5 破坏性变更</h3>
+
+<p>| v4 | v5 |</p>
+<p>|----|-----|</p>
+<p>| <code>cacheTime</code> | <code>gcTime</code> |</p>
+<p>| <code>isLoading</code> (had dual meaning) | <code>isPending</code> (no data) + <code>isFetching</code> (background) |</p>
+<p>| <code>useQuery(key, fn, opts)</code> | <code>useQuery({ queryKey, queryFn, ...opts })</code> |</p>
+<p>| <code>onSuccess</code>/<code>onError</code> on <code>useQuery</code> | Removed — use <code>useEffect</code> or mutation callbacks |</p>
+
+<hr/>
+
+<h2>Part 4: Real-World Application / 实际应用 (2 min)</h2>
+
+<h3>场景 1：E-Commerce 购物车实时同步</h3>
+
+<p><strong>中文：</strong></p>
+<p>电商场景的典型问题：用户在 Tab A 加了商品，切换到 Tab B 时购物车应该自动更新。<code>refetchOnWindowFocus: true</code>（默认开启）配合适当的 <code>staleTime</code> 完美解决此问题，不需要 WebSocket。</p>
+
+<pre><code>
+// Cart with real-time sync on window focus
+useQuery({
+  queryKey: [&#x27;cart&#x27;, userId],
+  queryFn: fetchCart,
+  staleTime: 30_000,          // Fresh for 30s to avoid spam
+  refetchOnWindowFocus: true,  // Auto-sync when user returns to tab
+})
+</code></pre>
+
+<h3>场景 2：后台数据预加载（prefetch on hover）</h3>
+
+<p><strong>English:</strong></p>
+<p>Production pattern used by e-commerce sites: prefetch product data when the user hovers over a product card, so by the time they click, the data is already cached:</p>
+
+<pre><code>
+function ProductCard({ productId }: { productId: number }) {
+  const queryClient = useQueryClient()
+
+  const handleMouseEnter = () =&gt; {
+    // Prefetch the detail page data before navigation
+    queryClient.prefetchQuery({
+      queryKey: [&#x27;product&#x27;, productId],
+      queryFn: () =&gt; fetchProduct(productId),
+      staleTime: 1000 * 60,  // Don&#x27;t prefetch if already fresh
+    })
+  }
+
+  return (
+    &lt;div onMouseEnter={handleMouseEnter}&gt;
+      &lt;Link to={`/products/${productId}`}&gt;View Product&lt;/Link&gt;
+    &lt;/div&gt;
+  )
+}
+</code></pre>
+
+<p>This pattern eliminates the loading spinner on the detail page entirely for users who hover before clicking — a measurable LCP improvement.</p>
+
+<h3>场景 3：Dependent Queries（串行依赖查询）</h3>
+
+<pre><code>
+// First fetch the user, then fetch their organization
+// enabled: false prevents the query from running until userId exists
+function UserDashboard() {
+  const { data: user } = useQuery({
+    queryKey: [&#x27;me&#x27;],
+    queryFn: fetchCurrentUser,
+  })
+
+  const { data: org } = useQuery({
+    queryKey: [&#x27;org&#x27;, user?.orgId],
+    queryFn: () =&gt; fetchOrg(user!.orgId),
+    enabled: !!user?.orgId,  // Only run when we have orgId
+  })
+}
+</code></pre>
+
+<hr/>
+
+<h2>Part 5: Interview Simulation / 面试模拟 (3 min)</h2>
+
+<p><strong>Q1: TanStack Query 和 Redux 的区别是什么？什么时候用哪个？</strong></p>
+
+<p>&gt; TanStack Query manages <strong>server state</strong> — async data from APIs with caching, background refresh, and sync. Redux manages <strong>client state</strong> — things like modal visibility, multi-step form state, or complex local UI logic. The mistake many teams make is storing server data in Redux, then manually writing actions for loading/error/success state. Use TanStack Query for anything that comes from a server, Redux/Zustand for truly local state. Many apps need both.</p>
+
+<hr/>
+
+<p><strong>Q2: 如何避免 <code>useQuery</code> 对同一数据发出多个并发请求？</strong></p>
+
+<p>&gt; TanStack Query <strong>deduplicates automatically</strong>: if 10 components mount simultaneously and all call <code>useQuery({ queryKey: [&#x27;users&#x27;] })</code>, only one network request is made. All 10 components subscribe to the same cache entry and re-render when it resolves. This is one of the core value propositions — you no longer need to &quot;lift state&quot; just to avoid duplicate fetches.</p>
+
+<hr/>
+
+<p><strong>Q3: 如何处理需要认证的 API，尤其是 token 过期？</strong></p>
+
+<p>&gt; Two approaches: (1) Use an Axios/fetch interceptor that catches 401s, refreshes the token, and retries the request transparently — TanStack Query sees the retried request as a success. (2) Use the <code>retry</code> option with a custom function: <code>retry: (failureCount, error) =&gt; error.status !== 401 &amp;&amp; failureCount &lt; 2</code>. If a 401 escapes to TanStack Query, invalidate all queries and redirect to login in a global error handler set via <code>queryClient.getQueryCache().config.onError</code>.</p>
+
+<hr/>
+
+<p><strong>Q4: 乐观更新失败回滚时，有没有时序问题？</strong></p>
+
+<p>&gt; Yes. The <code>onMutate</code> → <code>onError</code> rollback pattern can have a race condition if two mutations run concurrently. The recommended pattern is: (1) always <code>cancelQueries</code> in <code>onMutate</code> to prevent in-flight fetches from overwriting optimistic state, (2) always <code>invalidateQueries</code> in <code>onSettled</code> (not <code>onSuccess</code>) so even failed mutations trigger a re-sync with the server. For concurrent mutations on the same resource, consider a mutex or serial mutation queue.</p>
+
+<hr/>
+
+<p><strong>Q5: 如果让你设计 TanStack Query 的缓存层，你会怎么做？</strong></p>
+
+<p>&gt; Core requirements: (1) A key-value store mapping serialized query keys to <code>{ data, updatedAt, status, subscribers }</code>. (2) A subscription model — when <code>useQuery</code> mounts, it subscribes to its key; when the last subscriber unmounts, start a <code>gcTime</code> timer to delete the entry. (3) Staleness is computed lazily: <code>isFresh = Date.now() - updatedAt &lt; staleTime</code>. (4) Background refetch debouncing to avoid multiple simultaneous refetches of the same key. (5) The hardest part: <strong>structural sharing</strong> — TanStack Query v5 uses object identity comparison to only re-render components when the specific data they use actually changes, not on every refetch. This is similar to how React&#x27;s reconciler avoids unnecessary DOM updates.</p>
+
+<hr/>
+
+<h2>参考资料 / References</h2>
+
+<p>- 📖 TanStack Query v5 Docs: https://tanstack.com/query/v5/docs/framework/react/overview</p>
+<p>- 📹 TkDodo (Core Maintainer) Blog: https://tkdodo.eu/blog/practical-react-query</p>
+<p>- 🧰 TanStack Query DevTools: https://tanstack.com/query/v5/docs/framework/react/devtools</p>
+<p>- 🔗 Stale-While-Revalidate RFC: https://www.rfc-editor.org/rfc/rfc5861</p>
+<p>- 📦 GitHub: https://github.com/TanStack/query</p>
+
+<hr/>
+
+<p><em>下周预告 / Next Week: 本系列已涵盖 37/50 个前端主题。下周深探 Zustand vs Redux Toolkit 状态管理对比，以及 Signal-based reactivity（Vue/Angular 视角对 React 的启示）。</em></p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-04</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
