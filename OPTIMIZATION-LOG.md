@@ -1344,3 +1344,27 @@ _Report-only run — no code changes made._
 - Telegram delivery: 0/3 recent runs (node version block) — P0, fix now available (v25.9.0 installed)
 - Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
 - Current day: 165, lastSentDate: 2026-12-04
+
+## [2026-12-07] Optimization Run
+
+### Issues Found
+
+- **P0 (Telegram delivery STILL broken — node version, 3rd run unresolved):** Both `/usr/local/bin/node`
+  and the default `node` are **still v25.6.1**, inside the unsupported gap (requires `>=22.22.3 <23`,
+  `>=24.15.0 <25`, or `>=25.9.0`). Telegram sends failed all 3 retry attempts on 2026-12-05 and
+  2026-12-06 (`openclaw exited 1: Node.js ... required (current: v25.6.1)`). No Dec-07 Telegram attempt
+  is even logged (last delivery.log line is 2026-12-06T10:00:24Z `❌ All 3 attempts failed`).
+  `~/.nvm/versions/node/v25.9.0` IS installed — fix just needs activating. **Fix (manual):**
+  `nvm alias default 25.9.0` and repoint `/usr/local/bin/node` (the symlink the delivery script uses)
+  to the v25.9.0 binary, then `node -v` to confirm and re-test a Telegram send. Email (SMTP) unaffected.
+
+- **P2 (optimizer data-gather fragility):** The `openclaw cron list --json` step in this job crashes the
+  inline Python (`JSONDecodeError: Expecting value`) because the CLI returns non-JSON/empty on stdout in
+  this environment. Non-fatal (cron state is readable via the `cron` tool: lastRunStatus=ok), but the
+  step produces a traceback each run. Consider guarding the parse or using the gateway cron API.
+
+### Metrics
+- Delivery rate (7d, email): 7/7 — all days 2026-12-01 through 2026-12-07 OK
+- Telegram delivery: 0 successful recent runs (node version block) — P0, fix available (v25.9.0 installed)
+- Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
+- Current day: 166, lastSentDate: 2026-12-07
