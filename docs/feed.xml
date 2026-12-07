@@ -5,8 +5,661 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 06 Dec 2026 16:08:44 +0000</lastBuildDate>
+    <lastBuildDate>Mon, 07 Dec 2026 16:11:43 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-07</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-07</guid>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 166 (Expert Synthesis)</h2>
+<h2>一致性模型全景图：从 CAP 到现代分布式系统</h2>
+
+<p>&gt; <strong>综合回顾 / Expert Synthesis</strong> — connecting Day 12 (CAP), Day 11 (Consistent Hashing), Day 47 (Raft/Paxos), Day 54 (Multi-Region), Day 63 (Distributed Lock)</p>
+
+<hr/>
+
+<p>想象你在设计一个全球支付系统。用户在上海转账，确认在纽约生效。你必须选择：要么绝对正确（强一致），要么绝对可用（高可用）。这个选择的本质，就是一致性模型。</p>
+
+<p>Imagine you&#x27;re building a global payment system. A transfer happens in Shanghai, confirmation lands in New York. You must choose: absolute correctness (strong consistency) or absolute availability. This choice is the essence of consistency models.</p>
+
+<hr/>
+
+<h3>一致性阶梯 / The Consistency Ladder</h3>
+
+<pre><code>
+强 / Strong ◄─────────────────────────────────► 弱 / Weak
+
+Linearizable → Sequential → Causal → Read-Your-Writes → Eventual
+
+[Zookeeper]   [Cassandra   [Git/CRDT]  [Session      [DynamoDB
+[etcd/Raft]    QUORUM]                  Tokens]        default]
+[Spanner*]
+</code></pre>
+
+<p><strong>关键区别 / Key distinctions:</strong></p>
+
+<p>| 模型 | 保证 | 现实系统 |</p>
+<p>|------|------|----------|</p>
+<p>| <strong>线性一致性</strong> | 读到最新写，全局单一顺序 | etcd, Spanner, ZooKeeper |</p>
+<p>| <strong>顺序一致性</strong> | 所有节点同一顺序，但可能有延迟 | Cassandra (QUORUM) |</p>
+<p>| <strong>因果一致性</strong> | 有因果关系的操作保序 | CRDT, MongoDB causal sessions |</p>
+<p>| <strong>最终一致性</strong> | 无冲突时最终收敛 | DynamoDB, Cassandra (ONE) |</p>
+
+<hr/>
+
+<h3>PACELC：CAP 的升级版</h3>
+
+<p>CAP 只考虑<strong>分区时</strong>的 A vs C 权衡。但生产中 99.9% 的时间没有分区——此时延迟才是真正的瓶颈。</p>
+
+<p><strong>PACELC:</strong> If <strong>P</strong>artition → choose <strong>A</strong> or <strong>C</strong>; <strong>E</strong>lse → choose <strong>L</strong>atency or <strong>C</strong>onsistency</p>
+
+<pre><code>
+                 Partition?
+                   ↙     ↘
+            Yes(P)       No(E)
+           A vs C       L vs C
+           
+DynamoDB = PA/EL  → 分区时选可用，平时选低延迟
+Spanner  = PC/EC  → 分区时选一致，平时也选一致（靠硬件保证低延迟）
+MySQL    = PC/EC  → 强一致，但有延迟
+Cassandra= PA/EL (by default), configurable
+</code></pre>
+
+<hr/>
+
+<h3>跨话题连接 / Cross-Topic Synthesis</h3>
+
+<p><strong>Consistent Hashing (Day 11) → 分区策略影响一致性实现</strong></p>
+<p>- 节点如何分片决定了复制副本的位置，直接影响读写一致性代价</p>
+
+<p><strong>Raft/Paxos (Day 47) → 如何实现线性一致性</strong></p>
+<p>- Raft 的 Leader 写 + Quorum 确认是实现线性一致性的标准方案</p>
+<p>- Leader 选举期间系统不可用 → 这是 CP 系统的代价</p>
+
+<p><strong>Multi-Region Active-Active (Day 54) → 一致性的地理极限</strong></p>
+<p>- 光速延迟（上海↔纽约 ≈ 130ms RTT）决定了全球线性一致性的理论下限</p>
+<p>- Spanner 用 TrueTime (GPS + 原子钟) 把不确定性压缩到 ≤7ms</p>
+
+<p><strong>Distributed Lock (Day 63) → 为什么锁必须线性一致性</strong></p>
+<p>- 任何基于最终一致性存储的&quot;锁&quot;都是伪锁 — RedLock 争议的核心</p>
+
+<hr/>
+
+<h3>实战选择框架 / When to Choose What</h3>
+
+<p>| 场景 | 一致性要求 | 推荐方案 |</p>
+<p>|------|-----------|---------|</p>
+<p>| 银行转账、库存扣减 | 线性一致性 | Spanner, etcd + saga |</p>
+<p>| 分布式锁、Leader选举 | 线性一致性 | ZooKeeper, etcd |</p>
+<p>| 购物车、Session | 因果/会话一致性 | DynamoDB + session token |</p>
+<p>| 社交动态、计数器 | 最终一致性 | Cassandra, Redis |</p>
+<p>| 跨区域配置同步 | 顺序一致性 | Consul, CockroachDB |</p>
+
+<hr/>
+
+<h3>别踩这个坑 / Common Mistakes</h3>
+
+<p>1. <strong>&quot;最终一致&quot;不代表&quot;可以不管&quot;</strong> — 没有定义收敛时间窗口，SLA 无法保证</p>
+<p>2. <strong>Quorum 不等于强一致性</strong> — W+R&gt;N 只保证读到最新写，不保证单调读</p>
+<p>3. <strong>把 Spanner 当模板</strong> — TrueTime 依赖 Google 专有硬件，自建系统无法复制</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<p>- [Jepsen Consistency Models (Kyle Kingsbury)](https://jepsen.io/consistency)</p>
+<p>- [PACELC — Daniel Abadi (2012)](https://cs-www.cs.yale.edu/homes/dna/papers/abadi-pacelc.pdf)</p>
+<p>- [Google Spanner TrueTime (OSDI 2012)](https://research.google/pubs/pub39966/)</p>
+
+<p>🧒 <strong>ELI5:</strong> 强一致性 = 全班同学同时看到同一块黑板，改一个字大家立刻都看到；最终一致性 = 每人手上有一份讲义，老师改了再发，你会短暂看到旧版本但最终统一。银行用黑板，抖音用讲义。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 166</h2>
+<h2>#763 Partition Labels (Medium) 🟡 — Greedy (7/8)</h2>
+
+<p>🧩 <strong>贪心模式 (7/8)</strong> — building on the template from Days 158-164</p>
+
+<p>今天是贪心 block 的第 7 题。这道题是贪心中「区间合并」的变体，但不用排序——因为顺序就是输入字符串的顺序。</p>
+
+<hr/>
+
+<h3>🔗 Links</h3>
+<p>- [LeetCode #763 Partition Labels](https://leetcode.com/problems/partition-labels/)</p>
+<p>- [NeetCode Video](https://neetcode.io/problems/partition-labels)</p>
+
+<hr/>
+
+<h3>现实类比 / Real-World Analogy</h3>
+
+<p>想象你在搬家装箱：每件物品只能放在一个箱子里。你的规则是：同一个字母（同一套餐具）必须在同一个箱子里。你从左往右扫描，遇到字母就更新这个字母最后出现的位置，当你扫到某个边界时，说明当前箱子可以封箱了。</p>
+
+<p>You&#x27;re packing boxes: items of the same type must stay together. Scan left to right, track where each type last appears, and seal a box whenever you&#x27;ve passed all occurrences of everything seen so far.</p>
+
+<hr/>
+
+<h3>和模版的映射 / Mapping to Template</h3>
+
+<p>之前的贪心题（Jump Game II、Gas Station）都是&quot;能不能到达&quot;的贪心。这道题是&quot;<strong>区间覆盖</strong>&quot;的贪心：</p>
+
+<pre><code>
+# Template insight: greedily extend the current &quot;partition&quot; boundary
+# whenever we see a character whose last occurrence is farther out
+
+for i, ch in enumerate(s):
+    end = max(end, last[ch])   # extend boundary greedily
+    if i == end:               # seal partition at boundary
+        result.append(size)
+</code></pre>
+
+<p><strong>与 Jump Game II 对比:</strong></p>
+<p>- Jump Game II: 贪心选&quot;下一步能跳最远的位置&quot;</p>
+<p>- Partition Labels: 贪心选&quot;当前 partition 的最远右边界&quot;</p>
+
+<hr/>
+
+<h3>解法 / Solution</h3>
+
+<pre><code>
+from typing import List
+
+def partition_labels(s: str) -&gt; List[int]:
+    # Step 1: record last occurrence of each character
+    last = {ch: i for i, ch in enumerate(s)}
+    
+    result = []
+    start = 0
+    end = 0
+    
+    for i, ch in enumerate(s):
+        end = max(end, last[ch])  # greedily extend boundary
+        
+        if i == end:  # reached partition boundary → seal it
+            result.append(end - start + 1)
+            start = i + 1  # next partition starts here
+    
+    return result
+
+# Trace: s = &quot;ababcbacadefegdehijhklij&quot;
+# last: a=8, b=5, c=7, d=14, e=15, f=11, g=13, h=19, i=22, j=23, k=20, l=21
+#
+# i=0, ch=&#x27;a&#x27;, end=max(0,8)=8
+# i=1, ch=&#x27;b&#x27;, end=max(8,5)=8
+# ...
+# i=8, ch=&#x27;a&#x27;, end=8 → SEAL → partition size=9
+# i=9, ch=&#x27;d&#x27;, end=14
+# ...
+# i=15, ch=&#x27;e&#x27;, end=15 → SEAL → partition size=7
+# i=16..23 → SEAL → partition size=8
+# Output: [9, 7, 8]
+</code></pre>
+
+<p><strong>复杂度 / Complexity:</strong> Time O(n), Space O(1) (26 letters max)</p>
+
+<hr/>
+
+<h3>举一反三 / Pattern Connections</h3>
+
+<p>| 题目 | 贪心策略 |</p>
+<p>|------|---------|</p>
+<p>| #55 Jump Game | 能否到达终点 |</p>
+<p>| #45 Jump Game II | 最少跳数（最远覆盖） |</p>
+<p>| #763 Partition Labels | <strong>最少分区（最远边界）</strong> |</p>
+<p>| #56 Merge Intervals | 排序后合并重叠区间 |</p>
+
+<p>下一题 #678 Valid Parenthesis String 是贪心 block 的最后一题，会引入「范围贪心」——同时维护 lo/hi 两个边界。</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<p>- [LeetCode #763](https://leetcode.com/problems/partition-labels/)</p>
+<p>- [NeetCode Greedy Playlist](https://neetcode.io/roadmap)</p>
+<p>- [Interval Scheduling Theory](https://en.wikipedia.org/wiki/Interval_scheduling)</p>
+
+<p>🧒 <strong>ELI5:</strong> 你把一条绳子上的彩色珠子分段打包，同一颜色的珠子必须在同一段。你从左到右走，随时记录&quot;这种颜色最远到哪里&quot;，走到某个位置时，所有见过的颜色都在身后了——剪刀下去！这就是一段。</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 166 (Expert Synthesis)</h2>
+<h2>高级综合：当所有问题都是&quot;同一个问题&quot;时</h2>
+
+<p>&gt; <strong>综合回顾 / Expert Synthesis</strong> — 跨主题模式提炼</p>
+
+<hr/>
+
+<h3>场景 / Scenario</h3>
+
+<p>你是一位 Staff Engineer，刚完成了一次大规模的平台迁移。事后复盘时，VP of Engineering 问你：</p>
+<p>&quot;如果只给一条建议传给未来的 Staff Engineers，是什么？&quot;</p>
+
+<p>You&#x27;re a Staff Engineer who just led a major platform migration. In the retrospective, your VP asks: &quot;If you could give one piece of advice to future Staff Engineers, what would it be?&quot;</p>
+
+<hr/>
+
+<h3>为什么这道题难 / Why This Is Hard</h3>
+
+<p>这道题测试的不是某一次经历，而是你的<strong>元认知</strong>（thinking about thinking）——能不能从 60 道 behavioral 题的背后看到同一套底层结构？</p>
+
+<p>This tests metacognition — can you see the underlying structure behind all 60 behavioral questions?</p>
+
+<hr/>
+
+<h3>核心洞察 / The Core Pattern</h3>
+
+<p>回顾所有主题：Influence Without Authority → Disagreeing with Manager → Failure Recovery → Cross-Team Alignment → Scope Creep → Mentorship...</p>
+
+<p><strong>每道题背后都有同一个张力：</strong></p>
+<p>&gt; <strong>短期可见 vs 长期正确</strong>（Short-term visible vs long-term right）</p>
+
+<p>| 情景 | 短期诱惑 | 长期正确 |</p>
+<p>|------|---------|---------|</p>
+<p>| 技术债 | 继续堆功能 | 停下来重构 |</p>
+<p>| 分歧 | 妥协让步 | 建立决策框架 |</p>
+<p>| 失败 | 甩锅、掩盖 | 公开复盘、系统修复 |</p>
+<p>| 人才 | 自己做（快） | 培养他人（慢但复利） |</p>
+<p>| 对齐 | 单独推进 | 拉上所有 stakeholders |</p>
+
+<hr/>
+
+<h3>STAR 框架 / STAR Breakdown</h3>
+
+<p><strong>S/T:</strong> 你在一次 reorg 后被要求领导两个原本对立的团队统一基础设施</p>
+
+<p><strong>A:</strong></p>
+<p>1. <strong>先诊断张力来源</strong> — 不是技术分歧，是两个团队的 OKR 不兼容</p>
+<p>2. <strong>把&quot;短期 vs 长期&quot;显式化</strong> — 在 all-hands 中说：&quot;我们在为今年的 roadmap 优化，还是在为三年后的平台打基础？&quot;</p>
+<p>3. <strong>找到&quot;可逆决策&quot;先行</strong> — 让双方先在能回滚的技术决策上尝试合作，积累信任</p>
+<p>4. <strong>用数据代替立场</strong> — 把争论从&quot;你的方案 vs 我的方案&quot;变成&quot;哪种方案在指标 X 上表现更好&quot;</p>
+
+<p><strong>R:</strong> 六个月后，两个团队合并成一个，共享代码库，On-call 轮值统一。</p>
+
+<hr/>
+
+<h3>❌ 弱回答 vs ✅ 强回答</h3>
+
+<p><strong>❌ Weak:</strong> &quot;我的建议是多沟通，保持透明。&quot; (platitude — 没有洞察)</p>
+
+<p><strong>✅ Strong:</strong> &quot;Staff Engineer 最重要的技能不是技术决策，而是<strong>让房间里的人用数据而不是立场争论</strong>。每次我遇到僵局，都是因为争论停留在意见层面。当我把问题转化为可测量的权衡时，冲突就变成了合作。&quot;</p>
+
+<hr/>
+
+<h3>Senior/Staff Tips</h3>
+
+<p>- <strong>元技能比具体技能更稀缺</strong> — 能总结模式的人比能执行的人值钱 10 倍</p>
+<p>- <strong>Impact narrative &gt; 执行描述</strong> — &quot;我负责了 X&quot; &lt; &quot;我改变了团队做 X 的方式&quot;</p>
+<p>- <strong>一致性就是品牌</strong> — 你的建议和你的行为是否一致，是 Staff 级别评估的核心</p>
+
+<hr/>
+
+<h3>Key Takeaways</h3>
+
+<p>1. 所有 behavioral 问题都在考同一件事：你是<strong>系统思考者</strong>还是<strong>问题解决者</strong>？</p>
+<p>2. 最强的 STAR 回答不只讲故事，还提炼出<strong>可复用的原则</strong></p>
+<p>3. &quot;我学到了 X&quot; 比 &quot;我做了 X&quot; 更能展示 Staff-level maturity</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<p>- [Staff Engineer by Will Larson](https://staffeng.com/book)</p>
+<p>- [An Elegant Puzzle — Will Larson](https://lethain.com/elegant-puzzle/)</p>
+<p>- [Radical Candor — Kim Scott](https://www.radicalcandor.com/)</p>
+
+<p>🧒 <strong>ELI5:</strong> 所有面试问题其实都是一道题：&quot;遇到难题时，你是慌乱地打补丁，还是冷静地找规律、改系统？&quot;能找规律的人，就是 Staff Engineer。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — Day 166 (Expert Synthesis)</h2>
+<h2>并发模型大综合：threading → multiprocessing → asyncio → 下一步</h2>
+
+<p>&gt; <strong>综合回顾 / Expert Synthesis</strong> — connecting Days 46-49 (threading/multiprocessing/asyncio) with production patterns</p>
+
+<hr/>
+
+<p>你已经学完了 Python 的三大并发模型。今天我们把它们放在一起看，然后深入一个在实际系统中经常被忽略的问题：<strong>取消与超时</strong>。</p>
+
+<p>You&#x27;ve covered all three Python concurrency models. Today we synthesize them, then go deep on a production-critical topic: <strong>cancellation and timeout handling</strong>.</p>
+
+<hr/>
+
+<h3>选择框架 / When to Use What (Revisited)</h3>
+
+<pre><code>
+任务类型?
+├── CPU 密集 (数学计算、图像处理)
+│   └── → multiprocessing (绕过 GIL)
+├── IO 密集 + 大量连接 (HTTP, DB, WebSocket)
+│   └── → asyncio (协程，单线程高并发)
+└── IO 密集 + 少量连接 / 阻塞库调用
+    └── → threading (简单，适合阻塞式 SDK)
+</code></pre>
+
+<hr/>
+
+<h3>深入：取消与超时 / Cancellation &amp; Timeout Patterns</h3>
+
+<p>这是三大模型都没有完美解决的问题。</p>
+
+<p>#### asyncio — 最优雅</p>
+
+<pre><code>
+import asyncio
+
+async def fetch_data(url: str) -&gt; dict:
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as resp:
+            return await resp.json()
+
+async def main():
+    try:
+        # asyncio.timeout is Python 3.11+ — cleaner than wait_for
+        async with asyncio.timeout(5.0):
+            result = await fetch_data(&quot;https://api.example.com/data&quot;)
+    except TimeoutError:
+        print(&quot;Request timed out — handle gracefully&quot;)
+    
+    # Cancel a specific task
+    task = asyncio.create_task(fetch_data(&quot;https://slow.example.com&quot;))
+    await asyncio.sleep(2)
+    task.cancel()  # sends CancelledError into the coroutine
+    
+    try:
+        await task
+    except asyncio.CancelledError:
+        print(&quot;Task cancelled cleanly&quot;)
+        # Always re-raise in library code, catch only in app code
+</code></pre>
+
+<p>#### threading — 需要协作取消 / Requires Cooperative Cancellation</p>
+
+<pre><code>
+import threading
+import time
+
+class CancellableWorker:
+    def __init__(self):
+        self._stop_event = threading.Event()
+    
+    def run(self, work_items):
+        for item in work_items:
+            if self._stop_event.is_set():
+                print(&quot;Worker cancelled — stopping cleanly&quot;)
+                return
+            self._do_work(item)
+    
+    def cancel(self):
+        self._stop_event.set()  # signal, not force-kill
+    
+    def _do_work(self, item):
+        time.sleep(0.1)  # simulate work
+        print(f&quot;Processed: {item}&quot;)
+
+# Usage
+worker = CancellableWorker()
+thread = threading.Thread(target=worker.run, args=(range(100),))
+thread.start()
+time.sleep(0.5)
+worker.cancel()
+thread.join()
+</code></pre>
+
+<p><strong>关键坑 / Key trap:</strong> <code>thread.daemon = True</code> 会在主进程退出时强杀线程，不会执行清理代码。生产中用 <code>_stop_event</code> 协作退出。</p>
+
+<p>#### multiprocessing — 可以 terminate() 但要小心</p>
+
+<pre><code>
+from multiprocessing import Process
+import time
+
+def cpu_work():
+    while True:  # infinite CPU work
+        sum(range(10**7))
+
+p = Process(target=cpu_work)
+p.start()
+time.sleep(2)
+
+# Hard kill — no cleanup, may corrupt shared state
+p.terminate()  # sends SIGTERM
+p.join(timeout=1)
+
+if p.is_alive():
+    p.kill()  # sends SIGKILL — last resort
+</code></pre>
+
+<hr/>
+
+<h3>生产模式：超时 + 重试 + 取消的组合 / Production Pattern</h3>
+
+<pre><code>
+import asyncio
+from typing import TypeVar, Callable, Awaitable
+
+T = TypeVar(&quot;T&quot;)
+
+async def with_timeout_retry(
+    coro_factory: Callable[[], Awaitable[T]],
+    timeout: float,
+    max_retries: int = 3,
+    backoff_base: float = 1.5,
+) -&gt; T:
+    &quot;&quot;&quot;
+    Retry an async operation with timeout and exponential backoff.
+    Cancellation-safe: propagates CancelledError correctly.
+    &quot;&quot;&quot;
+    last_exc = None
+    for attempt in range(max_retries):
+        try:
+            async with asyncio.timeout(timeout):
+                return await coro_factory()
+        except TimeoutError as e:
+            last_exc = e
+            wait = backoff_base ** attempt
+            print(f&quot;Attempt {attempt+1} timed out, retrying in {wait:.1f}s&quot;)
+            await asyncio.sleep(wait)
+        except asyncio.CancelledError:
+            raise  # never swallow CancelledError
+    raise last_exc
+</code></pre>
+
+<hr/>
+
+<h3>核心洞察 / Key Insight</h3>
+
+<p>| 问题 | asyncio | threading | multiprocessing |</p>
+<p>|------|---------|-----------|-----------------|</p>
+<p>| 取消 | <code>task.cancel()</code> → CancelledError | 协作 event | <code>terminate()</code> / <code>kill()</code> |</p>
+<p>| 超时 | <code>asyncio.timeout()</code> | <code>thread.join(timeout)</code> | <code>process.join(timeout)</code> |</p>
+<p>| 清理 | <code>try/finally</code> in coroutine | <code>_stop_event</code> check | <code>atexit</code> / signal handler |</p>
+
+<p><strong>最重要的规则:</strong> 永远不要在库代码中静默吞掉 <code>CancelledError</code>。如果你 catch 了它，必须重新 <code>raise</code>。</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<p>- [Python asyncio — cancellation docs](https://docs.python.org/3/library/asyncio-task.html#task-cancellation)</p>
+<p>- [threading.Event docs](https://docs.python.org/3/library/threading.html#event-objects)</p>
+<p>- [Python 3.11 asyncio.timeout](https://docs.python.org/3/library/asyncio-timeouts.html)</p>
+
+<p>🧒 <strong>ELI5:</strong> 三种并发模型就像三种员工：asyncio 是一个超高效的员工同时处理1000个任务（但只有一双手）；threading 是10个员工但共用一台打字机（GIL）；multiprocessing 是10个独立办公室，不共用任何东西，沟通靠快递。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 166 (Expert Synthesis)</h2>
+<h2>LLM 推理优化全景：从 KV Cache 到 Speculative Decoding 再到 Continuous Batching</h2>
+
+<p>&gt; <strong>综合深入 / Expert Synthesis</strong> — building on Day 46 (Inference Optimization) with 2026 production context</p>
+
+<hr/>
+
+<p>LLM 推理不是&quot;跑模型&quot;这么简单。在生产中，你需要同时服务数千个并发请求，每个 token 的生成延迟直接影响用户体验和成本。今天把推理优化的所有关键技术整合在一起，并给出可运行的代码示例。</p>
+
+<p>LLM inference isn&#x27;t just &quot;run the model.&quot; In production, you serve thousands of concurrent requests, and every token&#x27;s latency directly impacts UX and cost. Today we synthesize all key inference optimization techniques with runnable code.</p>
+
+<hr/>
+
+<h3>推理瓶颈全景图 / Inference Bottleneck Map</h3>
+
+<pre><code>
+用户请求
+   ↓
+[Prefill Phase]  → 处理整个 prompt → 计算一次，IO 密集
+   ↓
+[Decode Phase]   → 一次生成一个 token → 重复计算，内存带宽密集
+   ↓
+输出 token stream
+
+瓶颈在哪？
+- Prefill: Compute-bound (矩阵乘法)
+- Decode: Memory-bandwidth-bound (每步加载全部权重)
+</code></pre>
+
+<hr/>
+
+<h3>核心技术 1：KV Cache</h3>
+
+<p><strong>问题:</strong> Decode 阶段，每生成一个新 token 都要重新计算所有之前 token 的 K/V 矩阵，O(n²) 复杂度。</p>
+
+<p><strong>解决:</strong> 缓存每层的 K/V 矩阵，每步只计算新 token 的 K/V。</p>
+
+<pre><code>
+# Simplified KV cache concept
+class KVCache:
+    def __init__(self, num_layers: int, max_seq_len: int, head_dim: int):
+        # Pre-allocate cache tensors
+        self.k_cache = [None] * num_layers  # shape: [batch, heads, seq, dim]
+        self.v_cache = [None] * num_layers
+    
+    def update(self, layer_idx: int, new_k, new_v):
+        &quot;&quot;&quot;Append new K/V to cache (concat along seq dimension).&quot;&quot;&quot;
+        if self.k_cache[layer_idx] is None:
+            self.k_cache[layer_idx] = new_k
+            self.v_cache[layer_idx] = new_v
+        else:
+            import torch
+            self.k_cache[layer_idx] = torch.cat([self.k_cache[layer_idx], new_k], dim=2)
+            self.v_cache[layer_idx] = torch.cat([self.v_cache[layer_idx], new_v], dim=2)
+        return self.k_cache[layer_idx], self.v_cache[layer_idx]
+
+# 代价: 内存 O(n·layers·heads·dim) ← 长上下文的瓶颈来源
+# 2026 实践: vLLM 的 PagedAttention 把 KV cache 分页管理，显存利用率从 ~40% → ~95%
+</code></pre>
+
+<hr/>
+
+<h3>核心技术 2：Speculative Decoding (推测解码)</h3>
+
+<p><strong>洞察:</strong> 大模型（70B）慢但准；小模型（7B）快但差。让小模型先草稿 k 个 token，大模型一次验证全部——验证的并行度 &gt;&gt; 自回归生成。</p>
+
+<pre><code>
+# Speculative decoding pseudocode
+def speculative_decode(
+    target_model,    # large, accurate
+    draft_model,     # small, fast  
+    prompt: list,
+    k: int = 4,      # speculation width
+    max_new_tokens: int = 100,
+) -&gt; list:
+    output = list(prompt)
+    
+    while len(output) - len(prompt) &lt; max_new_tokens:
+        # Step 1: draft model generates k candidate tokens
+        draft_tokens = []
+        draft_probs = []
+        draft_input = output.copy()
+        
+        for _ in range(k):
+            probs = draft_model(draft_input)
+            token = sample(probs)
+            draft_tokens.append(token)
+            draft_probs.append(probs[token])
+            draft_input.append(token)
+        
+        # Step 2: target model verifies ALL k tokens in ONE forward pass
+        target_probs = target_model(output + draft_tokens)  # parallel!
+        
+        # Step 3: accept/reject via rejection sampling
+        accepted = 0
+        for i, (dt, dp) in enumerate(zip(draft_tokens, draft_probs)):
+            tp = target_probs[len(output) + i][dt]
+            if random() &lt; min(1.0, tp / dp):  # accept with probability tp/dp
+                output.append(dt)
+                accepted += 1
+            else:
+                # Sample correction token and stop
+                output.append(sample_correction(target_probs[len(output) + i], dp))
+                break
+        
+        if accepted == k:  # all accepted → bonus token from target
+            output.append(sample(target_probs[-1]))
+    
+    return output
+
+# 实测加速: 对话场景 2-3x 提速，代码生成场景 3-4x
+</code></pre>
+
+<hr/>
+
+<h3>核心技术 3：Continuous Batching (vLLM 的关键创新)</h3>
+
+<p><strong>旧方法:</strong> 静态批处理 → 等到 batch 满才开始 → 长请求阻塞短请求</p>
+
+<p><strong>新方法:</strong> Continuous batching → 每生成一个 token 后，检查哪些请求已完成，立即插入新请求</p>
+
+<pre><code>
+时间轴 (静态批处理):
+Req1 ████████████░░░░  (等 Req2 完成)
+Req2 ████████████████
+GPU  ████████████████  (利用率 100% 但 Req1 等很久)
+
+时间轴 (Continuous Batching):
+Req1 ████████████      (完成后立即释放)
+Req3          ████    (Req1 结束后插入)
+Req2 ████████████████
+GPU  ████████████████  (利用率高，且延迟低)
+</code></pre>
+
+<hr/>
+
+<h3>2026 生产技术栈 / Production Stack</h3>
+
+<pre><code>
+                    ┌─────────────────────────────┐
+用户请求 → Load Balancer → │ vLLM / TGI / TensorRT-LLM │
+                    │  - PagedAttention (KV管理)    │
+                    │  - Continuous Batching        │
+                    │  - Speculative Decoding       │
+                    │  - Tensor Parallelism (多GPU) │
+                    └─────────────────────────────┘
+                              ↕
+                    ┌─────────────────────────────┐
+                    │  Quantization Layer          │
+                    │  W4A16 (权重4bit,激活16bit)  │
+                    │  → 2x 内存减少，~1.5x 加速   │
+                    └─────────────────────────────┘
+</code></pre>
+
+<hr/>
+
+<h3>关键指标 / Key Metrics</h3>
+
+<p>| 指标 | 含义 | 典型值 |</p>
+<p>|------|------|--------|</p>
+<p>| <strong>TTFT</strong> (Time to First Token) | 首 token 延迟 | &lt;500ms |</p>
+<p>| <strong>TPOT</strong> (Time Per Output Token) | 每 token 生成时间 | &lt;50ms |</p>
+<p>| <strong>Throughput</strong> | tokens/second/GPU | 1000-5000 |</p>
+<p>| <strong>MFU</strong> (Model FLOP Utilization) | GPU 利用率 | 40-60% |</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<p>- [vLLM: Efficient Memory Management for LLM Serving (2023)](https://arxiv.org/abs/2309.06180)</p>
+<p>- [Speculative Decoding Paper (Chen et al., 2023)](https://arxiv.org/abs/2302.01318)</p>
+<p>- [Continuous Batching — Anyscale Blog](https://www.anyscale.com/blog/continuous-batching-llm-inference)</p>
+
+<p>🧒 <strong>ELI5:</strong> KV Cache = 聊天时不用重读整个聊天记录；Speculative Decoding = 助手先草拟回复，老板一次审批；Continuous Batching = 餐厅不等整桌人到齐才上菜，来一个上一道。三者合力让 ChatGPT 能同时服务数百万人。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-06</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
