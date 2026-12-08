@@ -5,8 +5,664 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 07 Dec 2026 16:11:43 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 16:11:50 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-08</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-08</guid>
+      <pubDate>Tue, 08 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 167 (Synthesis)</h2>
+<h2>生产级韧性三剑客：Bulkhead + Circuit Breaker + Rate Limiter 协同设计</h2>
+
+<p>&gt; 📊 Synthesis: 综合 Day 17-18 (Rate Limiter)、Day 42 (Monitoring)、Day 81 Python Craft (Circuit Breaker)</p>
+
+<hr/>
+
+<h3>想象你在设计一个面向微服务的 API Gateway...</h3>
+
+<p>你有 10 个下游服务：支付、推荐、库存、通知… 某一天，推荐服务突然变慢了（SQL 查询没走索引），响应时间从 10ms 飙到 5000ms。结果呢？</p>
+
+<p>- <strong>没有任何保护</strong> → 请求线程堆积 → 整个 Gateway OOM → 所有 10 个服务全部不可用 🔥</p>
+<p>- <strong>有韧性设计</strong> → 推荐服务被隔离，其他 9 个服务继续正常工作 ✅</p>
+
+<p>这就是为什么三大韧性模式缺一不可。</p>
+
+<hr/>
+
+<h3>ASCII 架构图：三层防护</h3>
+
+<pre><code>
+Client Request
+      │
+      ▼
+┌─────────────────────────────────────────┐
+│          Rate Limiter (第一关)           │
+│   &quot;我控制流量进来的速率&quot;                 │
+│   Token Bucket / Sliding Window          │
+│   → 拒绝超额流量 (429 Too Many Requests) │
+└───────────────────┬─────────────────────┘
+                    │ (通过的请求)
+                    ▼
+┌─────────────────────────────────────────┐
+│          Bulkhead (第二关)              │
+│   &quot;我隔离不同资源的线程/连接池&quot;          │
+│   Service A: pool size=20               │
+│   Service B: pool size=10               │
+│   → Service B 满了，不影响 Service A    │
+└───────────────────┬─────────────────────┘
+                    │
+         ┌──────────┴──────────┐
+         ▼                     ▼
+   Service A Pool         Service B Pool
+   [■■■■■□□□□□]           [■■■■■■■■■■] ← 满了
+         │                     │
+         ▼                     ▼
+┌─────────────┐       ┌─────────────────┐
+│Circuit Break│       │Circuit Breaker  │
+│  CLOSED     │       │  OPEN (第三关)  │
+│&quot;正常通过&quot;   │       │&quot;直接 fail fast&quot; │
+└─────────────┘       └─────────────────┘
+</code></pre>
+
+<hr/>
+
+<h3>三个模式的核心对比</h3>
+
+<p>| | Rate Limiter | Bulkhead | Circuit Breaker |</p>
+<p>|---|---|---|---|</p>
+<p>| <strong>防什么</strong> | 过载 / DDoS | 级联故障 | 雪崩传播 |</p>
+<p>| <strong>作用层</strong> | 请求入口 | 资源分配 | 下游调用 |</p>
+<p>| <strong>触发条件</strong> | 请求速率 | 资源耗尽 | 失败率/超时 |</p>
+<p>| <strong>恢复机制</strong> | 时间窗口重置 | 请求结束释放 | Half-Open 探测 |</p>
+<p>| <strong>用户感知</strong> | 429 返回快 | 排队或拒绝 | 快速降级响应 |</p>
+
+<hr/>
+
+<h3>为什么这样设计？关键权衡</h3>
+
+<p><strong>Q: 有了 Circuit Breaker，还需要 Bulkhead 吗？</strong></p>
+
+<p>需要。Circuit Breaker 在下游<strong>已经失败</strong>后才开启；Bulkhead 在<strong>下游变慢但未失败</strong>时就已经隔离了影响。慢接口是 Bulkhead 的主战场。</p>
+
+<p><strong>Q: Rate Limiter 放在 Gateway 还是每个服务？</strong></p>
+
+<p>两层都要：</p>
+<p>- Gateway: 全局保护（防止 DDoS，按用户/API key 限流）</p>
+<p>- 每个服务: 保护自己的数据库连接（防止上游微服务打垮自己）</p>
+
+<p><strong>Q: Circuit Breaker 的参数怎么调？</strong></p>
+
+<p>关键三参数（以 Hystrix/Resilience4j 为例）：</p>
+<pre><code>
+- failureRateThreshold: 50%（失败率超 50% 才开启）
+- slowCallRateThreshold: 100ms（超过此时间算&quot;慢调用&quot;）
+- waitDurationInOpenState: 60s（OPEN 状态多久后进 HALF-OPEN 探测）
+</code></pre>
+<p>太激进（阈值低）→ 频繁误开，服务&quot;抖动&quot;时雪上加霜</p>
+<p>太保守（阈值高）→ 熔断太晚，级联故障已经发生</p>
+
+<hr/>
+
+<h3>别踩这个坑 ⚠️</h3>
+
+<p><strong>坑 1: 熔断器共享状态跨实例</strong></p>
+<p>如果你的服务有 10 个 Pod，Circuit Breaker 状态必须 per-instance（本地 in-memory），不能放 Redis（延迟+成本高，且违反 fail-fast 原则）。</p>
+
+<p><strong>坑 2: 健康检查端点被 Rate Limiter 限速</strong></p>
+<p><code>/health</code> 和 <code>/metrics</code> 必须豁免 Rate Limiter！否则 Kubernetes Liveness Probe 被拒绝 → Pod 被杀死 → 大规模重启。</p>
+
+<p><strong>坑 3: Bulkhead 池子过大</strong></p>
+<p>线程池太大 → 大量并发请求打穿下游 → 失去了隔离意义。每个池子的 size 应该基于下游服务的吞吐上限计算，而非&quot;越大越安全&quot;。</p>
+
+<hr/>
+
+<h3>真实案例：Netflix + Envoy</h3>
+
+<p>- <strong>Netflix Hystrix</strong> (2012): 第一个被广泛采用的 Circuit Breaker 库，所有微服务间调用都包装在 HystrixCommand 里</p>
+<p>- <strong>Envoy Proxy</strong> (今天): Service Mesh 中的三合一实现，Rate Limiter + Circuit Breaker + Outlier Detection 在 sidecar 中统一实现，业务代码零侵入</p>
+<p>- <strong>Resilience4j</strong> (Java): Hystrix 继任者，函数式 API，支持 Kotlin Coroutines</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://resilience4j.readme.io/docs/circuitbreaker</p>
+<p>- https://martinfowler.com/bliki/CircuitBreaker.html</p>
+<p>- https://netflixtechblog.com/making-the-netflix-api-more-resilient-a8ec62159c2d</p>
+<p>- https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking</p>
+
+<h3>🧒 ELI5</h3>
+<p>想象你家有三道防线：</p>
+<p>1. 门卫（Rate Limiter）：一次只让 10 个人进来，太多了就排队或拒绝</p>
+<p>2. 分区（Bulkhead）：厨房用水和卫生间用水是独立管道，一个堵了另一个照常用</p>
+<p>3. 断路器（Circuit Breaker）：如果某个电器一直短路，自动跳闸，不让它烧掉整个电路</p>
+
+<p>三道防线加在一起，才能保证一个坏掉不影响全局！</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 167</h2>
+<h2>#678 Valid Parenthesis String [Medium] 🟡</h2>
+<h3>🧩 贪心模式 (8/8) — 本 Block 收官之作！</h3>
+
+<hr/>
+
+<p>🧩 <strong>Greedy (8/8)</strong> — building on the template from Days 159-166</p>
+
+<p>这是贪心 Block 的最后一题。前 7 题我们用贪心处理了：</p>
+<p>- 子数组最大和 → 局部最优决策</p>
+<p>- 跳跃游戏系列 → 维护最远可达</p>
+<p>- 加油站 → 全局 total 和局部 min</p>
+<p>- 手牌/三元组/分区 → 排序+贪心选择</p>
+
+<p>今天的 <code>*</code> 号让贪心产生了<strong>不确定性</strong>，需要用 <strong>range 思维</strong>代替 point 思维 🎯</p>
+
+<hr/>
+
+<h3>📌 题目</h3>
+
+<p>🔗 [LeetCode #678](https://leetcode.com/problems/valid-parenthesis-string/) | 🟡 Medium</p>
+<p>📹 [NeetCode 讲解](https://www.youtube.com/watch?v=QhPdNS143Qg)</p>
+
+<p>给定字符串 <code>s</code> 只包含 <code>(</code>, <code>)</code>, <code>*</code>。</p>
+<p><code>*</code> 可以是 <code>(</code> 或 <code>)</code> 或空字符串。</p>
+<p>判断字符串是否合法。</p>
+
+<pre><code>
+Input: s = &quot;(*)&quot;
+Output: true   # * 变成 ) 或空，都合法
+
+Input: s = &quot;(*))&quot;
+Output: true   # * 变成 (，整体合法
+
+Input: s = &quot;(**&quot;
+Output: true   # * 变成 ) + 空 → ()，合法
+</code></pre>
+
+<hr/>
+
+<h3>🔗 类比模版：point → range</h3>
+
+<p><strong>普通括号问题（无 <code>*</code>）：</strong> 维护单个计数器 <code>balance</code></p>
+
+<pre><code>
+balance = 0
+for c in s:
+    balance += 1 if c == &#x27;(&#x27; else -1
+    if balance &lt; 0: return False
+return balance == 0
+</code></pre>
+
+<p><strong>有 <code><em></code> 号时：</strong> <code></em></code> 的不确定性让 <code>balance</code> 变成一个<strong>区间 [lo, hi]</strong></p>
+
+<p>- <code>lo</code> = 假设所有 <code>*</code> 都是 <code>)</code> → 最小可能的 open count</p>
+<p>- <code>hi</code> = 假设所有 <code>*</code> 都是 <code>(</code> → 最大可能的 open count</p>
+
+<p>贪心策略：</p>
+<p>- <code>lo &lt; 0</code> 时 clip 到 0（不能有负 open，实际上 <code>*</code> 变空就行了）</p>
+<p>- <code>hi &lt; 0</code> 时直接 false（即使所有 <code>*</code> 都是 <code>(</code>，<code>)</code>  还是太多）</p>
+<p>- 结尾 <code>lo == 0</code> 即合法（lo 是悲观估计，能归零说明存在合法方案）</p>
+
+<hr/>
+
+<h3>🐍 Python 解法（含 trace）</h3>
+
+<pre><code>
+def checkValidString(s: str) -&gt; bool:
+    lo, hi = 0, 0  # range of possible open-paren count
+    
+    for c in s:
+        if c == &#x27;(&#x27;:
+            lo += 1   # definitely +1 open
+            hi += 1
+        elif c == &#x27;)&#x27;:
+            lo -= 1   # definitely -1 open
+            hi -= 1
+        else:  # &#x27;*&#x27;
+            lo -= 1   # worst case: * is &#x27;)&#x27;
+            hi += 1   # best case:  * is &#x27;(&#x27;
+        
+        # clip lo: if even worst case is negative, treat as 0
+        # (because &#x27;*&#x27; can be empty string)
+        lo = max(lo, 0)
+        
+        # if even best case can&#x27;t cover the &#x27;)&#x27; we&#x27;ve seen → invalid
+        if hi &lt; 0:
+            return False
+    
+    return lo == 0  # pessimistic count can reach 0
+</code></pre>
+
+<p><strong>Trace: <code>s = &quot;(*)&quot;</code></strong></p>
+
+<p>| 字符 | lo (before clip) | hi | lo (after clip) |</p>
+<p>|------|------------------|----|-----------------|</p>
+<p>| <code>(</code>  | 1                | 1  | 1               |</p>
+<p>| <code>*</code>  | 0                | 2  | 0               |</p>
+<p>| <code>)</code>  | -1               | 1  | 0 ← clip        |</p>
+
+<p>结尾 <code>lo == 0</code> ✅</p>
+
+<p><strong>Trace: <code>s = &quot;(</strong>&quot;</code>**</p>
+
+<p>| 字符 | lo (before clip) | hi | lo (after clip) |</p>
+<p>|------|------------------|----|-----------------|</p>
+<p>| <code>(</code>  | 1                | 1  | 1               |</p>
+<p>| <code>*</code>  | 0                | 2  | 0               |</p>
+<p>| <code>*</code>  | -1               | 3  | 0 ← clip        |</p>
+
+<p>结尾 <code>lo == 0</code>... 等等，答案应该是 false？</p>
+
+<p>再仔细看：<code>s = &quot;(<strong>&quot;</code> 是合法的！因为 <code><em></code> 变 <code>)</code> 和空，得到 <code>()</code> 或 <code>(</em>)</code>，都合法。这题 <code>&quot;(</strong>&quot;</code> 其实是 <strong>true</strong>。</p>
+
+<p>让我重新验证 <code>&quot;(<em>*&quot;</code> → <code>(</code> + <code></em>→)</code> + <code>*→空</code> = <code>()</code> ✅ 对！</p>
+
+<p><strong>真正的 false 例子：<code>s = &quot;)&quot;</code></strong></p>
+
+<p>| 字符 | lo (before clip) | hi | lo (after clip) |</p>
+<p>|------|------------------|----|-----------------|</p>
+<p>| <code>)</code>  | -1               | -1 | 0 (但 hi=-1 → return False) |</p>
+
+<p><code>hi &lt; 0</code> → 直接 false ✅</p>
+
+<hr/>
+
+<h3>⏱️ 复杂度</h3>
+
+<p>- 时间 O(n) — 一次遍历</p>
+<p>- 空间 O(1) — 只有 lo, hi 两个变量</p>
+
+<hr/>
+
+<h3>举一反三：贪心 Block 总结</h3>
+
+<p>| 题目 | 贪心核心思路 |</p>
+<p>|------|------------|</p>
+<p>| #53 Maximum Subarray | Kadane: 局部负数直接丢弃 |</p>
+<p>| #55/45 Jump Game I/II | 维护最远可达边界 |</p>
+<p>| #134 Gas Station | 总油量 ≥ 0 则有解，从亏损点后重新开始 |</p>
+<p>| #846 Hand of Straights | 总是从最小牌开始组牌 |</p>
+<p>| #763 Partition Labels | 每个字母最后出现位置决定分区右边界 |</p>
+<p>| <strong>#678 Valid Parenthesis String</strong> | <strong>range [lo, hi] 代替 point，悲观/乐观双追踪</strong> |</p>
+
+<p><strong>贪心的本质：</strong> 每一步做出当前看起来最优的选择，且该选择不会影响后续最优子结构。证明贪心正确性往往比写代码难——用 exchange argument（调换任意两个选择，不会让结果更好）。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://leetcode.com/problems/valid-parenthesis-string/</p>
+<p>- https://www.youtube.com/watch?v=QhPdNS143Qg</p>
+<p>- https://cs.stackexchange.com/questions/59964/how-to-prove-greedy-algorithms</p>
+
+<h3>🧒 ELI5</h3>
+<p>想象你在数括号，但有些括号是变形金刚，可以是左括号、右括号或者消失。</p>
+<p>与其猜变形金刚变成什么，你同时追踪&quot;如果它们都变坏（右括号）&quot;和&quot;如果都变好（左括号）&quot;两种情况。</p>
+<p>最后，只要&quot;最坏情况&quot;能归零，就说明存在一种合法的变法！</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 167 (Synthesis)</h2>
+<h2>Senior+ 场景题：你的团队刚遭遇了&quot;黑天鹅&quot;级别的技术债</h2>
+
+<hr/>
+
+<h3>场景设定 / Scenario</h3>
+
+<p>&gt; 你是一个团队的 Staff Engineer。某周五下午，CTO 找到你说：</p>
+<p>&gt; &quot;我们的核心支付服务用的还是 Python 2.7 + 一个 2015 年的第三方库，</p>
+<p>&gt; 供应商下个月停止安全更新。法务说如果出了安全漏洞，公司可能面临合规风险。</p>
+<p>&gt; 我知道你有 Q1 的 OKR，但这件事可能比什么都重要。</p>
+<p>&gt; 你来 lead 这个迁移，大概需要 3 个月，你怎么做？&quot;</p>
+
+<p>这道题考察的不是技术能力，而是<strong>优先级判断 + 风险沟通 + 执行路径设计</strong>。</p>
+
+<hr/>
+
+<h3>STAR 框架拆解</h3>
+
+<p><strong>Situation（真正的&quot;情境&quot;是什么？）</strong></p>
+<p>不只是&quot;技术债&quot;，而是有<strong>时间死线 + 合规风险 + 现有承诺冲突</strong>的三角困境。面试官想看你是否能快速识别约束。</p>
+
+<p><strong>Task（你的角色是什么？）</strong></p>
+<p>CTO 给你 Staff-level 授权去 lead，而不是让你&quot;参与&quot;。这意味着你需要：</p>
+<p>1. 给出迁移方案和 timeline</p>
+<p>2. 协调其他有 Q1 OKR 的团队</p>
+<p>3. 向上汇报风险和进展</p>
+
+<p><strong>Action（你会怎么做？）</strong></p>
+
+<p><em>Week 1 — Scope &amp; Risk</em></p>
+<pre><code>
+- 审计：哪些服务用了这个库？调用链在哪里？
+- 量化风险：这个库的 CVE 记录？攻击面有多大？
+- 和法务 + Security 对齐：合规底线是什么？能不能用 vendored fork 临时续命？
+</code></pre>
+
+<p><em>Week 2 — Plan &amp; Negotiate</em></p>
+<pre><code>
+- 制作迁移方案 v1：分阶段（先隔离，再替换，再清理）
+- 和 PM/其他 EM 谈 Q1 OKR 的调整：哪些可以推迟？哪些可以并行？
+- 识别&quot;不可推迟&quot;的 OKR 承诺（客户 SLA、合同里的功能）
+</code></pre>
+
+<p><em>Week 3-12 — Execute</em></p>
+<pre><code>
+- 每周 risk review：在 Slack 频道同步 blockers，不要等周会
+- 给团队设&quot;安全网&quot;：先写集成测试 → 再迁移 → 再跑测试
+- 对 CTO 的沟通节奏：每两周书面 status，遇到意外立即上报
+</code></pre>
+
+<p><strong>Result（衡量成功的标准）</strong></p>
+<p>- 合规截止日期前完成关键路径迁移</p>
+<p>- Q1 OKR 调整透明，没有 PM 或业务方&quot;被惊到&quot;</p>
+<p>- 迁移后 0 P0 incident</p>
+
+<hr/>
+
+<h3>❌ 差答案 vs ✅ 好答案</h3>
+
+<p><strong>❌ Junior 思维：</strong></p>
+<p>&gt; &quot;我会先把所有服务都迁移完，然后再做 OKR 的事情。&quot;</p>
+
+<p>缺失：没有权衡，没有沟通，假设可以无限加班。</p>
+
+<p><strong>✅ Senior 思维：</strong></p>
+<p>&gt; &quot;我会先做两周的 scoping，把风险量化清楚。如果法务说可以用 vendored fork 临时打补丁，我就争取 2 周缓冲期把完整方案做好。同时我会和 PM 一起过 Q1 的 backlog，找到可以 slip 的部分。这个对话越早越好，越晚越难看。&quot;</p>
+
+<p><strong>✅ Staff 思维（再进一步）：</strong></p>
+<p>&gt; &quot;我还会在事后写一份 blameless postmortem：为什么这个技术债在之前的 planning 里没有被捕捉到？是我们的 dependency tracking 不够，还是 vendor 评估流程缺失？把它变成制度改善，而不只是救火。&quot;</p>
+
+<hr/>
+
+<h3>Senior/Staff 核心洞察</h3>
+
+<p>1. <strong>技术债不是技术问题，是优先级问题</strong> — Staff 要能把技术风险翻译成业务语言（&quot;下个月如果被 audit 我们 fine 是多少？&quot;）</p>
+
+<p>2. <strong>先对齐再行动</strong> — 在开始写一行代码之前，确保所有 stakeholder 对 scope 和 trade-off 有共识</p>
+
+<p>3. <strong>边界清晰</strong> — 你可以 lead，但不意味着你要独自完成。清楚地 delegate 和 escalate</p>
+
+<p>4. <strong>文化遗产</strong> — 每次大型迁移结束后，留下文档和流程，让下一个 Staff 不需要重新发明轮子</p>
+
+<hr/>
+
+<h3>Key Takeaways</h3>
+<p>- 🔑 量化风险 → 合规风险 &gt; 技术风险（法务语言比技术语言更有说服力）</p>
+<p>- 🔑 先 scope，再 commit — 不要在没做 audit 之前给 timeline</p>
+<p>- 🔑 OKR 冲突要主动管，不要被动被发现</p>
+<p>- 🔑 Staff = 技术决策 + 组织对齐 + 事后改善流程</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://staffeng.com/guides/work-on-what-matters</p>
+<p>- https://lethain.com/migrations/</p>
+<p>- https://www.amazon.com/Accelerate-Software-Performing-Technology-Organizations/dp/1942788339</p>
+
+<h3>🧒 ELI5</h3>
+<p>就像你正在搭积木，突然发现地基有一块快坏掉的砖。你不能立刻拆掉整个地基（会倒），也不能忽视（会出事）。</p>
+<p>聪明的做法是：先撑住它，然后慢慢、安全地换掉，同时告诉所有和你一起搭积木的人发生了什么！</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🎨 前端 / Frontend (Python Craft Synthesis) — Day 167</h2>
+<h2>Python 内存模型深度综合：从 GC 到 WeakRef 到内存泄漏排查</h2>
+
+<p>&gt; 📊 Synthesis: 综合 Day 54 (GIL Deep Dive)、Day 73 (Garbage Collection)、Day 102 (Serialization) 核心内存主题</p>
+
+<hr/>
+
+<h3>场景：你的 Python 服务内存在 24 小时后从 200MB 涨到 2GB</h3>
+
+<p>这是每个后端工程师都会遇到的噩梦。你看了 metrics，确认是 Python 进程本身的内存在涨，不是 Redis/DB。如何排查？先理解 Python 内存模型。</p>
+
+<hr/>
+
+<h3>Python 内存的三层结构</h3>
+
+<pre><code>
+┌─────────────────────────────────────────┐
+│          Your Python Objects            │  ← 你看到的对象
+│  dict, list, str, custom class...       │
+├─────────────────────────────────────────┤
+│      Python Memory Manager (pymalloc)   │  ← Python 管理的内存池
+│  Small objects (&lt;512B): object pool     │
+│  Large objects: direct malloc           │
+├─────────────────────────────────────────┤
+│          OS Memory (mmap/malloc)        │  ← 操作系统分配的页
+└─────────────────────────────────────────┘
+</code></pre>
+
+<p><strong>关键洞察：Python 释放了对象，不代表内存还给了 OS！</strong></p>
+
+<p>Python 的 <code>pymalloc</code> 维护自己的内存池。对象被 GC 后，内存留在池子里供下次分配，不立即归还 OS。这就是为什么你看到进程内存只涨不跌。</p>
+
+<hr/>
+
+<h3>GC 机制：引用计数 + 循环引用收集</h3>
+
+<pre><code>
+import gc
+import weakref
+
+# 1. 引用计数 (refcount) — 主要机制
+a = [1, 2, 3]  # refcount = 1
+b = a           # refcount = 2
+del a           # refcount = 1
+del b           # refcount = 0 → 立即释放
+
+# 2. 循环引用 — refcount 无法处理
+class Node:
+    def __init__(self):
+        self.ref = None
+
+x = Node()
+y = Node()
+x.ref = y  # y.refcount = 2
+y.ref = x  # x.refcount = 2
+del x      # x.refcount = 1 (y 还持有引用)
+del y      # y.refcount = 1 (x 还持有引用)
+# 两者都不会被释放！直到 gc.collect() 运行
+
+# 解决：weakref
+x = Node()
+y = Node()
+x.ref = weakref.ref(y)  # 弱引用不增加 refcount
+y.ref = weakref.ref(x)
+del x  # refcount = 0 → 立即释放 ✅
+</code></pre>
+
+<hr/>
+
+<h3>实战：内存泄漏排查三件套</h3>
+
+<pre><code>
+# pip install tracemalloc memory-profiler objgraph
+
+# 1. tracemalloc — 找到分配热点（Python 3.4+，内置）
+import tracemalloc
+
+tracemalloc.start()
+
+# ... run your code ...
+
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(&#x27;lineno&#x27;)
+for stat in top_stats[:10]:
+    print(stat)
+# Output:
+# /app/services/cache.py:42: size=1.5 MiB, count=12000, average=128 B
+
+# 2. objgraph — 找到增长最快的对象类型
+import objgraph
+
+objgraph.show_growth(limit=10)
+# list                   +1234
+# dict                   +890
+# CacheEntry             +567  ← 这就是问题所在
+
+# 3. gc — 手动检查循环引用
+import gc
+gc.collect()  # 强制一次 full GC
+print(f&quot;Unreachable objects: {len(gc.garbage)}&quot;)
+
+# 找到 referrers（谁在持有对象）
+leaking_obj = get_suspicious_object()
+referrers = gc.get_referrers(leaking_obj)
+for r in referrers:
+    print(type(r), id(r))
+</code></pre>
+
+<hr/>
+
+<h3>三大常见内存泄漏模式</h3>
+
+<p><strong>1. 全局 cache 无上限</strong></p>
+<pre><code>
+# ❌ 经典坑：全局字典无限增长
+_cache = {}
+def get_data(key):
+    if key not in _cache:
+        _cache[key] = expensive_fetch(key)
+    return _cache[key]
+
+# ✅ 正确：用 LRU + 上限
+from functools import lru_cache
+
+@lru_cache(maxsize=1000)
+def get_data(key):
+    return expensive_fetch(key)
+</code></pre>
+
+<p><strong>2. 闭包/lambda 意外捕获大对象</strong></p>
+<pre><code>
+# ❌ large_df (500MB DataFrame) 被 callback 闭包捕获
+large_df = load_huge_dataframe()
+callback = lambda: process(large_df)
+register_callback(callback)
+del large_df  # refcount 仍 &gt; 0，不会释放！
+
+# ✅ 只传递需要的数据
+small_id = large_df[&#x27;id&#x27;].values
+callback = lambda: process_by_id(small_id)
+del large_df  # 现在可以释放了
+</code></pre>
+
+<p><strong>3. 线程局部存储 (threading.local) 忘记清理</strong></p>
+<pre><code>
+# ❌ 每个请求创建了 local 存储，但 worker 线程复用时没清理
+import threading
+_local = threading.local()
+
+def handle_request(user_data):
+    _local.cache = {}  # 每次请求覆盖
+    _local.cache[&#x27;user&#x27;] = user_data  # 旧 user_data 还在引用链上！
+
+# ✅ 显式清理
+def handle_request(user_data):
+    _local.cache = {}
+    try:
+        _local.cache[&#x27;user&#x27;] = user_data
+        # process...
+    finally:
+        del _local.cache  # 请求结束后清理
+</code></pre>
+
+<hr/>
+
+<h3>核心洞察总结</h3>
+
+<p>| 现象 | 原因 | 解法 |</p>
+<p>|------|------|------|</p>
+<p>| 内存只涨不跌 | pymalloc 池子不归还 OS | <code>gc.collect()</code> + <code>ctypes.cdll.LoadLibrary(&quot;libc.so.6&quot;).malloc_trim(0)</code> |</p>
+<p>| del 后内存不释放 | 循环引用 | weakref + 显式 <code>gc.collect()</code> |</p>
+<p>| 内存缓慢增长 | 全局 cache 无上限 | LRU Cache + size limit |</p>
+<p>| Worker 内存随请求累积 | 闭包/threading.local 未清理 | Finally 块显式清理 |</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://docs.python.org/3/library/tracemalloc.html</p>
+<p>- https://mg.pov.lt/objgraph/</p>
+<p>- https://docs.python.org/3/library/weakref.html</p>
+<p>- https://realpython.com/python-memory-management/</p>
+
+<h3>🧒 ELI5</h3>
+<p>Python 就像一个整理桌面的人。当你丢掉一个玩具，他先把玩具放进&quot;可以重用的箱子&quot;而不是直接扔掉垃圾桶。偶尔，他会检查那些互相抱着不放手的玩具（循环引用），才会真正清理掉。内存泄漏就是有玩具一直没人清理，越堆越多！</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 167 | 新闻速递 / News Roundup</h2>
+
+<p>&gt; 🗓️ 本周 AI 大事件（来源：The Verge，2026-12-07/08）</p>
+
+<hr/>
+
+<h2>📰 Story 1: NSA 据报道考虑限制 AI 加密研究</h2>
+
+<p><strong>NSA Reportedly Weighing Restrictions on AI-Powered Cryptography</strong></p>
+
+<p>🔗 Source: https://www.theverge.com/ai-artificial-intelligence</p>
+
+<p>根据 Axios 和 Reuters 的报道，OpenAI、Anthropic 和 Google 据报道曾告知 NSA：只要算力足够，AI 有可能破解现有加密算法。NSA 随后据称建立了一套&quot;秘密监管机制&quot;，对 AI 实验室的密码学研究进行管控。OpenAI CEO Sam Altman 在播客上也确认了政府希望对 AI 实验室的密码学工作保持监督。</p>
+
+<p><strong>为什么这很重要？</strong> 现代互联网的 HTTPS、金融系统、SSH 都依赖 RSA/ECC 等加密算法。如果量子计算 + AI 组合真的能破解这些加密，全球数字基础设施将面临系统性风险。这也是为什么&quot;后量子密码学&quot;（Post-Quantum Cryptography）正成为热门研究方向。</p>
+
+<p><strong>tech 视角：</strong> 对后端工程师来说，现在就应该关注 NIST 已标准化的后量子算法（如 ML-KEM / Kyber），很多云服务商已在灰度部署混合加密。</p>
+
+<hr/>
+
+<h2>📰 Story 2: Meta 取消 AI 数据中心保密协议</h2>
+
+<p><strong>Meta Drops NDAs for AI Data Center Projects</strong></p>
+
+<p>🔗 Source: https://www.nytimes.com/2026/12/07/technology/meta-data-center-nda.html</p>
+
+<p>Meta 宣布，将终止与各州/地方政府签订的涉及其 AI 数据中心项目的保密协议（NDA）。Meta 表示：&quot;地方官员应该能够公开分享这些信息，回答选民的问题。&quot;</p>
+
+<p><strong>背景：</strong> 大型 AI 数据中心建设往往涉及数十亿美元投资、大量土地使用和电力消耗。过去要求地方政府签 NDA 被批评人士认为是在阻止公众监督。</p>
+
+<p><strong>工程师视角：</strong> 数据中心建设的透明化意味着更多关于选址（延迟、电力成本、冷却条件）、供电来源（可再生能源比例）的公开讨论。对 infra 工程师来说，了解数据中心如何选址是做多区域系统设计的基础知识。</p>
+
+<hr/>
+
+<h2>📰 Story 3: AI 音乐公司 Suno 推出&quot;人类创作&quot;认证徽章</h2>
+
+<p><strong>Suno Introducing Human-Authored Badge for Music</strong></p>
+
+<p>🔗 Source: https://www.theverge.com/ai-artificial-intelligence (Dec 7)</p>
+
+<p>AI 音乐生成公司 Suno 宣布将在&quot;未来几周&quot;推出一系列关于 AI 与人类创意的原则，包括允许创作者给歌曲添加&quot;人类创作&quot;徽章——前提是该作品具有&quot;可核实的最低人类创意投入&quot;。</p>
+
+<p><strong>更大的趋势：</strong> 这反映了 AI 生成内容（AIGC）时代的核心挑战——<strong>内容溯源（provenance）</strong>。从音乐、图片到代码，如何区分&quot;AI 生成&quot;和&quot;人类创作&quot;？C2PA（Coalition for Content Provenance and Authenticity）等标准正在努力建立通用的内容元数据标准。</p>
+
+<p><strong>开发者关联：</strong> 如果你在做内容平台，今年开始考虑如何在内容元数据里嵌入生成来源信息，合规要求会越来越多。</p>
+
+<hr/>
+
+<h3>💡 本周技术趋势总结</h3>
+
+<p>| 领域 | 信号 |</p>
+<p>|------|------|</p>
+<p>| 安全 | AI + 密码学监管正在浮出水面，后量子密码学进入实操阶段 |</p>
+<p>| 基础设施 | 大厂数据中心政策透明化，能源/选址成为公共议题 |</p>
+<p>| 内容平台 | AIGC 溯源和标注成为行业标准方向（Suno、C2PA、Adobe Content Credentials） |</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://www.axios.com/2026/12/06/ai-encryption-nsa-slow-down-models</p>
+<p>- https://www.reuters.com/world/us-nsa-weighing-restrictions-ai-powered-cryptography-work-2026-12-06/</p>
+<p>- https://www.nytimes.com/2026/12/07/technology/meta-data-center-nda.html</p>
+
+<h3>🧒 ELI5</h3>
+<p>这周 AI 界发生了三件事：</p>
+<p>1. 政府担心 AI 太强，能把现在所有的&quot;密码锁&quot;都撬开，所以想加管控</p>
+<p>2. Meta 说&quot;我建数据中心这件事不再保密了，大家可以公开讨论&quot;</p>
+<p>3. AI 音乐网站说&quot;如果你的歌是人类写的，可以贴个认证标签&quot;——就像有机食品的认证一样！</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-07</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
