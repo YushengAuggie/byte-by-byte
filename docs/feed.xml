@@ -5,8 +5,488 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 08 Dec 2026 16:11:50 +0000</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 16:12:43 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-12</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-12</guid>
+      <pubDate>Sat, 12 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>Deepdive</h1>
+<p>🔬 <strong>Saturday Deep Dive: 区间调度完全指南 — From Meeting Rooms to Hard (15 min read)</strong></p>
+<p>📊 NeetCode: 129/150 · SysDesign: 60/60 · Behavioral: 60/60 · Frontend: 37/50 · AI: 30/30</p>
+<p>🔥 15-day streak!</p>
+
+<hr/>
+
+<h2>Overview / 概述</h2>
+
+<p><strong>中文：</strong></p>
+
+<p>区间问题（Interval Problems）是算法面试的常青树。从&quot;能不能参加所有会议&quot;的简单判断，到&quot;最小包含查询的区间&quot;的复杂堆操作，六道题横跨了排序、贪心、堆三大核心技术。</p>
+
+<p>本周 NeetCode 150 正式进入 Intervals 板块，共 6 道题：</p>
+
+<p>| # | 题目 | 难度 |</p>
+<p>|---|------|------|</p>
+<p>| 252 | Meeting Rooms | Easy |</p>
+<p>| 56 | Merge Intervals | Medium |</p>
+<p>| 57 | Insert Interval | Medium |</p>
+<p>| 435 | Non-overlapping Intervals | Medium |</p>
+<p>| 253 | Meeting Rooms II | Medium |</p>
+<p>| <strong>1851</strong> | <strong>Minimum Interval to Include Each Query</strong> | <strong>Hard</strong> |</p>
+
+<p>今天的 Deep Dive 把这 6 道题一次性系统讲透——让你在本周面对它们时心里有底，尤其是压轴 Hard 题的离线处理技巧，很多人从未见过。</p>
+
+<p><strong>English:</strong></p>
+
+<p>Interval problems appear regularly at Google, Meta, Amazon, and Microsoft across all levels. They&#x27;re elegant because one mental model unlocks almost everything: <strong>sort first, then one linear scan</strong>. The Hard problem (#1851) adds an offline query technique that&#x27;s genuinely surprising the first time you see it.</p>
+
+<p>By the end of this deep dive you&#x27;ll have all 6 problems and the unifying framework behind them.</p>
+
+<hr/>
+
+<h2>Part 1: Theory / 理论基础 (5 min)</h2>
+
+<p><strong>中文：区间问题的统一框架</strong></p>
+
+<h3>1. 排序策略（The Sort Key Matters）</h3>
+
+<p>不同题目需要不同的排序键——这是最容易踩坑的地方：</p>
+
+<p>| 目标 | 排序键 | 原因 |</p>
+<p>|------|-------|------|</p>
+<p>| 检查 / 合并重叠 | 按 <code>start</code> 升序 | 只需与前一个比较 |</p>
+<p>| 贪心保留最多不重叠 | 按 <code>end</code> 升序 | 最早结束 → 给后面留最多空间 |</p>
+<p>| 最少房间数 | 按 <code>start</code> + min-heap of ends | 复用最早空闲的资源 |</p>
+<p>| 离线查询最小区间 | 按 <code>start</code> + 查询排序 | 单调推进，避免重复扫描 |</p>
+
+<h3>2. 重叠判断（The One Rule to Remember）</h3>
+
+<p>排序后，区间 A=[a1, a2]，B=[b1, b2]（b1 ≥ a1）：</p>
+
+<pre><code>
+两者【重叠】当且仅当：b1 &lt;= a2
+两者【不重叠】当且仅当：b1 &gt; a2
+</code></pre>
+
+<p>闭区间下 <code>[1,3]</code> 和 <code>[3,5]</code> 重叠（3 ≤ 3）。</p>
+<p>半开区间 <code>[1,3)</code> 和 <code>[3,5)</code> 不重叠（3 &lt; 3 为 False）。</p>
+<p>LeetCode Intervals 题目<strong>默认闭区间</strong>。</p>
+
+<h3>3. 四种核心操作</h3>
+
+<pre><code>
+① Can merge?    →  b.start &lt;= a.end
+② Merge result  →  [min(a.start, b.start), max(a.end, b.end)]
+③ Min removals  →  greedy: sort by end, keep earliest-ending
+④ Min resources →  sort by start + min-heap of end times
+</code></pre>
+
+<p><strong>English:</strong></p>
+
+<p>The unifying insight across all 6 problems:</p>
+
+<pre><code>
+Most interval problems = sort + one of these three weapons:
+  • Linear scan with prev_end   (merge / detect overlap)
+  • Greedy on end time          (minimize removals)
+  • Min-heap of end times       (resource allocation / query answering)
+</code></pre>
+
+<p>The jump from Meeting Rooms II to #1851 is adding <strong>offline processing</strong>: sort the queries themselves, then process in order. This converts an O(n×q) brute force into O((n+q) log n).</p>
+
+<hr/>
+
+<h2>Part 2: Step-by-Step Implementation / 一步一步实现 (8 min)</h2>
+
+<hr/>
+
+<h3>Problem 1 — #252 Meeting Rooms (Easy)</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/meeting-rooms/) · 📹 [NeetCode](https://neetcode.io/problems/meeting-schedule)</p>
+
+<p><strong>中文：</strong> 给定一组会议 <code>[[start, end], ...]</code>，判断能否参加全部会议（即区间不能重叠）。</p>
+
+<p><strong>思路：</strong> 按 start 排序，检查是否有任何相邻重叠。</p>
+
+<pre><code>
+def canAttendMeetings(intervals: list[list[int]]) -&gt; bool:
+    # Sort meetings by start time
+    intervals.sort(key=lambda x: x[0])
+
+    for i in range(1, len(intervals)):
+        # Overlap: this meeting starts before the previous one ends
+        if intervals[i][0] &lt; intervals[i-1][1]:
+            return False
+    return True
+
+# Time: O(n log n)  Space: O(1)
+# Key insight: after sorting, only adjacent intervals can overlap
+</code></pre>
+
+<hr/>
+
+<h3>Problem 2 — #56 Merge Intervals (Medium)</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/merge-intervals/) · 📹 [NeetCode](https://neetcode.io/problems/merge-intervals)</p>
+
+<p><strong>中文：</strong> 合并所有重叠的区间，返回合并后的列表。</p>
+
+<p><strong>思路：</strong> 排序后维护 <code>merged</code> 列表。遇到重叠就扩展当前区间的末端；不重叠就开启新区间。</p>
+
+<pre><code>
+def merge(intervals: list[list[int]]) -&gt; list[list[int]]:
+    # Sort by start time
+    intervals.sort(key=lambda x: x[0])
+    merged = [intervals[0]]
+
+    for start, end in intervals[1:]:
+        last = merged[-1]
+        if start &lt;= last[1]:          # overlap: extend the end
+            last[1] = max(last[1], end)
+        else:                          # no overlap: new interval
+            merged.append([start, end])
+
+    return merged
+
+# Time: O(n log n)  Space: O(n)
+# Key: after sort, only need to compare with the LAST merged interval
+</code></pre>
+
+<p><strong>常见错误：</strong> 用 <code>start &lt; last[1]</code>（严格小于）——会遗漏 <code>[1,3]</code> 和 <code>[3,5]</code> 这类边界重叠。</p>
+
+<hr/>
+
+<h3>Problem 3 — #57 Insert Interval (Medium)</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/insert-interval/) · 📹 [NeetCode](https://neetcode.io/problems/insert-new-interval)</p>
+
+<p><strong>中文：</strong> 向已排序的区间列表中插入一个新区间（需要时合并）。<strong>注意：输入已排序，不需要再 sort！</strong></p>
+
+<p><strong>思路：</strong> 三阶段扫描——① 新区间左边（直接追加）；② 重叠区域（扩展 newInterval）；③ 新区间右边（直接追加）。</p>
+
+<pre><code>
+def insert(intervals: list[list[int]], newInterval: list[int]) -&gt; list[list[int]]:
+    result = []
+    i, n = 0, len(intervals)
+
+    # Phase 1: intervals that end BEFORE new interval starts → keep as-is
+    while i &lt; n and intervals[i][1] &lt; newInterval[0]:
+        result.append(intervals[i])
+        i += 1
+
+    # Phase 2: overlapping intervals → merge into newInterval
+    while i &lt; n and intervals[i][0] &lt;= newInterval[1]:
+        newInterval[0] = min(newInterval[0], intervals[i][0])
+        newInterval[1] = max(newInterval[1], intervals[i][1])
+        i += 1
+    result.append(newInterval)  # add the fully-merged interval
+
+    # Phase 3: intervals that start AFTER new interval ends → keep as-is
+    while i &lt; n:
+        result.append(intervals[i])
+        i += 1
+
+    return result
+
+# Time: O(n)  Space: O(n)  — no sorting needed!
+# Phase boundary: Phase 1 ends at: intervals[i][1] &gt;= newInterval[0]
+#                 Phase 2 ends at: intervals[i][0] &gt;  newInterval[1]
+</code></pre>
+
+<hr/>
+
+<h3>Problem 4 — #435 Non-overlapping Intervals (Medium)</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/non-overlapping-intervals/) · 📹 [NeetCode](https://neetcode.io/problems/non-overlapping-intervals)</p>
+
+<p><strong>中文：</strong> 最少删除多少区间，使剩余区间互不重叠？</p>
+
+<p><strong>贪心关键（排序 by end！）：</strong> 要保留尽可能多的区间，就要每次都保留<strong>最早结束</strong>的区间，这样为后面留出最大空间。</p>
+
+<pre><code>
+def eraseOverlapIntervals(intervals: list[list[int]]) -&gt; int:
+    # SORT BY END TIME — the greedy choice
+    intervals.sort(key=lambda x: x[1])
+
+    removed = 0
+    prev_end = intervals[0][1]  # end of last KEPT interval
+
+    for i in range(1, len(intervals)):
+        if intervals[i][0] &lt; prev_end:   # overlap detected
+            removed += 1                 # discard current (it ends later)
+            # prev_end unchanged: we keep the earlier-ending one
+        else:
+            prev_end = intervals[i][1]   # no overlap, keep this
+
+    return removed
+
+# Time: O(n log n)  Space: O(1)
+# ⚠️  MOST COMMON MISTAKE: sorting by start instead of end
+#     Sort by start → greedy fails (wrong choice of which to remove)
+</code></pre>
+
+<p><strong>为什么 sort by end 是正确的？</strong></p>
+<p>反证法：若保留了一个较晚结束的区间 A，而放弃了较早结束的 B（B 与 A 重叠，B.end &lt; A.end），则把 A 换成 B 不会减少可保留区间数，且 B.end 更小，对后续区间更友好。</p>
+
+<hr/>
+
+<h3>Problem 5 — #253 Meeting Rooms II (Medium)</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/meeting-rooms-ii/) · 📹 [NeetCode](https://neetcode.io/problems/meeting-schedule-ii)</p>
+
+<p><strong>中文：</strong> 最少需要多少个会议室？</p>
+
+<p><strong>思路：</strong> 按 start 排序，用 min-heap 存每个房间「何时空闲」（即当前会议的 end time）。</p>
+
+<p>- <code>heap[0]</code>：最早空出来的房间</p>
+<p>- 当前会议 <code>start &gt;= heap[0]</code>：复用这个房间（pop 旧 end，push 新 end）</p>
+<p>- 否则：新开一个房间（push）</p>
+<p>- 最终 <code>len(heap)</code> = 最高并发数 = 最少房间数</p>
+
+<pre><code>
+import heapq
+
+def minMeetingRooms(intervals: list[list[int]]) -&gt; int:
+    # Sort by start time to process meetings in order
+    intervals.sort(key=lambda x: x[0])
+
+    # Min-heap: each element = end time of an in-use room
+    heap = []
+
+    for start, end in intervals:
+        if heap and heap[0] &lt;= start:
+            # Reuse the room that freed up earliest
+            heapq.heapreplace(heap, end)   # pop min + push new end atomically
+        else:
+            # No free room available, open a new one
+            heapq.heappush(heap, end)
+
+    return len(heap)   # = max concurrent meetings = min rooms needed
+
+# Time: O(n log n)  Space: O(n)
+# Key: heap size tracks concurrent meetings; heap[0] = earliest free room
+</code></pre>
+
+<p>This is the <strong>&quot;minimum resources for concurrency&quot;</strong> pattern. It recurs in Kubernetes pod scheduling, DB connection pools, and cloud bin-packing.</p>
+
+<hr/>
+
+<h3>Problem 6 — #1851 Minimum Interval to Include Each Query (Hard) ⭐</h3>
+<p>🔗 [LeetCode](https://leetcode.com/problems/minimum-interval-to-include-each-query/) · 📹 [NeetCode](https://neetcode.io/problems/minimum-interval-including-query)</p>
+
+<p><strong>中文：</strong></p>
+
+<p>给定区间列表 <code>intervals</code> 和查询列表 <code>queries</code>。</p>
+<p>对每个查询值 <code>q</code>，找到<strong>包含 <code>q</code> 的最小区间</strong>（即 start ≤ q ≤ end），返回其大小 <code>end - start + 1</code>。若无区间包含 <code>q</code>，返回 <code>-1</code>。</p>
+
+<p><strong>暴力法（O(n×q)，会超时）：</strong> 对每个 q，遍历所有区间找包含它的最小者。</p>
+
+<p><strong>最优法：离线处理 + 双指针 + 最小堆（O((n+q) log n)）</strong></p>
+
+<p><strong>核心洞察：</strong> 把 queries 排序，按升序处理。对于升序的 q₁ &lt; q₂：</p>
+<p>- 所有在 q₁ 之前&quot;开始&quot;的区间，在 q₂ 时仍然&quot;已开始&quot;→ 只需向前推进指针，不回头</p>
+<p>- 某些在 q₁ 时有效的区间，到 q₂ 时已&quot;结束&quot;→ 从堆中懒惰删除</p>
+<p>- Min-heap 按<strong>区间大小</strong>排序 → 堆顶始终是当前最小的有效区间</p>
+
+<p><strong>算法流程：</strong></p>
+
+<pre><code>
+1. Sort intervals by start
+2. Sort queries (keep original indices to restore answer order)
+3. For each query q (in sorted order):
+   a. Push all intervals with start ≤ q into heap as (size, end)
+   b. Pop heap entries where end &lt; q  (interval ends before q)
+   c. heap[0][0] is the answer (smallest valid interval size), or -1
+4. Place answer at original query index
+</code></pre>
+
+<pre><code>
+import heapq
+
+def minInterval(intervals: list[list[int]], queries: list[int]) -&gt; list[int]:
+    # Sort intervals by start time (for the two-pointer sweep)
+    intervals.sort()
+
+    # Pair each query with its original index (we&#x27;ll sort queries but need to
+    # restore answers in original order)
+    indexed_queries = sorted(enumerate(queries), key=lambda x: x[1])
+
+    result = [-1] * len(queries)
+    # Min-heap entries: (interval_size, interval_end)
+    # Keyed by SIZE so heap[0] is always the smallest valid interval
+    heap = []
+    i = 0  # monotone pointer into sorted intervals
+
+    for orig_idx, q in indexed_queries:
+        # Step 1: add all intervals that have started by query value q
+        while i &lt; len(intervals) and intervals[i][0] &lt;= q:
+            start, end = intervals[i]
+            size = end - start + 1    # interval size (closed interval)
+            heapq.heappush(heap, (size, end))
+            i += 1
+
+        # Step 2: lazily remove intervals that ended before q
+        # (they cannot contain q since end &lt; q)
+        while heap and heap[0][1] &lt; q:
+            heapq.heappop(heap)
+
+        # Step 3: smallest remaining interval contains q
+        if heap:
+            result[orig_idx] = heap[0][0]
+        # else: result[orig_idx] stays -1
+
+    return result
+
+# Time: O((n + q) log n)  Space: O(n + q)
+# Each interval pushed/popped at most once → O(n log n) total heap ops
+# Each query costs O(log n) for the heap check
+</code></pre>
+
+<hr/>
+
+<h2>Step 4: Cross-Check — Trace Through Diagram + Code</h2>
+
+<p><strong>Input:</strong> <code>intervals = [[1,4],[2,4],[3,6],[4,4]]</code>, <code>queries = [2,3,4,5]</code></p>
+
+<p>After sort: intervals same, indexed_queries = <code>[(0,2),(1,3),(2,4),(3,5)]</code></p>
+
+<pre><code>
+Sorted intervals: [[1,4],[2,4],[3,6],[4,4]]
+                   i=0   i=1   i=2   i=3
+
+┌─────────────────────────────────────────────────┐
+│  q=2 (orig_idx=0)                               │
+│  Add i=0: [1,4] → push (size=4, end=4)          │
+│  Add i=1: [2,4] → push (size=3, end=4)   i→2   │
+│  Heap: [(3,4),(4,4)]                            │
+│  Expire check: heap[0][1]=4 &gt;= 2 ✓  no pops    │
+│  Answer: heap[0][0] = 3  → result[0]=3          │
+└──────────────────────┬──────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────┐
+│  q=3 (orig_idx=1)                               │
+│  Add i=2: [3,6] → push (size=4, end=6)   i→3   │
+│  Heap: [(3,4),(4,4),(4,6)]                      │
+│  Expire check: heap[0][1]=4 &gt;= 3 ✓  no pops    │
+│  Answer: heap[0][0] = 3  → result[1]=3          │
+└──────────────────────┬──────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────┐
+│  q=4 (orig_idx=2)                               │
+│  Add i=3: [4,4] → push (size=1, end=4)   i→4   │
+│  Heap: [(1,4),(3,4),(4,4),(4,6)]                │
+│  Expire check: heap[0][1]=4 &gt;= 4 ✓  no pops    │
+│  Answer: heap[0][0] = 1  → result[2]=1          │
+└──────────────────────┬──────────────────────────┘
+                       │
+┌──────────────────────▼──────────────────────────┐
+│  q=5 (orig_idx=3)                               │
+│  No new intervals (i=4 = len)                   │
+│  Expire: (1,4) end=4 &lt; 5 → pop                 │
+│  Expire: (3,4) end=4 &lt; 5 → pop                 │
+│  Expire: (4,4) end=4 &lt; 5 → pop                 │
+│  Expire: (4,6) end=6 &gt;= 5 → stop               │
+│  Heap: [(4,6)]                                  │
+│  Answer: heap[0][0] = 4  → result[3]=4          │
+└─────────────────────────────────────────────────┘
+
+Final result: [3, 3, 1, 4]  ✓
+</code></pre>
+
+<p><strong>Code ↔ Diagram cross-check:</strong></p>
+<p>- <code>while intervals[i][0] &lt;= q: push(size, end)</code> → matches each &quot;Add&quot; step ✓</p>
+<p>- <code>while heap[0][1] &lt; q: pop()</code> → matches the &quot;Expire&quot; step at q=5 ✓</p>
+<p>- <code>result[orig_idx] = heap[0][0]</code> → correctly restores original query order ✓</p>
+
+<p>Diagram and code are consistent.</p>
+
+<hr/>
+
+<h2>Part 3: Edge Cases &amp; Gotchas / 边界情况 (2 min)</h2>
+
+<p><strong>中文：</strong></p>
+
+<p>1. <strong>边界重叠（closed vs half-open）</strong></p>
+<p><code>[1,3]</code> 和 <code>[3,5]</code>：LeetCode 闭区间下<strong>重叠</strong>（3 ≤ 3）。</p>
+<p>条件要用 <code>&lt;=</code> 而非 <code>&lt;</code>。<code>[1,2]</code> 和 <code>[2,3]</code> 是否重叠取决于题目定义，务必确认。</p>
+
+<p>2. <strong>435 题 sort by end（最常见错误）</strong></p>
+<p>按 start 排序会导致贪心失效，wrong answer。记住：Non-overlapping = sort by <strong>end</strong>。</p>
+
+<p>3. <strong>1851 题 size 计算（off-by-one）</strong></p>
+<p>闭区间大小 = <code>end - start + 1</code>，不是 <code>end - start</code>。</p>
+<p><code>[2, 4]</code> 包含 2、3、4 三个点，大小为 3。</p>
+
+<p>4. <strong>1851 题 orig_idx vs q</strong></p>
+<p>答案必须放在 <code>result[orig_idx]</code>，不能按 sorted query 顺序写入。</p>
+<p>这是离线处理最容易出错的一步。</p>
+
+<p>5. <strong>空列表 / 单个区间</strong></p>
+<p>多数 LeetCode intervals 题目保证 <code>n &gt;= 1</code>，但 #57 的 intervals 可能为空（newInterval 是唯一区间）。</p>
+
+<p><strong>English:</strong></p>
+
+<p>- <strong>Overlap boundary</strong>: <code>[1,3]</code> and <code>[3,5]</code> share point 3, so they overlap under closed intervals. Use <code>&lt;=</code>.</p>
+<p>- <strong>Sort key for #435</strong>: This is the single most common mistake. Sort by <strong>end</strong>, not start.</p>
+<p>- <strong>Off-by-one in size</strong>: For #1851, <code>size = end - start + 1</code>. Forgetting the <code>+1</code> gives wrong answers.</p>
+<p>- <strong>Lazy deletion in heap</strong>: For #1851, only remove expired intervals when they reach the top of the heap. Don&#x27;t try to eagerly remove mid-heap — that requires O(n) or a different data structure.</p>
+<p>- <strong>Input already sorted (#57)</strong>: Don&#x27;t sort <code>intervals</code> again — it&#x27;s guaranteed sorted. Sorting costs O(n log n) unnecessarily.</p>
+
+<hr/>
+
+<h2>Part 4: Real-World Application / 实际应用 (2 min)</h2>
+
+<p><strong>中文：</strong></p>
+
+<p>区间问题在工程中无处不在，这六道题各对应一类真实场景：</p>
+
+<p>| 题目 | 真实场景 |</p>
+<p>|------|---------|</p>
+<p>| Meeting Rooms I | 日历系统：检测会议是否冲突 |</p>
+<p>| Merge Intervals | 日志分析：合并连续活跃时间段 |</p>
+<p>| Insert Interval | 实时系统：在线插入事件到排序流 |</p>
+<p>| Non-overlapping | 任务调度：最大化可完成任务数 |</p>
+<p>| Meeting Rooms II | Kubernetes：最小 Pod / 节点数 |</p>
+<p>| Minimum Interval | 时序数据库：批量范围查询优化 |</p>
+
+<p><strong>Google Calendar 的&quot;查找空闲时间&quot;</strong> 本质是 Merge Intervals 变体：合并所有忙碌区间，剩余部分即为可用时段。</p>
+
+<p><strong>English:</strong></p>
+
+<p><strong>Meeting Rooms II</strong> pattern (min-heap of end times) appears throughout distributed systems:</p>
+<p>- <strong>Connection pooling</strong>: find the connection that became free earliest — O(log n) vs O(n) linear scan</p>
+<p>- <strong>Thread pool scheduling</strong>: reuse idle workers instead of spawning new threads</p>
+<p>- <strong>Cloud instance bin-packing</strong>: assign jobs to the earliest-free server</p>
+
+<p><strong>#1851&#x27;s offline query technique</strong> is a form of <em>sweep line + priority queue</em>. It generalizes to:</p>
+<p>- <strong>Time-series queries</strong>: given N event windows, answer M timestamp queries in one pass</p>
+<p>- <strong>Interval tree queries</strong> (without building a full interval tree): offline sort + heap is simpler to implement and often sufficient</p>
+<p>- <strong>Range coverage reports</strong>: &quot;which monitoring window covered this timestamp, and was it the tightest?&quot;</p>
+
+<p>The key production insight: when you have many one-off queries against a static set of intervals, sort the queries and do one pass. The alternative — building an interval tree — has the same asymptotic complexity but higher constant and more code.</p>
+
+<hr/>
+
+<h2>Part 5: Interview Simulation / 面试模拟 (3 min)</h2>
+
+<p><strong>Q1: Why do we sort by END in Non-overlapping Intervals, but by START in almost everything else?</strong></p>
+
+<p>&gt; <strong>A:</strong> Sorting by end is a greedy exchange argument: an interval that ends earlier leaves more room for future intervals. If we have two overlapping intervals and must remove one, we should always remove the one that ends later — keeping the earlier-ending one never hurts and always helps. Sorting by start only tells us the order in which intervals begin; it doesn&#x27;t give us the right greedy selection criterion for removal.</p>
+
+<p><strong>Q2: In #1851, why is the heap keyed by size, not start or end?</strong></p>
+
+<p>&gt; <strong>A:</strong> We want the smallest interval <em>among those that contain q</em>. By the time we process query q, we&#x27;ve already filtered: only intervals with start ≤ q are in the heap, and we&#x27;ve lazily removed any with end &lt; q. So everything in the heap currently contains q. Among those, we want the minimum size — hence the heap key is size. If we keyed by start or end we&#x27;d get the interval with the earliest/latest boundary, not the smallest one.</p>
+
+<p><strong>Q3: What&#x27;s the time complexity of the brute-force vs optimal for #1851?</strong></p>
+
+<p>&gt; <strong>A:</strong> Brute force: O(n × q) — for each query, scan all intervals. Optimal: O((n + q) log n) — each interval is heap-pushed/popped at most once (O(n log n)), each query does O(log n) heap work. The offline sort of queries costs O(q log q). The critical trick is that sorting queries turns O(n) repeated &quot;has this interval started?&quot; checks into a single monotone pointer sweep.</p>
+
+<p><strong>Q4: Meeting Rooms II says <code>heap[0] &lt;= start</code> to reuse a room. Why not strictly <code>&lt; start</code>?</strong></p>
+
+<p>&gt; <strong>A:</strong> Because our intervals use <strong>closed</strong> boundaries. If a meeting ends at time 5 and the next starts at time 5, they don&#x27;t overlap — the room is free exactly at 5. So <code>heap[0] &lt;= start</code> correctly captures &quot;room is available.&quot; If meetings were half-open <code>[start, end)</code>, we&#x27;d use <code>heap[0] &lt; start</code>. Always confirm the interval type.</p>
+
+<p><strong>Q5: If I need the actual smallest interval (not just its size) for each query in #1851, how does the solution change?</strong></p>
+
+<p>&gt; <strong>A:</strong> Store <code>(size, end, start)</code> in the heap instead of <code>(size, end)</code>. Everything else remains identical. When you read the answer from <code>heap[0]</code>, you now have start and end available to reconstruct the original interval. This is a common follow-up: &quot;return the interval itself, not just its length.&quot;</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-08</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
