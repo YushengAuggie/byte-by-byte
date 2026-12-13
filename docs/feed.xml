@@ -5,8 +5,189 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 12 Dec 2026 16:12:43 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 16:08:01 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-13</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-13</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>Week Review</h1>
+<p>📅 <strong>Week in Review — Week 50 (10 min read)</strong></p>
+<p>📊 NeetCode: 129/150 · SysDesign: 60/40 · Behavioral: 60/40 · Frontend: 37/50 · AI: 30/30</p>
+<p>🔥 15-day streak!</p>
+
+<hr/>
+
+<h2>🗓️ This Week&#x27;s Journey / 本周回顾</h2>
+
+<p>| 日期 | 主题亮点 |</p>
+<p>|------|---------|</p>
+<p>| <strong>周一 12/7</strong> | 一致性模型全景图（CAP→PACELC 综合）· Partition Labels 贪心 (7/8) · Staff 元认知面试法 · Python 并发取消与超时 · LLM 推理优化全景 |</p>
+<p>| <strong>周二 12/8</strong> | 韧性三剑客：Bulkhead+Circuit Breaker+Rate Limiter · Valid Parenthesis String 贪心 (8/8) ✅ · 黑天鹅技术债处理 · Python 内存模型与泄漏排查 · AI 新闻速递 |</p>
+<p>| <strong>周三–周五</strong> | 🗓️ 本周精力集中在周一/二 &amp; 周六深度拆解 |</p>
+<p>| <strong>周六 12/12</strong> | 🔬 深度拆解：区间调度完全指南（6题全覆盖，从 Easy 到 Hard） |</p>
+
+<p>| Date | Highlights |</p>
+<p>|------|-----------|</p>
+<p>| <strong>Mon 12/7</strong> | Consistency model panorama (CAP→PACELC synthesis) · Partition Labels greedy (7/8) · Staff metacognition behavioral · Python concurrency cancellation · LLM inference optimization synthesis |</p>
+<p>| <strong>Tue 12/8</strong> | Resilience Trio: Bulkhead+Circuit Breaker+Rate Limiter · Valid Parenthesis String greedy (8/8) ✅ · Black Swan tech debt · Python memory model &amp; leak hunting · AI news roundup |</p>
+<p>| <strong>Wed–Fri</strong> | 🗓️ Focus on Mon/Tue content + Sat deep dive |</p>
+<p>| <strong>Sat 12/12</strong> | 🔬 Deep Dive: Complete Interval Scheduling Guide (6 problems, Easy → Hard) |</p>
+
+<hr/>
+
+<h2>🧠 System Design: Key Takeaways / 系统设计要点</h2>
+
+<h3>1. PACELC：超越 CAP 的思维框架</h3>
+
+<p>CAP 定理只告诉你<strong>分区发生时</strong>如何权衡 Availability vs Consistency——但生产系统 99.9% 的时间没有分区！PACELC 补全了另一半：正常运行时，你选择低延迟（EL）还是强一致（EC）？</p>
+
+<p>框架核心：DynamoDB = PA/EL（分区时高可用，平时低延迟）；Spanner = PC/EC（两种情况都选强一致，靠 TrueTime 硬件压缩延迟）；Cassandra 默认 PA/EL，但可配置 Quorum 调整。</p>
+
+<p><strong>面试一致性阶梯</strong>：线性一致性（Zookeeper/etcd）→ 顺序一致性（Cassandra QUORUM）→ 因果一致性（CRDT/MongoDB）→ 最终一致性（DynamoDB ONE）。银行转账需要线性，社交动态用最终即可。</p>
+
+<p>CAP only describes partition-time tradeoffs. PACELC fills the gap: normal operation requires choosing between <strong>L</strong>atency and <strong>C</strong>onsistency. The interview upgrade: don&#x27;t just say &quot;CP or AP&quot; — state what happens on the happy path too.</p>
+
+<h3>2. 韧性三剑客：一道防线不够</h3>
+
+<p>三种模式保护不同层次：</p>
+<p>- <strong>Rate Limiter（第一关）</strong>：控制流量入口，防过载和 DDoS，对用户返回 429</p>
+<p>- <strong>Bulkhead（第二关）</strong>：隔离不同下游的线程/连接池，慢服务不拖垮整个 Gateway</p>
+<p>- <strong>Circuit Breaker（第三关）</strong>：下游已失败时快速熔断，避免级联雪崩</p>
+
+<p>关键连接：Bulkhead 防的是&quot;慢而不死&quot;的服务——Circuit Breaker 只在失败率超阈值后开启，而 Bulkhead 在慢接口拖满连接池时就已经隔离了影响。两者互补，不可替代。</p>
+
+<p>Three layers, three different threats. A key interview insight: Bulkhead and Circuit Breaker are complementary, not redundant — Bulkhead isolates <em>slow but alive</em> services before Circuit Breaker even opens. Health check endpoints must always be exempted from Rate Limiters, or Kubernetes will kill your pods.</p>
+
+<hr/>
+
+<h2>💻 Algorithms: Patterns Mastered / 算法模式总结</h2>
+
+<h3>🎉 贪心 Block 完结（8/8）！</h3>
+
+<p>本周完成了贪心模块最后两题，同时周六深度拆解了区间调度整块：</p>
+
+<p><strong>#763 Partition Labels（贪心 7/8）——区间覆盖</strong></p>
+<p>核心：记录每个字母最后出现的位置，从左向右扫描，遇到&quot;当前所有字母的最远边界&quot;时划分。与 Jump Game II 的共同思路：维护&quot;最远可达&quot;。时间 O(n)，空间 O(1)。</p>
+
+<p><strong>#678 Valid Parenthesis String（贪心 8/8）——range 思维</strong></p>
+<p>最大洞察：<code><em></code> 号的不确定性让 balance 从一个点变成 <strong>区间 [lo, hi]</strong>。lo = 假设所有 <code></em></code> 是 <code>)</code> 的悲观计数；hi = 假设所有 <code><em></code> 是 <code>(</code> 的乐观计数。每步 clip lo 到 0（<code></em></code> 可以是空字符串），hi &lt; 0 立即返回 false，最终 lo == 0 即合法。O(n) 时间，O(1) 空间。</p>
+
+<p><strong>周六深度拆解：区间调度 6 题系统总结</strong></p>
+<p>统一框架：<strong>先排序，再选武器</strong>。</p>
+<p>- 检查/合并重叠 → 按 start 排序 + prev_end 线性扫描（#252, #56, #57）</p>
+<p>- 最少删除 → <strong>按 end 排序</strong> + 保留最早结束（#435，最常见错误是按 start 排！）</p>
+<p>- 最少资源数 → 按 start 排序 + min-heap 存 end（#253 Meeting Rooms II）</p>
+<p>- Hard #1851 → 离线处理：queries 排序 + 双指针 + 按大小排的 min-heap，O((n+q) log n)</p>
+
+<p>Three weapons unlock all interval problems: <strong>linear scan with prev_end</strong>, <strong>greedy on end time</strong>, <strong>min-heap of end times</strong>. The Hard problem adds offline query processing — sort queries, process in order, lazily evict expired intervals from the heap. The critical sorting mistake: #435 Non-overlapping Intervals must sort by <strong>end</strong>, not start.</p>
+
+<hr/>
+
+<h2>🗣️ Soft Skills: What to Practice / 软技能练习重点</h2>
+
+<h3>场景 1：Staff 元认知题</h3>
+
+<p>本周最难的 behavioral 是&quot;如果只给一条建议传给未来的 Staff Engineer，是什么？&quot;。答题核心是<strong>元认知</strong>：能不能从 60 题背后看到同一个张力——<strong>短期可见 vs 长期正确</strong>（技术债 vs 堆功能、自己做 vs 培养他人、单独推进 vs 拉齐 stakeholders）。</p>
+
+<p>弱回答：给 platitude（&quot;多沟通&quot;）。强回答：提炼出可复用的原则 + 具体 STAR 佐证。最强的 Staff 答案让房间里的人用<strong>数据而不是立场</strong>争论。</p>
+
+<h3>场景 2：黑天鹅技术债</h3>
+
+<p>供应商下月停止安全更新 + Q1 OKR 有承诺。核心动作顺序：先 scope（审计调用链、量化合规风险）→ 再 negotiate OKR（越早谈越好）→ 分阶段迁移（先隔离 vendored fork 续命、再系统替换）→ 事后做 blameless postmortem 改制度。</p>
+
+<p>Staff 视角提升：技术债不是技术问题，是优先级问题——把风险翻译成业务语言（&quot;如果被 audit，罚款是多少？&quot;）比讲技术细节更有说服力。</p>
+
+<p><strong>需要练的场景</strong>：&quot;你会怎么向 CTO 汇报一个需要暂停 Q1 OKR 的紧急技术债？&quot; — 练习在 5 分钟内给出 scope+plan+tradeoff 的完整框架。</p>
+
+<p><strong>Scenario to rehearse</strong>: &quot;Walk me through how you&#x27;d handle a critical dependency going EOL with 4 weeks notice, while your team has committed Q1 OKRs.&quot; Practice the full arc: scope first → negotiate OKRs transparently → phase the migration → postmortem the process.</p>
+
+<hr/>
+
+<h2>🎨 Python Craft: Concepts to Lock In / Python Craft 知识巩固</h2>
+
+<h3>并发取消：被忽视的关键</h3>
+
+<p>三种并发模型的取消/超时方式差异很大：</p>
+<p>- <strong>asyncio</strong>：<code>task.cancel()</code> 注入 <code>CancelledError</code>，<code>asyncio.timeout()</code> (3.11+) 是最干净的超时写法。<strong>黄金法则</strong>：永远不要在库代码里静默 swallow <code>CancelledError</code>，catch 了就必须 re-raise。</p>
+<p>- <strong>threading</strong>：没有强制取消——用 <code>threading.Event</code> 做<strong>协作取消</strong>，每次循环检查 <code>_stop_event.is_set()</code>。<code>thread.daemon = True</code> 是强杀，不会执行清理代码。</p>
+<p>- <strong>multiprocessing</strong>：<code>process.terminate()</code> 发 SIGTERM，<code>process.kill()</code> 发 SIGKILL——后者是最后手段。</p>
+
+<h3>Python 内存模型：排查泄漏三件套</h3>
+
+<p>核心认知：<strong>Python 释放对象 ≠ 内存归还 OS</strong>。<code>pymalloc</code> 维护自己的内存池，对象被 GC 后内存留在池内。</p>
+
+<p>三大泄漏模式：</p>
+<p>1. 全局 dict/list 无上限增长 → 用 <code>@lru_cache(maxsize=N)</code></p>
+<p>2. 闭包意外捕获大对象（大 DataFrame 被 lambda 持有）→ 只传最小必要数据</p>
+<p>3. <code>threading.local</code> 在 worker 线程复用时未清理 → <code>finally</code> 块显式 <code>del</code></p>
+
+<p>排查三件套：<code>tracemalloc</code>（找分配热点）、<code>objgraph.show_growth()</code>（找增长最快的对象类型）、<code>gc.get_referrers()</code>（找谁持有泄漏对象）。</p>
+
+<p><strong>Quick self-check</strong>: Can you explain why <code>del large_df</code> doesn&#x27;t free memory if a closure captures it? Can you identify the three most common Python memory leak patterns and their fixes?</p>
+
+<hr/>
+
+<h2>🤖 AI: What Stuck / AI 知识点</h2>
+
+<h3>LLM 推理优化三核心（Day 166 合成，非新闻）</h3>
+
+<p>这周最扎实的 AI 内容：三大生产级推理优化技术的统一视角。</p>
+
+<p>- <strong>KV Cache</strong>：Decode 阶段从 O(n²) → O(n)，缓存每层的 K/V 矩阵。代价是内存随上下文线性增长——这是长上下文的真正瓶颈。vLLM 的 PagedAttention 把 KV cache 分页管理，显存利用率从 ~40% 提升到 ~95%。</p>
+<p>- <strong>Speculative Decoding</strong>：小模型草稿 k 个 token，大模型一次并行验证全部。对话场景据报道可实现 2-3x 加速，代码生成据报道 3-4x——因为验证的并行度远高于自回归生成。</p>
+<p>- <strong>Continuous Batching</strong>：不等 batch 满——每生成一个 token 后就检查完成的请求，立即插入新请求。解决了静态批处理中&quot;长请求阻塞短请求&quot;的根本问题。</p>
+
+<h3>AI 新闻速递（Day 167）</h3>
+
+<p>三则值得关注的信号：据报道 NSA 正在考虑限制 AI 密码学研究（据报道 AI 实验室已告知政府 AI 有能力破解现有加密算法）；Meta 据报道宣布终止与地方政府关于 AI 数据中心的 NDA，主动推动透明化；Suno 据报道将推出&quot;人类创作&quot;认证徽章——内容溯源（C2PA 标准）正在成为内容平台的刚需方向。</p>
+
+<p>LLM inference optimization in one sentence: <strong>KV Cache saves compute, Speculative Decoding exploits parallelism in verification, Continuous Batching kills head-of-line blocking</strong>. All three are production defaults in vLLM and TGI today.</p>
+
+<hr/>
+
+<h2>⚠️ What to Review / 需要复习的内容</h2>
+
+<p><strong>优先级最高 / High priority:</strong></p>
+
+<p>1. <strong>#678 Valid Parenthesis String 的 range 贪心</strong>：<code>lo/hi</code> 双变量追踪是非直觉的，容易考场上&quot;想到了但想不清楚为什么 clip lo&quot;。再手动 trace 一遍 <code>&quot;(*))&quot;</code> 确认思路固化。</p>
+
+<p>2. <strong>#1851 Minimum Interval to Include Each Query</strong>：离线处理的三步流程（排序 queries + 双指针 + 堆的懒惰删除）是本周最高密度知识点，建议从头手写一遍不看答案。</p>
+
+<p>3. <strong>韧性三剑客的参数调优</strong>：Circuit Breaker 的三个核心参数（failureRateThreshold / slowCallRateThreshold / waitDurationInOpenState）以及&quot;为什么不能放 Redis&quot;的原因——面试常考。</p>
+
+<p>4. <strong>Python <code>CancelledError</code> 传播规则</strong>：准备一道口头描述题：asyncio 库代码里 catch 了 CancelledError 但没有 re-raise，会发生什么？</p>
+
+<p><strong>Low priority:</strong></p>
+<p>- PACELC 表格中各系统的分类（Spanner/DynamoDB/Cassandra/MySQL）记忆巩固</p>
+<p>- Python 内存三件套工具名：tracemalloc / objgraph / gc.get_referrers</p>
+
+<hr/>
+
+<h2>🏆 Win of the Week / 本周亮点</h2>
+
+<p><strong>🎉 贪心 Block 8/8 完成！</strong></p>
+
+<p>贪心模式从第 1 题（Maximum Subarray 的 Kadane 算法）到第 8 题（Valid Parenthesis String 的 range [lo, hi]），走完了从&quot;局部最优&quot;到&quot;不确定性建模&quot;的完整谱系。每道题都能映射回同一个贪心本质：<strong>每步做当前最优，且不影响后续最优子结构</strong>。</p>
+
+<p>周六的区间调度 Deep Dive 是本周的&quot;压轴&quot;——6 道题一次性系统化，涵盖了面试最常考的三种区间武器，以及那道让很多人第一次见到就发愣的 Hard 离线处理技巧。</p>
+
+<p><strong>The greedy block is done.</strong> 8 problems, 8 patterns, one unifying thread: local optimality that doesn&#x27;t block global optimality. And the Saturday interval deep dive was a perfect capstone — the Hard problem&#x27;s offline technique is genuinely one of those &quot;once you see it, you can&#x27;t unsee it&quot; insights.</p>
+
+<hr/>
+
+<h2>🎯 Next Week Preview / 下周预告</h2>
+
+<p><strong>算法</strong>：NeetCode 129/150 → 进入 1-D Dynamic Programming block（爬楼梯、House Robber、Coin Change 系列）。DP = 记忆化搜索 + 状态转移方程，是整个 150 题最高密度的模块之一。</p>
+
+<p><strong>系统设计</strong>：已完成 60 个主题（超过预设 40 个）。进入更多综合/深度 Synthesis 模式，聚焦跨主题连接与面试综合回答。</p>
+
+<p><strong>Python Craft</strong>：并发、内存、设计模式已全部覆盖——进入 Python 高级特性深度（<code>__slots__</code>、描述符、元类的实战应用综合）。</p>
+
+<p><strong>Next week</strong>: 1-D DP begins. The mental shift: from greedy (commit to one choice) to DP (explore all possibilities, memoize overlapping subproblems). Climbing Stairs as the &quot;Hello World&quot; of DP, then House Robber, Coin Change — each building toward 2-D DP and beyond.</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-12</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
