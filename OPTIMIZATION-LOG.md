@@ -1368,3 +1368,19 @@ _Report-only run — no code changes made._
 - Telegram delivery: 0 successful recent runs (node version block) — P0, fix available (v25.9.0 installed)
 - Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
 - Current day: 166, lastSentDate: 2026-12-07
+
+## 2026-12-13 Optimization Run
+
+### Issues Found
+- **P0: 3 consecutive missed deliveries (Dec 9 Wed, Dec 10 Thu, Dec 11 Fri).** Root cause: `byte-by-byte weekday` cron is in `error` state with `FallbackSummaryError: All models failed (5)` — every model in the Poe fallback chain timed out (poe/claude-sonnet-4-6, poe/claude-opus-4.7, poe/gpt-5.4-pro, poe/gemini-3.1-pro-preview, poe/gpt-5.2 all returned "Connection error"/"poe hasn't been responding"). This was a Poe-side provider outage window. Git log confirms the gap: Day 167 committed 2026-12-08, then nothing until Day 168 on 2026-12-12. Backup-send/late-send did not recover these days because the content was never generated (generation itself failed, not just delivery).
+- **P0 (self): `byte-by-byte optimizer` cron shows status=error with empty lastError and lastRunAt=None** — likely the same Poe outage window or a prior aborted run. This run is executing successfully, so it should clear on next completion.
+- Recovery confirmed: Dec 12 (Sat) and Dec 13 (Sun) both delivered OK; pipeline self-recovered once Poe models came back online.
+
+### Action Needed (manual, not auto-fixed per rules)
+- Consider adding a non-Poe fast fallback (e.g. a direct Anthropic/OpenAI key) as the LAST resort in the weekday generation chain so a total Poe outage doesn't zero out delivery. Currently all 5 fallbacks route through Poe, so a Poe outage = guaranteed miss.
+- Consider a "catch-up" mechanism: if generation fails for a day, retry generation (not just resend) on the next successful run so missed days aren't permanently skipped in the day counter.
+
+### Metrics
+- Delivery rate (7d): 4/7 (missed Dec 9, 10, 11)
+- Cron errors: `byte-by-byte weekday` (FallbackSummaryError — all 5 Poe models timed out); `byte-by-byte optimizer` (stale error, no detail). All other jobs (late-send, health-check, review-and-send, backup-send, saturday, sunday) = ok.
+- Git tree: clean, in sync with origin/main (0 ahead / 0 behind at run start).
