@@ -1384,3 +1384,16 @@ _Report-only run — no code changes made._
 - Delivery rate (7d): 4/7 (missed Dec 9, 10, 11)
 - Cron errors: `byte-by-byte weekday` (FallbackSummaryError — all 5 Poe models timed out); `byte-by-byte optimizer` (stale error, no detail). All other jobs (late-send, health-check, review-and-send, backup-send, saturday, sunday) = ok.
 - Git tree: clean, in sync with origin/main (0 ahead / 0 behind at run start).
+
+## 2026-12-16 Optimization Run
+
+### Issues Found
+- **P0: none active.** Pipeline is healthy and self-recovered. Days 168–171 (Dec 12–16) all generated and delivered OK; `byte-by-byte optimizer` cron lastRunStatus=ok, lastRunError=null, lastDelivered=true.
+- **P0 (residual, already known): Dec 10 & Dec 11 missing from email-send-log.** These are the tail of the Poe provider-outage window documented in the 2026-12-13 run (FallbackSummaryError — all 5 Poe fallback models timed out Dec 9–11). Content for those days was never generated, so backup/late-send could not recover them. No new action beyond the previously logged recommendations (add a non-Poe last-resort fallback; add a catch-up/regenerate mechanism).
+- **P2 (recurring, optimizer self): `openclaw cron list --json` still returns empty/non-JSON on stdout in this environment**, crashing the inline Python with JSONDecodeError. Non-fatal — cron state is reliably readable via the `cron` tool (optimizer job lastRunStatus=ok). The Step 0 cron-error block produces a traceback every run; recommend guarding the parse or switching to the gateway cron API.
+
+### Metrics
+- Delivery rate (7d, email): 5/7 — OK Dec 12,13,14,15,16; MISSED Dec 10,11 (residual Poe outage, previously logged)
+- Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
+- Current day: 171, lastSentDate: 2026-12-16
+- Git tree: clean, in sync with origin/main at run start
