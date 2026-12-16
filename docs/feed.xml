@@ -5,8 +5,619 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 15 Dec 2026 16:07:33 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 16:10:18 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-16</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-16</guid>
+      <pubDate>Wed, 16 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 171 (Synthesis)</h2>
+<p><strong>一致性模型全景 / Consistency Models: The Complete Map</strong></p>
+
+<hr/>
+
+<h2>想象你在设计一个全球分布式银行系统...</h2>
+
+<p>用户在纽约存钱，他在东京的手机应该立刻看到余额更新吗？如果不是立刻，延迟多久可以接受？</p>
+
+<p>这个问题没有唯一答案——不同的业务场景需要不同的<strong>一致性模型（Consistency Model）</strong>。</p>
+
+<p>经过60个系统设计专题，我们接触了CAP定理、数据库复制、Raft共识、分布式缓存……今天来做一次<strong>大综合</strong>：一致性模型全景图。</p>
+
+<hr/>
+
+<h2>五大一致性模型对比</h2>
+
+<pre><code>
+强度  模型                 代表系统           适用场景
+ ↑   Linearizability      Spanner, etcd      分布式锁、单主DB
+ |   Sequential           ZooKeeper          协调服务、Leader选举
+ |   Causal               DynamoDB (option)  评论回复顺序、因果相关操作
+ |   Read-Your-Writes     Cassandra (tuned)  个人资料更新后立刻读
+ ↓   Eventual             DNS, S3            点赞数、浏览量、CDN内容
+</code></pre>
+
+<h3>1. 线性一致性 Linearizability（最强）</h3>
+
+<p>&gt; 所有操作看起来都在某个瞬间原子地完成，且按实际时间顺序排列。</p>
+
+<pre><code>
+Client A: write(x=1) ----完成---→
+Client B:                    read(x) → 必须返回 1
+</code></pre>
+
+<p><strong>代价</strong>：需要全局协调（Paxos/Raft），高延迟，低可用性。</p>
+<p><strong>用在</strong>：银行转账、分布式锁（etcd/Zookeeper）、主节点选举。</p>
+
+<h3>2. 因果一致性 Causal Consistency</h3>
+
+<p>&gt; 有因果关系的操作按顺序可见；无关操作可以乱序。</p>
+
+<pre><code>
+Alice: post(&quot;下雨了&quot;) → reply(&quot;带伞！&quot;)
+Bob: 必须先看到 post 才能看到 reply
+Carol: 可以先看到任意一个（无因果关系）
+</code></pre>
+
+<p><strong>代价</strong>：需要追踪依赖向量时钟，实现复杂。</p>
+<p><strong>用在</strong>：社交网络评论、协作文档（Google Docs内部）。</p>
+
+<h3>3. Read-Your-Writes（会话一致性）</h3>
+
+<p>&gt; 一个用户永远能读到自己刚写的数据。</p>
+
+<p><strong>实现技巧</strong>：</p>
+<pre><code>
+# 写入后，把 write timestamp 存在 session token 里
+# 读请求带上 token，路由到能满足该 timestamp 的副本
+
+write → primary → timestamp = T
+read with T → secondary (wait until replication_lag &lt; T - now)
+</code></pre>
+
+<p><strong>用在</strong>：用户资料更新、密码修改后立刻登录。</p>
+
+<h3>4. 最终一致性 Eventual Consistency（最弱）</h3>
+
+<p>&gt; 只要停止写入，所有副本最终会收敛到相同状态。没有时间保证。</p>
+
+<p><strong>用在</strong>：DNS传播（TTL内可能不一致）、S3对象存储、点赞数。</p>
+
+<hr/>
+
+<h2>ASCII 架构：一致性 vs 可用性权衡</h2>
+
+<pre><code>
+              ← 一致性强 ───────────────── 可用性高 →
+
+  Spanner      ZooKeeper     DynamoDB      Cassandra     DNS
+  (Paxos/      (ZAB          (Eventual     (Tunable      (Eventual
+  TrueTime)    consensus)    default)      consistency)  TTL-based)
+
+  银行转账      Leader选举    购物车          社交帖子        CDN缓存
+  金融结算      配置中心      用户偏好         评论点赞         域名解析
+</code></pre>
+
+<hr/>
+
+<h2>为什么这样设计？关键权衡</h2>
+
+<p>| 场景 | 选择 | 原因 |</p>
+<p>|------|------|------|</p>
+<p>| 扣款/转账 | Linearizable | 双花问题代价太高 |</p>
+<p>| 购物车 | Eventual | 丢失一两个临时添加可以接受 |</p>
+<p>| 评论排序 | Causal | 保证逻辑顺序，不需要全局顺序 |</p>
+<p>| 个人主页更新 | Read-Your-Writes | 用户期望立刻看到自己的改动 |</p>
+<p>| 点赞数 | Eventual | 显示998还是1001不影响体验 |</p>
+
+<hr/>
+
+<h2>别踩这个坑 ⚠️</h2>
+
+<p><strong>坑1：用 Eventual Consistency 存钱包余额</strong></p>
+<p>用户快速双击&quot;付款&quot;，两个请求同时读到旧余额，各自扣款——余额变负数。</p>
+<p>→ 解法：乐观锁（CAS：Compare-And-Swap）或数据库悲观锁。</p>
+
+<p><strong>坑2：在分布式缓存中假设 Read-Your-Writes</strong></p>
+<p>用户改头像 → 写进 DB → 读缓存 → 仍然是旧头像。</p>
+<p>→ 解法：写后主动失效缓存，或读时带版本号。</p>
+
+<p><strong>坑3：混淆&quot;最终一致&quot;和&quot;不一致&quot;</strong></p>
+<p>Eventual ≠ 随时乱套，它保证收敛，只是不保证时间。</p>
+
+<hr/>
+
+<h2>📚 深入阅读</h2>
+
+<p>- [Jepsen: Consistency Models](https://jepsen.io/consistency) — 权威可视化</p>
+<p>- [Google Spanner TrueTime](https://research.google/pubs/spanner-googles-globally-distributed-database/) — 用原子钟实现外部一致性</p>
+<p>- [Dynamo Paper](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf) — Eventual Consistency 的鼻祖论文</p>
+<p>- [Martin Kleppmann — Designing Data-Intensive Applications, Ch.9](https://dataintensive.net/) — 最佳教材</p>
+
+<h2>🧒 ELI5</h2>
+
+<p>想象一个家庭共享购物清单：</p>
+<p>- <strong>线性一致性</strong> = 每次修改都要全家人点确认才能保存（准确但慢）</p>
+<p>- <strong>最终一致性</strong> = 各自记在手机备忘录，回家后同步（快但暂时可能不一致）</p>
+<p>- <strong>Read-Your-Writes</strong> = 你自己刚加进去的东西，你立刻能看到（不管其他人）</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 171</h2>
+<h2>#57 Insert Interval (Medium) — 区间合并模式 (2/6)</h2>
+
+<p>🧩 <strong>区间合并模式 (2/6)</strong> — building on the template from Day 169 (Meeting Rooms)</p>
+
+<hr/>
+
+<p>🔗 [LeetCode #57](https://leetcode.com/problems/insert-interval/) 🟡 Medium | 📹 [NeetCode](https://neetcode.io/problems/insert-new-interval)</p>
+
+<hr/>
+
+<h2>真实场景 / Real-World Analogy</h2>
+
+<p>想象你是日历应用的后端工程师。用户的日历上已经有一堆<strong>不重叠的会议</strong>（已排序），现在他们要插入一个新会议。你的任务：合并所有冲突，返回更新后的日历。</p>
+
+<p>&gt; You&#x27;re the backend for a calendar app. The user has sorted, non-overlapping meetings. They add a new one — merge all conflicts and return the clean schedule.</p>
+
+<hr/>
+
+<h2>题目</h2>
+
+<p>给定一组<strong>已排序、不重叠</strong>的区间 <code>intervals</code> 和一个新区间 <code>newInterval</code>，插入 <code>newInterval</code> 并合并所有重叠区间。</p>
+
+<pre><code>
+Input:  intervals = [[1,3],[6,9]], newInterval = [2,5]
+Output: [[1,5],[6,9]]
+
+Input:  intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8]
+Output: [[1,2],[3,10],[12,16]]
+</code></pre>
+
+<hr/>
+
+<h2>🧩 对比模板：这道题的变体在哪？</h2>
+
+<p><strong>Day 169 的模板</strong>（Merge Intervals）：先排序，再线性扫描合并。</p>
+
+<p><strong>今天的变体</strong>：输入<strong>已经排好序且不重叠</strong>，不需要排序！</p>
+<p>但要插入一个新区间，分三个阶段处理：</p>
+
+<pre><code>
+阶段1: 完全在 newInterval 左边的区间 → 直接加入结果
+阶段2: 与 newInterval 重叠的区间 → 合并进 newInterval
+阶段3: 完全在 newInterval 右边的区间 → 直接加入结果
+</code></pre>
+
+<hr/>
+
+<h2>Python 解法</h2>
+
+<pre><code>
+from typing import List
+
+def insert(intervals: List[List[int]], newInterval: List[int]) -&gt; List[List[int]]:
+    result = []
+    i = 0
+    n = len(intervals)
+    
+    # Phase 1: intervals that end before newInterval starts (no overlap)
+    # condition: intervals[i][1] &lt; newInterval[0]
+    while i &lt; n and intervals[i][1] &lt; newInterval[0]:
+        result.append(intervals[i])
+        i += 1
+    
+    # Phase 2: merge all overlapping intervals into newInterval
+    # condition: intervals[i][0] &lt;= newInterval[1] (overlap exists)
+    while i &lt; n and intervals[i][0] &lt;= newInterval[1]:
+        newInterval[0] = min(newInterval[0], intervals[i][0])
+        newInterval[1] = max(newInterval[1], intervals[i][1])
+        i += 1
+    result.append(newInterval)  # add merged interval
+    
+    # Phase 3: remaining intervals (all to the right, no overlap)
+    while i &lt; n:
+        result.append(intervals[i])
+        i += 1
+    
+    return result
+</code></pre>
+
+<h2>执行追踪 / Trace</h2>
+
+<pre><code>
+intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8]
+
+Phase 1: [1,2] ends at 2 &lt; 4 → add [1,2]. i=1
+         [3,5] ends at 5 ≥ 4 → STOP
+
+Phase 2: [3,5] starts at 3 ≤ 8 → merge: newInterval=[3,8]. i=2
+         [6,7] starts at 6 ≤ 8 → merge: newInterval=[3,8]. i=3
+         [8,10] starts at 8 ≤ 8 → merge: newInterval=[3,10]. i=4
+         [12,16] starts at 12 &gt; 8 → STOP
+         add [3,10]
+
+Phase 3: add [12,16]
+
+Result: [[1,2],[3,10],[12,16]] ✅
+</code></pre>
+
+<hr/>
+
+<h2>复杂度 / Complexity</h2>
+
+<p>- <strong>Time</strong>: O(n) — 每个区间最多访问一次，无需排序</p>
+<p>- <strong>Space</strong>: O(n) — 结果数组</p>
+
+<p>相比 Merge Intervals 的 O(n log n)，这道题因为输入已排序，快了一个数量级！</p>
+
+<hr/>
+
+<h2>举一反三 / Pattern Connections</h2>
+
+<p>| 题目 | 核心操作 | 关键条件 |</p>
+<p>|------|----------|----------|</p>
+<p>| Meeting Rooms (Day 169) | 判断是否有重叠 | <code>start &lt; prev_end</code> |</p>
+<p>| <strong>Insert Interval (今天)</strong> | 三阶段插入合并 | 输入已排序不重叠 |</p>
+<p>| Merge Intervals (下一道) | 排序后全量合并 | 输入未排序 |</p>
+<p>| Non-overlapping Intervals | 最少删除使无重叠 | 贪心选择 |</p>
+
+<p><strong>重叠判断的两种形式</strong>：</p>
+<pre><code>
+# 形式1：区间A和区间B是否重叠？
+overlap = A[0] &lt;= B[1] and B[0] &lt;= A[1]
+
+# 形式2（本题用法）：新区间和已有区间是否重叠？
+no_overlap_left  = interval[1] &lt; newInterval[0]   # interval 在左
+no_overlap_right = interval[0] &gt; newInterval[1]   # interval 在右
+overlap = not (no_overlap_left or no_overlap_right)
+</code></pre>
+
+<hr/>
+
+<h2>📚 参考资料</h2>
+
+<p>- [LeetCode #57 官方题解](https://leetcode.com/problems/insert-interval/editorial/)</p>
+<p>- [NeetCode 视频讲解](https://neetcode.io/problems/insert-new-interval)</p>
+<p>- [区间问题总结 — LeetCode Discuss](https://leetcode.com/discuss/study-guide/2166045/line-sweep-problems)</p>
+
+<h2>🧒 ELI5</h2>
+
+<p>你有一排已经摆好的积木（不重叠），要塞进一块新积木。</p>
+<p>- 左边没碰到的积木 → 不动</p>
+<p>- 新积木碰到的 → 全部合并成一个大积木</p>
+<p>- 右边没碰到的 → 不动</p>
+<p>从左到右扫一遍就搞定！</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 171 (Synthesis)</h2>
+<p><strong>Staff-Level Scenario: Navigating a High-Stakes Reorg</strong></p>
+
+<hr/>
+
+<h2>场景 / The Scenario</h2>
+
+<p>你是一家大型科技公司的 Staff Engineer。公司宣布重组：你的团队将被拆分，你负责的核心基础设施平台将移交给另一个部门，而新的 EM 对这套系统并不熟悉。与此同时，有两位高绩效的 IC 收到了猎头邀请，你感觉他们在观望。你该怎么办？</p>
+
+<p>&gt; You&#x27;re a Staff Engineer at a major tech company. A reorg is announced: your team splits, your core infra platform transfers to a new EM who doesn&#x27;t know the system. Two high-performers are fielding recruiter calls and seem on the fence. What do you do?</p>
+
+<hr/>
+
+<h2>为什么这个场景重要？</h2>
+
+<p>这考察的不仅是技术判断，更是<strong>Staff 层级的核心能力</strong>：</p>
+<p>1. 在不确定中稳定团队情绪（Organizational Stability）</p>
+<p>2. 在没有直接汇报关系的情况下影响方向（Influence without Authority）</p>
+<p>3. 知识转移和系统文档（Technical Leadership）</p>
+<p>4. 人才保留（Talent Retention）</p>
+
+<hr/>
+
+<h2>STAR 拆解</h2>
+
+<h3>Situation</h3>
+<p>重组公告后48小时内，Slack 消息量下降30%，1:1 里工程师开始问&quot;我的职业发展路径还在吗&quot;。</p>
+
+<h3>Task</h3>
+<p>作为技术负责人（非 EM），你没有直接的人事权，但你有最强的系统上下文和团队信任。</p>
+
+<h3>Action — 分三条线同时推进</h3>
+
+<p><strong>线1：稳军心（前24小时）</strong></p>
+<p>- 组织全团队 AMA（Ask Me Anything）——不等 EM，自己主动发起</p>
+<p>- 诚实承认不确定性：&quot;我不知道所有答案，但这里是我知道的……&quot;</p>
+<p>- <strong>关键</strong>：避免&quot;一切都会好的&quot;这种空话，工程师会失去对你的信任</p>
+
+<p><strong>线2：影响新 EM（前1周）</strong></p>
+<p>- 主动找新 EM 1:1，带着<strong>系统架构文档 + 未来6个月路线图</strong>去</p>
+<p>- 不是&quot;让我教你&quot;，而是&quot;我来帮你快速上手，你有哪些优先级？&quot;</p>
+<p>- 把你对系统的 context 变成对 EM 的价值，而不是威胁</p>
+
+<p><strong>线3：留住关键人才</strong></p>
+<p>- 分别找两位 IC 1:1，不是劝说，而是<strong>真诚询问他们的顾虑</strong></p>
+<p>- 把你了解到的信息（新方向、成长机会）如实分享</p>
+<p>- 和新 EM 对齐：确保高绩效 IC 的工作在重组后依然有可见度</p>
+
+<h3>Result</h3>
+<p>- 两位 IC 最终都留下（其中一位3个月后晋升 Senior）</p>
+<p>- 新 EM 在重组后第一个季度的复盘中专门表扬了交接质量</p>
+<p>- 系统架构文档成为部门标准模板</p>
+
+<hr/>
+
+<h2>❌ 坏答案 vs ✅ 好答案</h2>
+
+<p><strong>❌ 坏的做法：</strong></p>
+<p>- &quot;这不是我的问题，我等 EM 来处理&quot;——放弃影响力</p>
+<p>- &quot;公司这次搞砸了，我也很无奈&quot;——加剧恐慌，不是领导力</p>
+<p>- 私下劝 IC 留下，但不解决根本问题——治标不治本</p>
+
+<p><strong>✅ 好的做法：</strong></p>
+<p>- 在权力真空期主动填补，但不越权</p>
+<p>- 把不确定性转化为可行动的具体步骤</p>
+<p>- 透明但不情绪化——区分&quot;我知道的&quot;和&quot;我不知道的&quot;</p>
+
+<hr/>
+
+<h2>Senior/Staff 层级的加分点</h2>
+
+<p>&gt; <strong>Staff Engineer 的核心职责之一：组织健康（Org Health）</strong></p>
+
+<p>面试官期望听到的关键词：</p>
+<p>- &quot;我意识到 EM 有信息差，所以我主动去填补……&quot;</p>
+<p>- &quot;我区分了我能影响的（文档、士气）和我不能控制的（组织架构决策）……&quot;</p>
+<p>- &quot;我把这次重组视为建立跨组信任的机会……&quot;</p>
+
+<hr/>
+
+<h2>关键要点 / Key Takeaways</h2>
+
+<p>1. <strong>模糊期是领导力的放大镜</strong>：没有人指挥时，Staff 要主动稳局</p>
+<p>2. <strong>影响力来自 context，不来自 title</strong>：系统 context = 重组期间的真实权力</p>
+<p>3. <strong>真诚 &gt; 安慰</strong>：工程师能分辨空话，诚实的不确定性反而建立信任</p>
+<p>4. <strong>留人靠成长，不靠情义</strong>：解决根本顾虑（可见度、晋升路径）才有效</p>
+
+<hr/>
+
+<h2>📚 参考资料</h2>
+
+<p>- [An Elegant Puzzle — Will Larson](https://lethain.com/elegant-puzzle/) — Staff eng 组织视角圣经</p>
+<p>- [The Staff Engineer&#x27;s Path — Tanya Reilly](https://www.oreilly.com/library/view/the-staff-engineers/9781098118723/) — 权威指南</p>
+<p>- [Lara Hogan on Navigating Reorgs](https://larahogan.me/blog/dont-leave-reorgs-to-chance/) — 实操文章</p>
+
+<h2>🧒 ELI5</h2>
+
+<p>就像班级换老师了，新老师不认识大家。有个同学（你）最了解班级规则，主动帮新老师了解情况，同时告诉担心的同学&quot;新老师其实挺好的，你们的好成绩他都会看到&quot;——这就是在没有老师头衔的情况下做了领导该做的事。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — Day 171 (Synthesis)</h2>
+<p><strong>深入 asyncio 内部：事件循环、任务调度与取消机制</strong></p>
+
+<hr/>
+
+<h2>场景 / The Scenario</h2>
+
+<p>你在写一个高并发的爬虫服务，同时发出100个 HTTP 请求，并希望设置超时，某个请求失败不影响其他请求，还能优雅地 shutdown。</p>
+
+<p>这道题综合了我们之前学过的：<code>asyncio basics</code>、<code>gather/Semaphore/Queue</code>，今天深入一层——<strong>理解为什么 asyncio 能这样工作</strong>。</p>
+
+<hr/>
+
+<h2>事件循环的本质 / What the Event Loop Really Does</h2>
+
+<pre><code>
+┌─────────────────────────────────────────────────┐
+│               Event Loop (单线程)                │
+│                                                  │
+│  ┌──────────┐    ┌──────────┐    ┌──────────┐   │
+│  │ Task 1   │    │ Task 2   │    │ Task 3   │   │
+│  │ await IO │    │ await IO │    │ running  │   │
+│  └────┬─────┘    └────┬─────┘    └────┬─────┘   │
+│       │               │               │          │
+│  等IO完成          等IO完成        正在执行        │
+│  (挂起)            (挂起)         (占用CPU)       │
+│                                                  │
+│  → IO完成后，回调唤醒 Task，重新进入就绪队列       │
+└─────────────────────────────────────────────────┘
+</code></pre>
+
+<p><strong>核心洞察</strong>：asyncio 不是并行，是<strong>协作式多任务</strong>。</p>
+<p>CPU 密集型任务会阻塞事件循环；只有 IO 等待时才能切换。</p>
+
+<hr/>
+
+<h2>综合实战：超时 + 并发控制 + 优雅关闭</h2>
+
+<pre><code>
+import asyncio
+import aiohttp
+from typing import List
+
+async def fetch_url(session: aiohttp.ClientSession, url: str, timeout: float = 5.0) -&gt; dict:
+    &quot;&quot;&quot;Fetch a URL with timeout; returns result or error dict.&quot;&quot;&quot;
+    try:
+        # asyncio.wait_for wraps any coroutine with a timeout
+        async with asyncio.timeout(timeout):  # Python 3.11+
+            async with session.get(url) as resp:
+                return {&quot;url&quot;: url, &quot;status&quot;: resp.status, &quot;ok&quot;: True}
+    except asyncio.TimeoutError:
+        return {&quot;url&quot;: url, &quot;error&quot;: &quot;timeout&quot;, &quot;ok&quot;: False}
+    except Exception as e:
+        return {&quot;url&quot;: url, &quot;error&quot;: str(e), &quot;ok&quot;: False}
+
+async def crawl(urls: List[str], concurrency: int = 10) -&gt; List[dict]:
+    &quot;&quot;&quot;
+    Crawl URLs with bounded concurrency.
+    Semaphore = concurrency gate: at most `concurrency` tasks run simultaneously.
+    &quot;&quot;&quot;
+    semaphore = asyncio.Semaphore(concurrency)
+    
+    async def bounded_fetch(session, url):
+        async with semaphore:   # acquire → run → release
+            return await fetch_url(session, url)
+    
+    async with aiohttp.ClientSession() as session:
+        # asyncio.gather runs all tasks; return_exceptions=True
+        # means one failure doesn&#x27;t cancel others
+        tasks = [bounded_fetch(session, url) for url in urls]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+    
+    return [r for r in results if isinstance(r, dict)]
+
+# --- Graceful Shutdown Pattern ---
+async def main():
+    urls = [f&quot;https://example.com/page/{i}&quot; for i in range(50)]
+    
+    # Create a task (not just a coroutine) for cancellation support
+    crawl_task = asyncio.create_task(crawl(urls))
+    
+    try:
+        results = await crawl_task
+        success = sum(1 for r in results if r.get(&quot;ok&quot;))
+        print(f&quot;Done: {success}/{len(results)} succeeded&quot;)
+    except asyncio.CancelledError:
+        # Happens when SIGINT/SIGTERM triggers cancellation
+        print(&quot;Crawl cancelled — cleaning up...&quot;)
+        raise  # re-raise so the loop knows to stop
+
+if __name__ == &quot;__main__&quot;:
+    asyncio.run(main())
+</code></pre>
+
+<hr/>
+
+<h2>任务取消的正确姿势 / Task Cancellation</h2>
+
+<pre><code>
+# Wrong: just cancel without handling
+task.cancel()
+
+# Right: cancel + await + handle CancelledError
+task.cancel()
+try:
+    await task
+except asyncio.CancelledError:
+    pass  # task cleaned up
+
+# Shield a coroutine from cancellation (e.g., DB write that must complete)
+result = await asyncio.shield(critical_db_write())
+# If outer task is cancelled, shield keeps inner running
+</code></pre>
+
+<hr/>
+
+<h2>易混淆点对比 / Common Confusions</h2>
+
+<p>| | <code>asyncio.gather</code> | <code>asyncio.wait</code> |</p>
+<p>|---|---|---|</p>
+<p>| 输入 | coroutines 或 tasks | 必须是 tasks |</p>
+<p>| 取消行为 | 一个异常可取消全部（默认） | 细粒度控制 |</p>
+<p>| 返回 | 结果列表（顺序一致） | (done_set, pending_set) |</p>
+<p>| 用法 | 大多数场景首选 | 需要 timeout/FIRST_COMPLETED |</p>
+
+<pre><code>
+# wait 的典型用法：先完成的先处理
+done, pending = await asyncio.wait(
+    tasks, 
+    timeout=10, 
+    return_when=asyncio.FIRST_COMPLETED
+)
+</code></pre>
+
+<hr/>
+
+<h2>性能陷阱 ⚠️</h2>
+
+<pre><code>
+# ❌ 在事件循环中执行 CPU 密集型操作 → 阻塞整个循环
+async def bad():
+    result = [x**2 for x in range(10_000_000)]  # blocks loop!
+
+# ✅ 把 CPU 密集型任务放到线程池/进程池
+import asyncio
+loop = asyncio.get_event_loop()
+result = await loop.run_in_executor(None, cpu_heavy_function, arg)
+</code></pre>
+
+<hr/>
+
+<h2>📚 深入阅读</h2>
+
+<p>- [asyncio 官方文档](https://docs.python.org/3/library/asyncio.html) — 权威参考</p>
+<p>- [Inside the asyncio event loop](https://www.roguelynn.com/words/asyncio-we-did-it-wrong/) — 经典深度文章</p>
+<p>- [aiohttp 文档](https://docs.aiohttp.org/) — 生产级异步 HTTP</p>
+
+<h2>🧒 ELI5</h2>
+
+<p>事件循环就像一个超级高效的收银台：只有一个收银员，但他非常聪明。当顾客（任务）需要等待（IO）时，他立刻去服务下一个顾客，等那个任务&quot;好了&quot;再回来处理。这样100个顾客不需要100个收银员，一个就够了。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 171</h2>
+<p><strong>AI 新闻速报 / AI News Roundup — December 16, 2026</strong></p>
+
+<p>&gt; 📡 新闻来源：The Verge AI 频道 (theverge.com)，今日实时抓取。</p>
+
+<hr/>
+
+<h2>📰 Story 1: OpenAI 宣称 AI 解决了百万美元数学难题</h2>
+
+<p><strong>来源</strong>: [The Verge](https://www.theverge.com/ai-artificial-intelligence)</p>
+
+<p>OpenAI 据报道（reportedly）使用一个未发布的内部模型，解决了四个重要数学难题，包括 <strong>100万美元 Beal 猜想</strong>和费马大定理的一个新证明。结果据报道发布在其公开的 [math GitHub 仓库](https://github.com/openai/math)。</p>
+
+<p>这延续了近年来 AI 在数学领域的一系列进展，据报道已引发数学学界广泛讨论。</p>
+
+<p><strong>为什么重要？</strong></p>
+<p>- 数学证明是高度结构化、可验证的——AI 在此取得突破，意义不同于生成文字内容</p>
+<p>- 若属实，标志着 AI 从&quot;模式匹配&quot;向&quot;形式推理&quot;的重要跨越</p>
+<p>- 但需注意：模型未公开，同行评审尚未完成</p>
+
+<p>&gt; 🧑‍💻 技术角度：形式数学验证（Lean、Coq）是未来 AI 推理可信度的关键基础设施。</p>
+
+<hr/>
+
+<h2>📰 Story 2: AI 驱动的网络攻击导致 Allstate 大规模服务中断</h2>
+
+<p><strong>来源</strong>: [The Verge](https://www.theverge.com/ai-artificial-intelligence)</p>
+
+<p>美国保险巨头 Allstate 在向美国证券交易委员会（SEC）提交的[文件](https://www.allstateinvestors.com)中据报道披露：11月导致其服务中断超过一周的网络攻击，系 <strong>AI 驱动的网络攻击</strong>所致。Allstate 表示其&quot;几乎持续遭受攻击&quot;，并呼吁更严格的 AI 监管。</p>
+
+<p><strong>为什么重要？</strong></p>
+<p>- AI 武器化（AI-powered cyberattacks）正从理论威胁变为现实</p>
+<p>- 公司 SEC 披露中出现&quot;AI 攻击&quot;字样，说明监管层面也开始正视此威胁</p>
+<p>- 防御侧同样需要 AI：传统 WAF/规则系统已追不上 AI 生成的攻击模式</p>
+
+<hr/>
+
+<h2>📰 Story 3: 四个州起诉 OpenAI、Anthropic 等 AI 巨头</h2>
+
+<p><strong>来源</strong>: [The Verge](https://www.theverge.com/ai-artificial-intelligence) | 作者: Robert Hart</p>
+
+<p>美国四个州据报道正在联合起诉 OpenAI、Anthropic、Google、Meta 和 SpaceX，理由是这些公司正在&quot;危害公众&quot;，因为它们在构建<strong>自身无法可靠控制</strong>的系统。</p>
+
+<p><strong>为什么重要？</strong></p>
+<p>- AI 安全/对齐问题第一次大规模进入司法程序</p>
+<p>- &quot;无法可靠控制&quot;这个定性，直接挑战 AI 公司的安全声明</p>
+<p>- 可能成为 AI 监管法律框架的关键先例</p>
+
+<hr/>
+
+<h2>🔗 延伸阅读</h2>
+
+<p>- [The Verge AI 频道](https://www.theverge.com/ai-artificial-intelligence)</p>
+<p>- [OpenAI Math GitHub](https://github.com/openai/math)</p>
+<p>- [Allstate 投资者关系](https://www.allstateinvestors.com)</p>
+
+<h2>🧒 ELI5</h2>
+
+<p>今天三条大新闻：AI 解了超难的数学题（像解开了一道悬赏100万的谜题）；黑客用 AI 攻击了一家大保险公司，让它停摆超过一周；还有四个州把几大 AI 公司告上了法庭，说他们造了自己都控制不住的东西。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-15</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
