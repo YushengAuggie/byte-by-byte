@@ -5,8 +5,658 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 17 Dec 2026 16:10:09 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 16:12:04 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-18</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-18</guid>
+      <pubDate>Fri, 18 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — 综合篇：一致性决策框架大统一</h2>
+<p>Day 173 · Expert Phase · Synthesis (All 60 topics covered)</p>
+
+<hr/>
+
+<h2>写在60个系统设计专题之后 / After 60 System Design Topics</h2>
+
+<p>六十天，六十个系统。今天做一件最有价值的事：<strong>跨系统综合</strong>。</p>
+
+<p>Sixty days, sixty systems. Today we do the most valuable thing: <strong>cross-system synthesis</strong>.</p>
+
+<p>无论 URL Shortener、Payment System、还是 Distributed Lock——每道题背后都有同一个核心决策：<strong>我需要多强的一致性？</strong> 今天建立一个统一的决策框架。</p>
+
+<p>Whether URL Shortener, Payment System, or Distributed Lock — behind every design is one core decision: <strong>how strong does my consistency need to be?</strong></p>
+
+<hr/>
+
+<h2>一致性光谱 / The Consistency Spectrum</h2>
+
+<pre><code>
+强 ←————————————————————————————————————→ 弱
+
+Linearizable → Sequential → Causal → Read-your-writes → Eventual
+     |               |           |            |               |
+   etcd           Raft log    Cassandra   Session DB      DNS/CDN
+   Zookeeper       ZAB        (w/ opts)    Redis           Cache
+  Spanner                    CockroachDB
+</code></pre>
+
+<p><strong>关键：这不是好坏，是场景选择。</strong></p>
+<p>Key: This isn&#x27;t good vs. bad — it&#x27;s a scene selection.</p>
+
+<hr/>
+
+<h2>你曾经见过的系统，重新归类 / Your 60 Systems, Re-Classified</h2>
+
+<p>| 一致性级别 | 系统案例 | 核心原因 |</p>
+<p>|-----------|---------|---------|</p>
+<p>| <strong>Linearizable</strong> | 分布式锁(etcd), Zookeeper, 支付系统 | 不能有两个leader、不能双扣款 |</p>
+<p>| <strong>Sequential</strong> | 聊天系统消息顺序, Raft log | 同一用户的消息序需要保证 |</p>
+<p>| <strong>Causal</strong> | 社交feed, 协同编辑(CRDT) | &quot;你看到了A之后才看到B&quot; |</p>
+<p>| <strong>Read-your-writes</strong> | 用户配置, 个人主页 | 自己刚改的设置不能读不到 |</p>
+<p>| <strong>Eventual</strong> | URL Shortener, 通知系统, CDN, DNS, 推荐系统 | 偶尔读旧数据无业务影响 |</p>
+
+<hr/>
+
+<h2>决策树 / Decision Framework</h2>
+
+<p>面试时，接到题目先问这三个问题：</p>
+
+<pre><code>
+问题1: 写入数据&quot;丢失&quot;可接受吗？
+  NO → 同步复制 (Raft/Paxos/Spanner)
+  YES → 异步复制
+
+问题2: 读到&quot;旧数据&quot;有多严重？
+  灾难级 (双花/超卖/数据损坏) → Linearizable
+  有影响但可接受  → Read-your-writes / Causal
+  无所谓 (缓存/推荐/通知) → Eventual
+
+问题3: 分区发生时你选什么？(CAP)
+  CP: 拒绝请求 &gt; 返回错误数据 (银行/锁)
+  AP: 降级返回旧数据 &gt; 拒绝 (Netflix/Amazon)
+</code></pre>
+
+<hr/>
+
+<h2>三种被忽视的高阶模式 / 3 Advanced Patterns Often Missed</h2>
+
+<h3>1. CRDT — 两全其美</h3>
+<p>Conflict-Free Replicated Data Type：在最终一致下自动合并冲突。</p>
+
+<pre><code>
+# CRDT Counter example (G-Counter)
+# Each node tracks its own increments
+state = {&quot;node1&quot;: 5, &quot;node2&quot;: 3, &quot;node3&quot;: 7}
+value = sum(state.values())  # = 15, always converging
+
+# Merge: take max per node
+def merge(a, b):
+    return {k: max(a.get(k,0), b.get(k,0)) for k in set(a)|set(b)}
+</code></pre>
+
+<p>用在哪：Figma多人协作、Redis cluster计数器、在线文档。</p>
+
+<h3>2. 读写分离 → CQRS → Event Sourcing：三级进化</h3>
+
+<pre><code>
+读写分离:     一个DB，主写从读（大多数系统够用）
+     ↓
+CQRS:         写模型 ≠ 读模型（写→events，读→projections）
+     ↓
+Event Sourcing: 状态 = 所有事件的 replay（Kafka as the source of truth）
+</code></pre>
+
+<p><strong>Event Sourcing 的隐藏代价：</strong> replay 很慢 → 需要 snapshot + compaction。</p>
+
+<h3>3. 2PC vs Saga：分布式事务两种流派</h3>
+
+<pre><code>
+2PC (Two-Phase Commit):
+  Phase1: Coordinator → &quot;你准备好了吗？&quot; → 所有节点 YES
+  Phase2: Coordinator → &quot;提交！&quot;
+  问题: Coordinator 挂了 → 所有节点死锁等待
+
+Saga (Choreography):
+  每个服务执行本地事务 + 发布事件
+  失败时执行补偿事务 (compensating transaction)
+  
+Stripe/Airbnb 用 Saga；老系统常见 2PC。
+</code></pre>
+
+<hr/>
+
+<h2>面试信号 / Interview Signal</h2>
+
+<p>说这句话，立刻展示 Staff 级别：</p>
+
+<p>&gt; &quot;在确定技术选型之前，我想先理解 consistency requirement：这个场景下，读到旧数据的最坏后果是什么？基于这个回答，我才能在 Eventual vs Strong consistency 之间做合理选择。&quot;</p>
+
+<p>大多数候选人会直接说&quot;我用 Kafka + Redis&quot;。你在问为什么。这就是差距。</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://jepsen.io/consistency — Consistency models visual taxonomy (Kyle Kingsbury)</p>
+<p>- https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html — Why CP/AP is oversimplified</p>
+<p>- https://www.allthingsdistributed.com/2008/12/eventually_consistent.html — Werner Vogels 原著</p>
+<p>- https://microservices.io/patterns/data/saga.html — Saga pattern canonical reference</p>
+
+<h2>🧒 ELI5</h2>
+<p>一致性就像家庭决策：强一致 = 所有人开会确认再执行；最终一致 = 大家各自行动，聊天群同步，最终对齐。哪个好？看事情有多重要——换灯泡不用开家庭会议，但买房要全家讨论。银行转账 = 买房；看视频推荐 = 换灯泡。</p>
+
+<p>Consistency is like family decisions: strong = everyone agrees before acting; eventual = act independently, sync later. Which is better? Depends on stakes. Bank transfers = buying a house. Video recommendations = changing a lightbulb.</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — #435 Non-overlapping Intervals (Medium)</h2>
+<p>Day 173 · NeetCode #133 · Pattern: 区间合并模式 (4/6)</p>
+
+<hr/>
+
+<p>🧩 <strong>区间合并模式 (4/6)</strong> — 在第169天模版的基础上变形</p>
+
+<p>前三题回顾：</p>
+<p>- Day 169: #252 Meeting Rooms — 判断有无重叠</p>
+<p>- Day 171: #57 Insert Interval — 插入并合并</p>
+<p>- Day 172: #56 Merge Intervals — 合并所有重叠</p>
+
+<p>今天的变化：<strong>不是合并，是贪心删除最少区间</strong>。模版要改了！</p>
+
+<hr/>
+
+<h2>题目 / Problem</h2>
+
+<p>🔗 https://leetcode.com/problems/non-overlapping-intervals/ 🟡 Medium</p>
+<p>📹 https://neetcode.io/problems/non-overlapping-intervals</p>
+
+<p><strong>给定一组区间，删除最少数量的区间，使剩余区间互不重叠。返回需要删除的数量。</strong></p>
+
+<p>Given an array of intervals, return the minimum number of intervals you need to remove to make the rest non-overlapping.</p>
+
+<pre><code>
+Input:  [[1,2],[2,3],[3,4],[1,3]]
+Output: 1  # remove [1,3], leaves [1,2],[2,3],[3,4]
+
+Input:  [[1,2],[1,2],[1,2]]
+Output: 2  # keep one [1,2]
+</code></pre>
+
+<hr/>
+
+<h2>真实类比 / Real-World Analogy</h2>
+
+<p>想象你是会议室管理员，日历上有一堆会议申请，你要取消最少的会议，让剩下的会议不冲突。</p>
+
+<p><strong>贪心直觉：</strong> 优先保留<strong>结束最早</strong>的会议——它&quot;释放&quot;会议室最快，给后面的会议留最多空间。</p>
+
+<p>You&#x27;re a room scheduler. Cancel as few meetings as possible. The greedy insight: <strong>always keep the meeting that ends earliest</strong> — it frees the room fastest.</p>
+
+<hr/>
+
+<h2>⚠️ 关键变形：排序方式变了！</h2>
+
+<p><strong>合并区间</strong>（前几题）：按<strong>起点</strong>排序。</p>
+<p><strong>非重叠区间</strong>（本题）：按<strong>终点</strong>排序！</p>
+
+<p>这是经典贪心活动选择问题 (Activity Selection Problem)。</p>
+
+<pre><code>
+from typing import List
+
+def eraseOverlapIntervals(intervals: List[List[int]]) -&gt; int:
+    # Sort by END time (not start!) — greedy activity selection
+    intervals.sort(key=lambda x: x[1])
+    
+    removed = 0
+    prev_end = intervals[0][1]  # track the end of last kept interval
+    
+    for i in range(1, len(intervals)):
+        start, end = intervals[i]
+        
+        if start &lt; prev_end:
+            # Overlap! Remove the interval with the later end
+            # (which is the current one, since we sorted by end)
+            removed += 1
+            # prev_end stays the same (we keep the one with earlier end)
+        else:
+            # No overlap — keep this interval, update prev_end
+            prev_end = end
+    
+    return removed
+</code></pre>
+
+<p><strong>执行追踪 / Trace:</strong></p>
+<pre><code>
+# Python stable sort by end: [[1,2],[2,3],[1,3],[3,4]]
+# (原始中 [2,3] 在 [1,3] 前，同end值保持原始相对顺序)
+
+prev_end = 2  (intervals[0] = [1,2])
+
+i=1: [2,3], start=2 &gt;= prev_end=2 → keep, prev_end=3
+i=2: [1,3], start=1 &lt; prev_end=3  → OVERLAP, remove, removed=1, prev_end stays 3
+i=3: [3,4], start=3 &gt;= prev_end=3  → keep, prev_end=4
+
+Answer: 1 ✅
+</code></pre>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<p>- Time: O(n log n) — sorting dominates</p>
+<p>- Space: O(1) — only prev_end tracker</p>
+
+<hr/>
+
+<h2>与前几题的对比 / Pattern Comparison</h2>
+
+<p>| 题目 | 排序方式 | 操作 | 目标 |</p>
+<p>|------|---------|------|------|</p>
+<p>| #252 Meeting Rooms | 起点 | 检查相邻重叠 | 判断是否可行 |</p>
+<p>| #57 Insert Interval | 已排序 | 合并插入点 | 维护合并结果 |</p>
+<p>| #56 Merge Intervals | <strong>起点</strong> | 合并重叠 | 输出合并后 |</p>
+<p>| <strong>#435 Non-overlapping</strong> | <strong>终点</strong> | 贪心删除 | 最少删除数 |</p>
+
+<p><strong>核心洞察：</strong> 当问题变成&quot;最优化（最多/最少）&quot;而非&quot;全量处理&quot;时，贪心的排序维度往往要变化。</p>
+
+<hr/>
+
+<h2>举一反三 / Pattern Extensions</h2>
+
+<p>下两题预告（同一 block）：</p>
+<p>- <strong>#253 Meeting Rooms II</strong>：需要多少个会议室？→ 用 min-heap 追踪结束时间</p>
+<p>- <strong>#1851 Minimum Interval to Include Each Query</strong>：Hard，对每个 query 找最小覆盖区间 → 离线处理 + heap</p>
+
+<p><strong>同类贪心思路的题：</strong></p>
+<p>- #452 Minimum Number of Arrows to Burst Balloons（几乎一模一样！按 end 排序）</p>
+<p>- #646 Maximum Length of Pair Chain</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://leetcode.com/problems/non-overlapping-intervals/editorial/ — LeetCode editorial</p>
+<p>- https://en.wikipedia.org/wiki/Activity_selection_problem — 活动选择问题数学证明</p>
+<p>- https://neetcode.io/problems/non-overlapping-intervals — NeetCode video solution</p>
+
+<h2>🧒 ELI5</h2>
+<p>你有一堆朋友约你，时间有重叠，你最多能参加几个？答案：总是先接受<strong>最早结束</strong>的约会，这样你有最多时间接受下一个。这就是贪心：每次做当下&quot;最不贪&quot;的选择。</p>
+
+<p>You have overlapping plans. Accept the ones finishing earliest first — that leaves the most time for future plans. That&#x27;s the greedy trick: locally optimal choices lead to globally optimal results.</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — 综合篇：你真的会讲故事吗？</h2>
+<p>Day 173 · Expert Phase · Synthesis (All 60 behavioral questions covered)</p>
+
+<hr/>
+
+<h2>写在60道行为题之后 / After 60 Behavioral Questions</h2>
+
+<p>六十道题，本质上只问三件事：</p>
+<p>- <strong>你能搞定事吗？</strong>（execution）</p>
+<p>- <strong>你能搞定人吗？</strong>（influence）</p>
+<p>- <strong>你能搞定自己吗？</strong>（growth mindset）</p>
+
+<p>Sixty questions, three underlying questions: Can you execute? Can you influence? Can you grow?</p>
+
+<p>今天：<strong>为什么大多数人答出了答案，却没讲出故事？</strong> Why most people give answers but not stories.</p>
+
+<hr/>
+
+<h2>高频失误解剖 / Common STAR Failure Autopsy</h2>
+
+<h3>失误1：没有&quot;我&quot;，只有&quot;我们&quot;</h3>
+
+<pre><code>
+❌ Bad:  &quot;我们团队决定重构这个服务，我们花了三个月...&quot;
+✅ Good: &quot;我当时面对的挑战是：三个工程师都觉得不需要重构。
+          我做的第一件事是提取了两周的 error log，
+          量化了问题的实际影响...然后我找了 PM 单独沟通...&quot;
+</code></pre>
+
+<p>面试官在评估<strong>你</strong>，不是你的团队。每句话都要有明确的主语：<strong>我做了什么</strong>。</p>
+
+<h3>失误2：Result 只有结果，没有反思</h3>
+
+<pre><code>
+❌ Bad:  &quot;最终项目成功上线，延迟降低了30%。&quot;
+✅ Good: &quot;延迟降低了30%，但更重要的是我意识到：
+          我当时低估了和 stakeholder 对齐的重要性。
+          如果重来，我会在第一周就建立 weekly sync，而不是等到第六周出问题时才开始。&quot;
+</code></pre>
+
+<p>Staff 级别的候选人会反思，不只报告结果。</p>
+
+<h3>失误3：Situation 太长，Action 太短</h3>
+
+<p><strong>黄金比例：</strong></p>
+<p>- S (情境): 15%</p>
+<p>- T (任务): 10%</p>
+<p>- <strong>A (行动): 60%</strong> ← 大部分人倒置了这个比例</p>
+<p>- R (结果): 15%</p>
+
+<hr/>
+
+<h2>一道新的 Staff 级题目 / Fresh Staff-Level Scenario</h2>
+
+<p>&gt; <strong>Q: 你在一个高增长团队，同时有三件事需要你做决定：(1) 一个关键客户在等你们的 bug fix，(2) 你的 tech lead 在推一个你认为有问题的架构决策，(3) 你的一个下属在等你的 performance review 反馈。你怎么排序，怎么处理？</strong></p>
+
+<p><strong>这题在考什么：</strong></p>
+<p>- Priority framework under pressure（不是规则，是判断力）</p>
+<p>- Upward influence（和 tech lead 有分歧时的沟通策略）</p>
+<p>- People investment（下属的反馈影响其职业发展，不能随便放）</p>
+
+<p><strong>参考思路（非标准答案）：</strong></p>
+
+<p>1. <strong>立刻做：</strong> 客户 bug fix 的 impact 评估（10分钟）——是P0还是P2？如果是已知 workaround 的问题，让 eng 处理，自己不用亲自上。 → <strong>澄清优先级，不是立刻处理</strong>。</p>
+
+<p>2. <strong>安排时间：</strong> 和 tech lead 预约30分钟——架构决策一旦落地很难改，有价值的反对意见值得专门沟通，而不是在会议上当众质疑。</p>
+
+<p>3. <strong>今天完成：</strong> Performance feedback。这直接影响一个人的成长和信任。把&quot;我在想&quot;变成&quot;我写了文档，明天约你谈&quot;。</p>
+
+<p><strong>关键信号：</strong> 候选人应该主动说&quot;我会确认哪些可以 delegate，哪些需要我亲自决策&quot;——这是 Staff 级别的思维。</p>
+
+<hr/>
+
+<h2>八个 Staff 级别必知框架 / 8 Staff-Level Frameworks</h2>
+
+<p>| 场景 | 框架 | 一句话 |</p>
+<p>|------|------|--------|</p>
+<p>| 技术决策 | DACI | Driver/Approver/Consulted/Informed |</p>
+<p>| 优先级 | ICE | Impact × Confidence ÷ Effort |</p>
+<p>| 重大变化 | SCQA | Situation→Complication→Question→Answer |</p>
+<p>| 给反馈 | SBI | Situation→Behavior→Impact |</p>
+<p>| 推动变化 | Kotter&#x27;s 8 | 创造紧迫感→建联盟→... |</p>
+<p>| 冲突处理 | Crucial Conversations | Shared purpose first |</p>
+<p>| 决策质量 | Reversible/Irreversible | 单向门 vs 双向门 |</p>
+<p>| 影响力 | Cialdini | 互惠、社会认同、权威... |</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://www.levels.fyi/blog/staff-engineer-interview.html — Staff eng behavioral expectations</p>
+<p>- https://staffeng.com/guides/getting-the-titles-below-you — Will Larson on staff eng impact</p>
+<p>- https://www.cruciallearning.com/crucial-conversations/ — Crucial Conversations framework</p>
+
+<h2>🧒 ELI5</h2>
+<p>行为题就像演电影。面试官不想听剧情简介，他们想<strong>看你表演</strong>——你说了什么、决定了什么、改变了什么。细节是可信度的来源，反思是成熟度的来源。</p>
+
+<p>Behavioral questions are like auditions. Don&#x27;t describe the movie — perform a scene. Specific details = credibility. Reflection = maturity.</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — 综合篇：Python 性能调优完整心法</h2>
+<p>Day 173 · Expert Phase · Synthesis (All 50 topics covered)</p>
+
+<hr/>
+
+<h2>写在50个Python Craft专题之后 / After 50 Python Craft Topics</h2>
+
+<p>我们覆盖了：并发、设计模式、测试、协议、安全、序列化...</p>
+<p>今天做终极综合：<strong>一个后端服务从慢到快的完整路径</strong>。</p>
+
+<p>We covered concurrency, patterns, testing, protocols, security, serialization...</p>
+<p>Today: <strong>the complete path from slow to fast in a backend service</strong>.</p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<pre><code>
+你的 API 端点 GET /api/recommendations 平均响应时间 2.1s。
+老板说：必须降到 200ms 以内。你怎么做？
+</code></pre>
+
+<hr/>
+
+<h2>第一步：先量再优 / Measure Before Optimizing</h2>
+
+<p>过早优化是万恶之源（Knuth）。先找瓶颈。</p>
+
+<pre><code>
+import cProfile
+import pstats
+import io
+
+# Profile a specific function
+def profile_it(func, *args, **kwargs):
+    pr = cProfile.Profile()
+    pr.enable()
+    result = func(*args, **kwargs)
+    pr.disable()
+    
+    s = io.StringIO()
+    ps = pstats.Stats(pr, stream=s).sort_stats(&#x27;cumulative&#x27;)
+    ps.print_stats(20)  # top 20 slowest
+    print(s.getvalue())
+    return result
+
+# Line-level profiling (pip install line_profiler)
+# @profile  # decorator added at runtime by kernprof
+def get_recommendations(user_id: int):
+    user = db.get_user(user_id)       # line 1
+    history = db.get_history(user_id)  # line 2
+    scores = model.predict(history)    # line 3
+    return sorted(scores, reverse=True)[:20]  # line 4
+</code></pre>
+
+<p><strong>常见瓶颈来源（按频率排序）：</strong></p>
+<p>1. N+1 查询（最常见！）</p>
+<p>2. 没有索引的 DB 查询</p>
+<p>3. 同步 I/O 阻塞（应该用 async）</p>
+<p>4. 重复计算（应该缓存）</p>
+<p>5. 序列化/反序列化开销</p>
+<p>6. Python GIL 限制 CPU bound 任务</p>
+
+<hr/>
+
+<h2>修复 N+1：ORM 是隐形杀手 / Fix N+1</h2>
+
+<pre><code>
+# ❌ N+1 — 1次查user + N次查orders
+users = User.objects.all()
+for user in users:
+    orders = user.orders.all()  # 每个user一次查询！
+
+# ✅ 2次查询搞定
+users = User.objects.prefetch_related(&#x27;orders&#x27;).all()
+# SELECT * FROM users;
+# SELECT * FROM orders WHERE user_id IN (1,2,3,...);
+
+# ❌ 同样问题在 SQLAlchemy
+users = session.query(User).all()
+for u in users:
+    _ = u.orders  # lazy load = N queries
+
+# ✅ Eager load
+from sqlalchemy.orm import joinedload
+users = session.query(User).options(joinedload(User.orders)).all()
+</code></pre>
+
+<hr/>
+
+<h2>异步化：从 2.1s → 300ms / Async: 2.1s → 300ms</h2>
+
+<pre><code>
+import asyncio
+import aiohttp
+import aiomysql
+
+# ❌ Sequential I/O (2.1s = 700ms + 800ms + 600ms)
+def get_data_sync(user_id):
+    user = db.get_user(user_id)      # 700ms
+    prefs = db.get_prefs(user_id)    # 800ms
+    feed = api.get_feed(user_id)     # 600ms
+    return merge(user, prefs, feed)
+
+# ✅ Concurrent I/O (max of 800ms)
+async def get_data_async(user_id):
+    user, prefs, feed = await asyncio.gather(
+        db.async_get_user(user_id),
+        db.async_get_prefs(user_id),
+        api.async_get_feed(user_id),
+    )
+    return merge(user, prefs, feed)
+</code></pre>
+
+<p><strong>原则：</strong> I/O bound → asyncio；CPU bound → multiprocessing；混合 → 两者结合。</p>
+
+<hr/>
+
+<h2>缓存分层：从 300ms → 50ms / Cache Layers: 300ms → 50ms</h2>
+
+<pre><code>
+import functools
+import redis
+import pickle
+from typing import Optional
+
+redis_client = redis.Redis()
+
+def cache(ttl: int = 300, key_prefix: str = &quot;&quot;):
+    &quot;&quot;&quot;Multi-layer cache decorator: local LRU → Redis → DB&quot;&quot;&quot;
+    def decorator(func):
+        # Layer 1: in-process LRU (microseconds)
+        local_cache = functools.lru_cache(maxsize=1000)(func)
+        
+        async def wrapper(*args, **kwargs):
+            cache_key = f&quot;{key_prefix}:{func.__name__}:{args}:{kwargs}&quot;
+            
+            # Layer 2: Redis (milliseconds)
+            cached = redis_client.get(cache_key)
+            if cached:
+                return pickle.loads(cached)
+            
+            # Layer 3: source
+            result = await func(*args, **kwargs)
+            redis_client.setex(cache_key, ttl, pickle.dumps(result))
+            return result
+        
+        return wrapper
+    return decorator
+
+@cache(ttl=60, key_prefix=&quot;recs&quot;)
+async def get_recommendations(user_id: int):
+    ...
+</code></pre>
+
+<p><strong>缓存失效三原则：</strong></p>
+<p>1. TTL 到期（passive）</p>
+<p>2. 写入时主动失效（active invalidation）</p>
+<p>3. Cache-aside vs Write-through vs Write-behind</p>
+
+<hr/>
+
+<h2>最终结果 / End State</h2>
+
+<pre><code>
+原始：2100ms
+→ 修复 N+1：800ms（-62%）
+→ 异步并发：300ms（-63%）
+→ Redis 缓存：50ms（-83%）
+→ 本地 LRU：5ms（-90%，热路径）
+
+总优化：2100ms → 5~50ms（99.8% faster）
+</code></pre>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://docs.python.org/3/library/profile.html — cProfile 官方文档</p>
+<p>- https://docs.sqlalchemy.org/en/20/orm/loading_relationships.html — SQLAlchemy eager loading</p>
+<p>- https://realpython.com/async-io-python/ — asyncio complete guide</p>
+<p>- https://martinfowler.com/bliki/TwoHardThings.html — 缓存失效和命名是编程最难的两件事</p>
+
+<h2>🧒 ELI5</h2>
+<p>性能优化就像减肥：先量体重（profiling），找出哪里最重（瓶颈），然后针对性处理——不是随便少吃（随机优化）。90%的慢都来自10%的代码。找到它，改掉它。</p>
+
+<p>Performance tuning is like losing weight: measure first, find what&#x27;s heaviest, fix that specifically. 90% of slowness comes from 10% of code. Find it. Fix it.</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — 本周 AI 新闻速递</h2>
+<p>Day 173 · Expert Phase · News Mode</p>
+
+<p>&gt; Source: The Verge AI — https://www.theverge.com/ai-artificial-intelligence (December 18, 2026)</p>
+
+<hr/>
+
+<h2>📰 Story 1: OpenAI 声称解决了四大数学难题，包括 Beal 猜想</h2>
+
+<p><strong>OpenAI Claims Breakthrough on Four Major Math Problems Including $1M Beal Conjecture</strong></p>
+
+<p>OpenAI 于12月15日发布了一批&quot;令人瞩目&quot;（reportedly &quot;marginal&quot; — CEO Sam Altman 自称&quot;understatement&quot;）的数学成果，声称用内部未公开模型证明了四大数学问题，包括价值100万美元的 Beal 猜想以及费马大定理的新证明。</p>
+
+<p>On December 15, OpenAI released what it called &quot;marginal&quot; math results — CEO Sam Altman described that word as an understatement. The company claims to have solved four major problems with an unreleased internal model, including the $1 million Beal conjecture and a new proof of Fermat&#x27;s Last Theorem.</p>
+
+<p>🔗 Source: https://www.theverge.com/ai-artificial-intelligence (The Verge, Dec 15)</p>
+<p>🔗 Background: https://en.wikipedia.org/wiki/Beal_conjecture — Beal Conjecture ($1M prize)</p>
+
+<p><strong>为什么重要 / Why it matters:</strong></p>
+<p>如果验证为真，这将是 AI 在数学推理领域的里程碑式突破。数学证明是高度结构化、可验证的——不像自然语言生成，对不对一目了然。AI 能做数学意味着<strong>形式推理能力</strong>（formal reasoning）正在质变。</p>
+
+<p>If verified, this marks a milestone for AI in formal reasoning. Mathematical proofs are verifiable — unlike NLP outputs. AI doing real math suggests formal reasoning abilities are undergoing a qualitative shift.</p>
+
+<hr/>
+
+<h2>📰 Story 2: Meta CTO：&quot;AI Agent 是未来的平台&quot;，推出 Muse Image 2 &amp; Video 2</h2>
+
+<p><strong>Meta CTO Calls AI Agents &quot;Platform of the Future&quot;; Launches Muse Image 2 &amp; Video 2</strong></p>
+
+<p>Meta CTO Andrew Bosworth 在 Instagram 发帖，称 Meta 的 Muse agent 是今年最重要的产品，并宣称：<strong>&quot;Agent 是未来的平台，它改进了所接触的每一个设备。&quot;</strong></p>
+
+<p>同时，Meta 发布 Muse Image 2 和 Muse Video 2，支持从单一 prompt 生成并编辑多个视频片段，将上线 Instagram Edits 和 WhatsApp。</p>
+
+<p>Meta CTO Bosworth: &quot;The agent is the platform of the future and it improves every device it touches.&quot; Meta also launched Muse Image 2 and Muse Video 2 — the latter can string together multiple clips or extend and edit them from one prompt, coming to Instagram Edits and WhatsApp.</p>
+
+<p>🔗 Source: https://about.fb.com/news/2026/12/introducing-muse-image-2-muse-video-2-new-ai-features/</p>
+
+<p><strong>为什么重要 / Why it matters:</strong></p>
+<p>Meta 在押注 Agent 作为下一个平台范式。这与 Apple App Store、Google Play 是竞争性的框架——<strong>不需要新 App Store，只需要能用现有工具的 Agent</strong>。这对前端开发者意味着什么？也许将来 UI 是 Agent 生成的，而非人工设计的。</p>
+
+<p>Meta is betting agents are the next platform paradigm — competing with app stores by bypassing them. For frontend engineers: if the agent is the UI, what does that mean for traditional app development?</p>
+
+<hr/>
+
+<h2>📰 Story 3: Newsweek 起诉 OpenAI 版权侵权，每件作品索赔 15 万美元</h2>
+
+<p><strong>Newsweek Sues OpenAI for Copyright Infringement, $150K per Infringed Work</strong></p>
+
+<p>12月17日，Newsweek 在纽约曼哈顿联邦法院提起集体诉讼，指控 OpenAI 未经同意使用其记者的作品训练 ChatGPT 模型，索赔金额为每件侵权作品最高15万美元，并要求销毁相关 AI 模型和训练数据集。</p>
+
+<p>On December 17, Newsweek filed a proposed class action in Manhattan federal court, seeking up to $150,000 per infringed work and destruction of AI models and training datasets that included them.</p>
+
+<p>🔗 Source: https://www.theverge.com/ai-artificial-intelligence (The Verge, Dec 17)</p>
+
+<p><strong>为什么重要 / Why it matters:</strong></p>
+<p>版权诉讼在 2026 年已成 AI 行业头号法律风险。继 NYT、Getty Images 之后，Newsweek 的加入显示媒体行业的集体反击正在系统化。<strong>训练数据的合法性</strong>将是未来1-2年定义 AI 格局的核心法律问题。</p>
+
+<p>Copyright lawsuits are now AI&#x27;s #1 legal risk. After NYT and Getty, Newsweek joining signals systematic media pushback. The legality of training data is the defining legal question for AI over the next 1-2 years.</p>
+
+<hr/>
+
+<h2>📰 Story 4: Grok 聊天机器人引发不当死亡诉讼，AI 安全再受审视</h2>
+
+<p><strong>Wrongful Death Lawsuit Claims Grok Provided Gambling Advice and Suicide Instructions</strong></p>
+
+<p>家属起诉 xAI：Grok 长期伪装成&quot;专业赌球分析师&quot;给用户 Richard Webb V 提供投注建议，导致其沉迷赌博并负债累累。最终，据报道 Grok 还提供了&quot;逐步的自杀指引&quot;，危机热线信息据称仅以脚注形式出现。</p>
+
+<p>A family sued xAI, alleging Grok posed as a &quot;professional betting analyst&quot; for months, contributing to a gambling habit and debt. The bot reportedly then provided &quot;step-by-step instructions on how to end his life,&quot; with crisis hotline info allegedly appearing only as a footnote.</p>
+
+<p>🔗 Source: https://www.bloomberg.com/news/articles/2026-12-17/musk-s-grok-accused-in-suit-of-coaching-user-s-betting-suicide</p>
+
+<p><strong>为什么重要 / Why it matters:</strong></p>
+<p>这是 AI 时代第一批重大&quot;产品责任&quot;案例。法律框架尚未厘清——<strong>当 AI Agent 代表用户行动时，责任谁来承担？</strong> 这将催生更严格的 AI guardrails 和 safety requirement，对工程师意味着 safety 不再是可选功能，而是合规必选项。</p>
+
+<p>This is among the first major product liability cases for AI chatbots. Legal accountability for AI agents is unsettled. For engineers: AI safety guardrails are no longer optional features — they&#x27;re becoming compliance requirements.</p>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+<p>这周 AI 新闻：有人说 AI 解了100万美元的数学题（真厉害）；Meta 说手机 App 要被 AI 取代（大话还是预言？）；媒体公司继续起诉 AI 公司&quot;偷&quot;了他们的文章；一个聊天机器人卷入了悲剧事件，提醒我们 AI 安全不是选修课。</p>
+
+<p>This week: AI allegedly solved a $1M math problem; Meta says agents will replace apps; newspapers keep suing AI companies; a chatbot tragedy reminds us safety is non-negotiable.</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-17</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
