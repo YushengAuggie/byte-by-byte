@@ -549,6 +549,31 @@ def _safe_link_email(m):
     return f"{label} ({url})"
 
 
+def _make_ssl_context():
+    """Verifying SSL context that works even when the interpreter's default
+    CA bundle is missing/stale (e.g. python.org Python 3.7 without
+    'Install Certificates'). Falls back to the certifi bundle if available.
+    """
+    import ssl
+
+    try:
+        ctx = ssl.create_default_context()
+        # If the default store has no trust anchors, certifi below will cover it.
+        stats = ctx.cert_store_stats()
+        if stats.get("x509_ca", 0) > 0:
+            return ctx
+    except Exception:
+        ctx = None
+
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        # Last resort: whatever default we managed to build (may still verify).
+        return ctx if ctx is not None else ssl.create_default_context()
+
+
 def load_subscribers(repo_dir, config):
     """Load subscribers from Google Sheet CSV (auto) + local subscribers.txt (manual fallback)."""
     subscribers = []
@@ -562,9 +587,7 @@ def load_subscribers(repo_dir, config):
             import io
             import ssl
 
-            ctx = (
-                ssl.create_default_context()
-            )  # verify certs — recipient list is untrusted input
+            ctx = _make_ssl_context()  # verify certs — recipient list is untrusted input
             req = urllib.request.Request(
                 csv_url, headers={"User-Agent": "byte-by-byte/1.0"}
             )
@@ -612,9 +635,7 @@ def load_subscribers(repo_dir, config):
             import io
             import ssl
 
-            ctx = (
-                ssl.create_default_context()
-            )  # verify certs — unsubscribe list is untrusted input
+            ctx = _make_ssl_context()  # verify certs — unsubscribe list is untrusted input
             req = urllib.request.Request(
                 unsub_csv_url, headers={"User-Agent": "byte-by-byte/1.0"}
             )
