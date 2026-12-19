@@ -1397,3 +1397,14 @@ _Report-only run — no code changes made._
 - Cron errors: none — optimizer job lastRunStatus=ok, lastRunError=null, lastDelivered=true
 - Current day: 171, lastSentDate: 2026-12-16
 - Git tree: clean, in sync with origin/main at run start
+
+## 2026-12-19 Optimization Run
+
+### Issues Found
+- P0: None. Optimizer cron status=ok, no errors. Daily content delivered cleanly through 2026-12-18 (Day 173). Today (2026-12-19) shows "MISSED" only because the daily send runs later than this 09:00 optimizer slot — expected pending, not a failure.
+- P1: **Recipient drop Dec 15–17** — email-send-log shows only 1 recipient (fallback Auggie1024.d@gmail.com) on Dec 15/16/17, down from 3 (Dec 14). Root cause: subscriber/unsubscribe CSV fetch failing on SSL. Already fixed by commit `5baf703` ("robust SSL context for subscriber/unsubscribe CSV fetch"); Dec 18 recovered to 2 recipients. Monitor next few runs to confirm full subscriber list returns.
+
+### Metrics
+- Delivery rate (7d): 6/6 completed days OK (Dec 13–18); Dec 19 pending.
+- Cron errors: none (optimizer lastRunStatus=ok, lastDelivered=true).
+- State: Day 173, lastSentDate=2026-12-18, review history clean through Day 170.
