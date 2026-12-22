@@ -1408,3 +1408,19 @@ _Report-only run — no code changes made._
 - Delivery rate (7d): 6/6 completed days OK (Dec 13–18); Dec 19 pending.
 - Cron errors: none (optimizer lastRunStatus=ok, lastDelivered=true).
 - State: Day 173, lastSentDate=2026-12-18, review history clean through Day 170.
+
+## 2026-12-22 Optimization Run
+
+### Issues Found
+- **P0: Saturday 2026-12-19 missed (genuine).** email-send-log has no entry for Dec 19, and there is no Day/weekend commit for that date (git goes Day 173 = Dec 18 → "Week 50 review" = Dec 20). Weekend pattern elsewhere is consistent (Dec 5/6, Dec 12/13, Dec 20/21 all present), so Dec 19 is a true one-day gap, not an expected skip. The prior (12-19) optimizer run flagged Dec 19 as "pending/expected because daily send runs later" — that prediction was wrong; the Saturday send never completed. Root cause not visible from here (cannot read the weekday/saturday job detail in restricted cron scope — only the optimizer job is exposed), so flagging for manual check of the `byte-by-byte saturday` cron run history around 2026-12-19.
+- **P1: none.** Recipient list recovered — Dec 18/20/21/22 all show 2 recipients (Auggie + lorenzo), confirming the SSL subscriber-fetch fix (commit 5baf703) is holding. No regression to the Dec 15–17 single-recipient state.
+- **P2 (recurring): `openclaw cron list --json` still returns empty/non-JSON on stdout**, crashing the Step 0 inline Python with JSONDecodeError every run. Non-fatal (cron state readable via the cron tool — optimizer lastRunStatus=ok). Recommend guarding the parse or using the gateway cron API.
+
+### Action Needed (manual, not auto-fixed per rules)
+- Inspect `byte-by-byte saturday` (or weekend) cron run history for 2026-12-19 to find why generation/send didn't fire. If it errored, the previously logged "catch-up/regenerate on next successful run" recommendation would have recovered it.
+
+### Metrics
+- Delivery rate (7d): 6/7 — OK Dec 16,17,18,20,21,22; MISSED Dec 19 (Sat).
+- Cron errors: none visible (optimizer lastRunStatus=ok, lastRunError=null, lastDelivered=true).
+- State: Day 175, lastSentDate=2026-12-22, review history clean through Day 175.
+- Git tree: clean, in sync with origin/main at run start.
