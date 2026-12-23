@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>byte-by-byte — 2026-12-23</title>
+  <meta name="description" content="byte-by-byte daily lessons for Wednesday, December 23, 2026: system design, algorithms, soft skills, Python craft, AI." />
+  <meta property="og:title" content="byte-by-byte — Wednesday, December 23, 2026" />
+  <meta property="og:description" content="Daily bilingual tech lessons: system design, algorithms, soft skills, Python craft, AI." />
+  <meta property="og:url" content="https://yushengauggie.github.io/byte-by-byte/days/2026-12-23.html" />
+  <style>
+
+:root {
+  --bg: #0f0f13;
+  --bg2: #16161d;
+  --bg3: #1e1e2a;
+  --border: #2e2e3e;
+  --text: #e8e8f0;
+  --text2: #c0bdd8;
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --accent3: #c4b5fd;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8f7ff; --bg2: #ffffff; --bg3: #f0eeff;
+    --border: #d8d4ee; --text: #1a1a2e; --text2: #444466;
+    --accent: #5b35e0; --accent2: #6d46f5; --accent3: #7c5cfc;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.75;
+}
+a { color: var(--accent2); text-decoration: none; }
+a:hover { color: var(--accent3); text-decoration: underline; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(15,15,19,0.88); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px; display: flex; align-items: center;
+  justify-content: space-between; height: 56px;
+}
+@media (prefers-color-scheme: light) { nav { background: rgba(248,247,255,0.92); } }
+.nav-brand { font-weight: 700; font-size: 1.05rem; color: var(--accent3); }
+.nav-links { display: flex; gap: 20px; font-size: 0.88rem; }
+.nav-links a { color: var(--text2); transition: color 0.2s; }
+.nav-links a:hover { color: var(--text); text-decoration: none; }
+
+.page-header {
+  background: linear-gradient(135deg, #1a0a3e 0%, #0f0f20 60%);
+  padding: 48px 24px 40px;
+  border-bottom: 1px solid var(--border);
+}
+.page-header-inner { max-width: 800px; margin: 0 auto; }
+.day-badge {
+  display: inline-block;
+  background: var(--accent); color: white;
+  font-size: 0.75rem; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px; margin-bottom: 12px;
+}
+.page-header h1 {
+  font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+  font-weight: 800; letter-spacing: -0.01em; margin-bottom: 8px;
+  color: #ffffff;
+}
+.page-header-meta { color: #d4d0e8; font-size: 0.9rem; }
+.page-header-meta span { margin-right: 16px; }
+
+.nav-days {
+  display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;
+}
+.nav-day-btn {
+  padding: 6px 14px; border-radius: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text2); font-size: 0.82rem; cursor: pointer;
+  transition: all 0.15s;
+}
+.nav-day-btn:hover, .nav-day-btn.active {
+  background: var(--accent); border-color: var(--accent);
+  color: white; text-decoration: none;
+}
+
+main { max-width: 800px; margin: 0 auto; padding: 40px 24px 80px; }
+
+.section-block {
+  margin-bottom: 32px;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+
+.section-header {
+  background: linear-gradient(135deg, #2a1a5e, #1a1a3e);
+  padding: 16px 24px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer;
+  /* Rendered as a <button> for keyboard accessibility — reset button chrome */
+  width: 100%; border: none; text-align: left; font-family: inherit; color: inherit;
+}
+.section-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (prefers-color-scheme: light) {
+  .section-header { background: linear-gradient(135deg, #e8e0ff, #f0eeff); }
+}
+.section-header-icon { font-size: 1.5rem; }
+.section-header-title { font-weight: 700; font-size: 1rem; color: var(--text); }
+.section-header-sub { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+.section-header-chevron {
+  margin-left: auto; font-size: 0.9rem; color: var(--text2);
+  transition: transform 0.2s;
+}
+.section-header.open .section-header-chevron { transform: rotate(180deg); }
+
+.section-content {
+  padding: 24px;
+  display: none;
+}
+.section-content.open { display: block; }
+
+/* Markdown rendering */
+.section-content h1, .section-content h2, .section-content h3 {
+  font-weight: 700; margin: 20px 0 10px;
+  color: var(--text);
+}
+.section-content h1 { font-size: 1.2rem; }
+.section-content h2 { font-size: 1.05rem; }
+.section-content h3 { font-size: 0.95rem; }
+.section-content p { margin-bottom: 12px; font-size: 0.93rem; color: var(--text); }
+.section-content ul, .section-content ol {
+  margin: 8px 0 12px 20px; font-size: 0.93rem; color: var(--text);
+}
+.section-content li { margin-bottom: 4px; color: var(--text); }
+.section-content blockquote {
+  border-left: 3px solid var(--accent);
+  padding: 8px 16px; margin: 12px 0;
+  background: var(--bg3); border-radius: 0 8px 8px 0;
+  color: var(--text2); font-style: italic;
+}
+.section-content strong { color: var(--text); font-weight: 700; }
+.section-content em { color: var(--text2); }
+
+.section-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.section-content th, .section-content td {
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.section-content th {
+  background: #667eea;
+  color: white;
+  font-weight: 700;
+}
+.section-content td {
+  color: var(--text);
+}
+.section-content tbody tr:nth-child(even) {
+  background: rgba(124, 92, 252, 0.08);
+}
+
+.code-block {
+  position: relative;
+  margin: 14px 0;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
+  color: #d6d6ee;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  background: rgba(255,255,255,0.14);
+}
+
+.code-block pre {
+  background: #09090f;
+  border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 20px;
+  overflow-x: auto;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.82rem; line-height: 1.65; margin: 12px 0;
+  color: #e8e8f0;
+}
+@media (prefers-color-scheme: light) { .code-block pre { background: #1e1b2e; color: #e8e8f0; } }
+
+code {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  background: var(--bg3); padding: 1px 5px; border-radius: 4px;
+  color: var(--accent3);
+}
+.code-block pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+.diagram-block {
+  background: #1a1a2e;
+  border-left: 4px solid var(--accent);
+  padding: 16px;
+  border-radius: 8px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  white-space: pre;
+  overflow-x: auto;
+  color: #e8e8f0;
+  line-height: 1.4;
+  margin: 12px 0;
+}
+@media (prefers-color-scheme: light) { .diagram-block { background: #1e1b2e; } }
+
+.live-demo {
+  margin: 12px 0 20px;
+  padding: 16px;
+  background: #f8f7ff;
+  border: 1px solid #ddd8fa;
+  border-radius: 12px;
+  color: #1a1a2e;
+}
+.live-demo-label {
+  color: #555;
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+.live-demo-canvas {
+  overflow-x: auto;
+}
+
+.trace-card {
+  margin: 18px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(96,165,250,0.08));
+}
+.trace-card h3 {
+  margin: 0 0 12px;
+}
+.trace-steps {
+  display: grid;
+  gap: 10px;
+}
+.trace-step {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 10, 18, 0.34);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.trace-step-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent3);
+}
+.trace-step-body {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.8rem;
+  color: #dfe5ff;
+}
+
+.flow-chart {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+}
+.flow-node {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  box-shadow: 0 18px 36px rgba(0,0,0,0.16);
+}
+.flow-node-browser { background: linear-gradient(135deg, rgba(59,130,246,0.24), rgba(37,99,235,0.08)); }
+.flow-node-cache { background: linear-gradient(135deg, rgba(34,197,94,0.24), rgba(22,163,74,0.08)); }
+.flow-node-resolver { background: linear-gradient(135deg, rgba(249,115,22,0.24), rgba(234,88,12,0.08)); }
+.flow-node-root { background: linear-gradient(135deg, rgba(239,68,68,0.22), rgba(185,28,28,0.08)); }
+.flow-node-tld { background: linear-gradient(135deg, rgba(168,85,247,0.24), rgba(126,34,206,0.08)); }
+.flow-node-authoritative { background: linear-gradient(135deg, rgba(20,184,166,0.24), rgba(13,148,136,0.08)); }
+.flow-node-return { background: linear-gradient(135deg, rgba(124,92,252,0.24), rgba(96,165,250,0.08)); }
+.flow-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(10,10,18,0.48);
+  border: 1px solid rgba(255,255,255,0.2);
+}
+.flow-copy {
+  min-width: 0;
+}
+.flow-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #f5f3ff;
+}
+.flow-subtitle {
+  color: rgba(232,232,240,0.78);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+.flow-arrow {
+  width: 2px;
+  height: 28px;
+  margin: -4px auto -2px;
+  background: linear-gradient(180deg, rgba(124,92,252,0.2), rgba(124,92,252,0.9));
+  position: relative;
+}
+.flow-arrow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 10px solid var(--accent3);
+}
+
+.sequence-diagram {
+  margin: 16px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(17,24,39,0.82));
+}
+.sequence-grid {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) 64px minmax(88px, 1fr);
+  gap: 14px 10px;
+  align-items: center;
+}
+.seq-party {
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f5f3ff;
+}
+.seq-party.server { text-align: right; }
+.seq-line {
+  grid-column: 2;
+  justify-self: center;
+  width: 2px;
+  height: 100%;
+  min-height: 36px;
+  background: linear-gradient(180deg, rgba(196,181,253,0.18), rgba(196,181,253,0.82));
+}
+.seq-event {
+  display: contents;
+}
+.seq-label {
+  font-size: 0.82rem;
+  color: var(--text2);
+}
+.seq-label.right {
+  text-align: right;
+}
+.seq-arrow {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent2);
+}
+.seq-arrow.syn { background: linear-gradient(90deg, #60a5fa, #38bdf8); }
+.seq-arrow.syn-ack { background: linear-gradient(90deg, #f472b6, #fb7185); }
+.seq-arrow.ack { background: linear-gradient(90deg, #34d399, #22c55e); }
+.seq-arrow.right::after,
+.seq-arrow.left::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.seq-arrow.right::after {
+  right: -1px;
+  border-left: 12px solid currentColor;
+}
+.seq-arrow.left::before {
+  left: -1px;
+  border-right: 12px solid currentColor;
+}
+.seq-arrow.syn { color: #38bdf8; }
+.seq-arrow.syn-ack { color: #fb7185; }
+.seq-arrow.ack { color: #22c55e; }
+.seq-est {
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 700;
+  background: linear-gradient(90deg, rgba(34,197,94,0.18), rgba(16,185,129,0.34));
+  border: 1px solid rgba(34,197,94,0.35);
+  color: #d1fae5;
+}
+
+.playground {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(55,48,163,0.2));
+}
+.playground h3,
+.attention-card h3 {
+  margin: 0 0 10px;
+}
+.playground-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.playground-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text2);
+}
+.playground-controls select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(15,15,19,0.95);
+  color: var(--text);
+}
+.playground-stage {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+}
+.playground-canvas,
+.playground-compare {
+  background: rgba(9,9,15,0.68);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 16px;
+}
+.playground-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--text2);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.playground-demo {
+  min-height: 200px;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    rgba(255,255,255,0.02);
+}
+.playground-box,
+.compare-box {
+  border-radius: 12px;
+  min-width: 56px;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+.playground-box.a,
+.compare-box.a { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+.playground-box.b,
+.compare-box.b { background: linear-gradient(135deg, #f472b6, #db2777); }
+.playground-box.c,
+.compare-box.c { background: linear-gradient(135deg, #34d399, #059669); }
+.playground-demo.column .playground-box {
+  width: 100%;
+}
+.playground-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.compare-scenario {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.02);
+  padding: 12px;
+}
+.compare-row {
+  display: flex;
+  gap: 10px;
+}
+.compare-scenario p {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text2);
+}
+.compare-box {
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.attention-card {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(135deg, rgba(88,28,135,0.28), rgba(17,24,39,0.88));
+}
+.heatmap-wrap {
+  overflow-x: auto;
+}
+.heatmap {
+  border-collapse: separate;
+  border-spacing: 6px;
+  width: max-content;
+  min-width: 100%;
+}
+.heatmap th,
+.heatmap td {
+  border: none;
+  padding: 0;
+}
+.heatmap-axis {
+  font-size: 0.74rem;
+  color: var(--text2);
+  padding: 6px 8px;
+  text-align: center;
+}
+.heatmap-axis.row-label {
+  text-align: right;
+  padding-right: 10px;
+}
+.heatmap-cell {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.heatmap-cell:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.08);
+}
+
+.trace-card {
+  margin: 18px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(124,92,252,0.14), rgba(96,165,250,0.08));
+}
+.trace-visual {
+  display: grid;
+  gap: 14px;
+}
+.trace-step {
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(10, 10, 18, 0.42);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.trace-step-index {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), #4f46e5);
+  box-shadow: 0 10px 24px rgba(124,92,252,0.35);
+}
+.trace-step-copy {
+  display: grid;
+  gap: 10px;
+}
+.trace-step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trace-step-label {
+  font-size: 0.84rem;
+}
+.trace-step-note {
+  font-size: 0.84rem;
+  color: var(--text2);
+}
+.hash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+.hash-box {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  display: grid;
+  gap: 4px;
+  min-height: 76px;
+}
+.hash-box.active {
+  border-color: rgba(124,92,252,0.9);
+  box-shadow: 0 0 0 1px rgba(124,92,252,0.45), 0 0 18px rgba(124,92,252,0.28);
+}
+.hash-box.done {
+  border-color: rgba(34,197,94,0.45);
+  background: rgba(34,197,94,0.08);
+}
+.hash-key {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.78rem;
+  color: var(--text2);
+}
+.hash-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.hash-status {
+  font-size: 0.78rem;
+  color: var(--text2);
+}
+
+hr {
+  border: none; border-top: 1px solid var(--border); margin: 20px 0;
+}
+
+.day-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 32px; flex-wrap: wrap; gap: 12px;
+}
+.day-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: 8px;
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--text2); font-size: 0.88rem;
+  transition: all 0.15s;
+}
+.day-nav-btn:hover {
+  border-color: var(--accent); color: var(--text); text-decoration: none;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 24px; text-align: center;
+  color: var(--text2); font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .nav-links { display: none; }
+  main { padding: 20px 12px 60px; }
+
+  /* Mobile typography — bigger, more readable */
+  .section-content p,
+  .section-content li,
+  .section-content blockquote { font-size: 1rem; line-height: 1.7; }
+  .section-content h1 { font-size: 1.25rem; }
+  .section-content h2 { font-size: 1.1rem; }
+  .section-content h3 { font-size: 1rem; }
+
+  /* Section padding */
+  .section-content { padding: 16px; }
+  .section-header { padding: 14px 16px; }
+
+  /* Tables: horizontal scroll on mobile */
+  .section-content table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  .section-content th, .section-content td { padding: 8px 10px; font-size: 0.85rem; min-width: 100px; }
+
+  /* Code blocks */
+  .code-block pre { font-size: 0.8rem; padding: 14px 12px; padding-top: 42px; }
+  .copy-btn { top: 8px; right: 8px; padding: 4px 10px; font-size: 0.7rem; }
+
+  /* Cards and visual components */
+  .trace-step { grid-template-columns: 1fr; padding: 12px; }
+  .trace-card, .playground, .attention-card, .sequence-diagram { padding: 14px; border-radius: 14px; }
+
+  .flow-node { grid-template-columns: 1fr; padding: 12px 14px; }
+  .flow-badge { width: 32px; height: 32px; font-size: 0.8rem; }
+  .flow-title { font-size: 0.9rem; }
+  .flow-subtitle { font-size: 0.8rem; }
+  .flow-arrow { height: 20px; }
+
+  .sequence-grid {
+    grid-template-columns: minmax(64px, 1fr) 32px minmax(64px, 1fr);
+    gap: 10px 6px;
+  }
+  .seq-party { font-size: 0.75rem; }
+  .seq-label { font-size: 0.75rem; }
+
+  .playground-controls,
+  .playground-stage,
+  .playground-compare-grid { grid-template-columns: 1fr; }
+  .playground-demo { min-height: 140px; }
+  .playground-controls select { padding: 10px; font-size: 0.9rem; }
+
+  .heatmap-cell { width: 32px; height: 32px; border-radius: 6px; }
+  .heatmap-axis { font-size: 0.65rem; padding: 4px; }
+
+  .hash-grid { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
+  .hash-box { padding: 8px; min-height: 60px; }
+  .hash-key { font-size: 0.7rem; }
+  .hash-value { font-size: 1rem; }
+
+  /* Nav day chips */
+  .nav-day-btn { padding: 8px 14px; font-size: 0.82rem; min-height: 44px; }
+  .nav-days { gap: 6px; }
+
+  /* Page header */
+  .page-header { padding: 32px 16px 28px; }
+  .page-header h1 { font-size: 1.4rem; }
+  .page-header-meta { font-size: 0.85rem; }
+
+  /* Diagram blocks */
+  .diagram-block { font-size: 0.75rem; padding: 12px; overflow-x: auto; }
+
+  /* Light mode mobile fixes */
+  @media (prefers-color-scheme: light) {
+    .section-content p, .section-content li { color: #222; }
+    .section-content h1, .section-content h2, .section-content h3 { color: #1a1a2e; }
+    .section-content strong { color: #111; }
+    .section-content em { color: #444; }
+    .section-content blockquote { color: #333; }
+    .section-header { background: linear-gradient(135deg, #e8e4ff, #d8d4ff); }
+    .section-header-title { color: #1a1a2e; }
+    .section-header-sub { color: #444466; }
+    .page-header { background: linear-gradient(135deg, #5b35e0, #3a1e9e); }
+    .flow-node { border-color: rgba(0,0,0,0.1); }
+    .trace-card, .playground, .attention-card, .sequence-diagram {
+      border-color: rgba(0,0,0,0.1);
+      background: linear-gradient(135deg, rgba(248,247,255,0.98), rgba(240,238,255,0.95));
+    }
+    .trace-step, .hash-box, .compare-scenario {
+      background: rgba(0,0,0,0.03);
+      border-color: rgba(0,0,0,0.08);
+    }
+  }
+}
+
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="../index.html" class="nav-brand">🧠 byte-by-byte</a>
+  <div class="nav-links">
+    <a href="../archive.html">← Archive</a>
+    <a href="2026-12-22.html" style="color:var(--text2)">← 2026-12-22</a>
+    
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-inner">
+    <span class="day-badge">📅 2026-12-23</span>
+    <h1>Wednesday, December 23, 2026</h1>
+    <div class="page-header-meta">
+      <span>4 sections</span>
+      <span>~15 min read</span>
+      <span>🌏 Bilingual 中/EN</span>
+    </div>
+    <div class="nav-days">
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="day-nav">
+    <a href="2026-12-22.html" class="day-nav-btn">← 2026-12-22</a>
+    <a href="../archive.html" class="day-nav-btn">📂 All Days</a>
+    <span></span>
+  </div>
+
+  
+    <div class="section-block" id="section-system-design">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-system-design" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🏗️</span>
+        <div>
+          <div class="section-header-title">🏗️ System Design</div>
+          <div class="section-header-sub">🏗️ 系统设计 / System Design — Day 176 (综合 Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-system-design">
+        <h1>🏗️ 系统设计 / System Design — Day 176 (综合 Synthesis)</h1>
+
+<blockquote><strong>综合主题 / Synthesis Topic:</strong> 零停机部署全解析 — Blue-Green、Canary 与 Feature Flags 的权衡</blockquote>
+<blockquote>Zero-Downtime Deployments — Blue-Green, Canary &amp; Feature Flags at Scale</blockquote>
+
+<hr/>
+
+<h2>🎯 为什么这很重要 / Why This Matters</h2>
+
+<p>想象你是 Stripe 的工程师，周五下午需要发布一个支付逻辑变更。你有数百万用户、严格的 SLA、以及一个不能回滚数据库 schema 的约束。你选哪种部署策略？</p>
+
+<p>Imagine you're a Stripe engineer deploying a payment logic change on Friday afternoon. Millions of users, strict SLA, and a DB schema you can't easily roll back. Which deployment strategy do you choose?</p>
+
+<hr/>
+
+<h2>🏗️ 三种策略全景 / Three Strategies</h2>
+
+<div class="diagram-block">策略对比 / Strategy Comparison
+─────────────────────────────────────────────────────────
+              Blue-Green   Canary      Feature Flags
+              蓝绿部署      金丝雀发布   特性开关
+─────────────────────────────────────────────────────────
+切换速度       瞬间          渐进         实时
+Rollback      瞬间切回      降流量       关闭 flag
+成本          2× 资源       少量额外     几乎无
+数据库迁移    ⚠️ 复杂        ✅ 分阶段    ✅ 分阶段
+观测窗口      无            有           有
+─────────────────────────────────────────────────────────
+
+Blue-Green Architecture:
+┌──────────────┐     ┌─────────────────┐
+│  Load Balancer│────▶│  Blue (v1) LIVE │
+└──────────────┘     └─────────────────┘
+        │            ┌─────────────────┐
+        └────────────│  Green (v2) IDLE│
+                     └─────────────────┘
+  切换时：LB 瞬间指向 Green，Blue 保留 15min 备用
+
+Canary Architecture:
+┌──────────────┐  95% ┌─────────────────┐
+│  Load Balancer│────▶│  Stable (v1)    │
+└──────────────┘  5%  └─────────────────┘
+        │             ┌─────────────────┐
+        └────────────▶│  Canary (v2)    │
+                      └─────────────────┘
+  监控指标达标 → 逐步扩大 → 100%
+
+Feature Flag Architecture:
+┌──────────┐    ┌────────────────┐    ┌──────────┐
+│  Request  │───▶│ Flag Service   │───▶│ Feature  │
+│           │    │ (LaunchDarkly) │    │ Handler  │
+└──────────┘    └────────────────┘    └──────────┘
+  同一代码库，运行时决策，无需重新部署</div>
+
+<hr/>
+
+<h2>⚖️ 关键权衡 / Key Tradeoffs</h2>
+
+<h3>Blue-Green 蓝绿部署</h3>
+
+<p><strong>适用场景 / Use When:</strong></p>
+<ul><li>需要瞬间切换（高并发事务系统）</li><li>有完整的预生产环境</li><li>数据库 schema 已前向兼容</li></ul>
+
+<p><strong>陷阱 / Pitfall:</strong></p>
+<div class="diagram-block">❌ 问题：Blue 和 Green 共用同一个数据库时
+   Blue 写入 column_v1，Green 读 column_v2 → 不兼容！
+
+✅ 解法：Expand-Contract Migration（扩张-收缩迁移）
+   Phase 1: Add new_column, keep old_column (Blue 写旧，Green 写两个)
+   Phase 2: 切换完成后 Drop old_column</div>
+
+<h3>Canary 金丝雀发布</h3>
+
+<p><strong>适用场景 / Use When:</strong></p>
+<ul><li>需要真实流量验证（性能、错误率）</li><li>用户分段测试（先内部员工 → 1% → 10% → 100%）</li></ul>
+
+<p><strong>关键指标 / Key Metrics to Gate:</strong></p>
+<div class="diagram-block">自动晋级条件：
+- P99 latency 增加 &lt; 10%
+- Error rate &lt; 0.1%
+- Business metric (conversion) 无显著下降
+连续 30min 达标 → 自动扩大流量</div>
+
+<h3>Feature Flags 特性开关</h3>
+
+<p><strong>适用场景 / Use When:</strong></p>
+<ul><li>Trunk-based development（主干开发）</li><li>需要对特定用户/账户开关功能</li><li>Kill switch（生产紧急关闭）</li></ul>
+
+<p><strong>代码示例：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Flag evaluation at request time (not deploy time)&#10;def process_payment(user_id: str, amount: float):&#10;    if flags.is_enabled(&quot;new_payment_processor&quot;, context={&quot;user_id&quot;: user_id}):&#10;        return new_processor.charge(amount)&#10;    else:&#10;        return legacy_processor.charge(amount)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Flag evaluation at request time (not deploy time)</span>
+<span style="color:#c678dd;">def</span> process_payment(user_id: str, amount: float):
+    <span style="color:#c678dd;">if</span> flags.is_enabled(<span style="color:#e5c07b;">"new_payment_processor"</span>, context={<span style="color:#e5c07b;">"user_id"</span>: user_id}):
+        <span style="color:#c678dd;">return</span> new_processor.charge(amount)
+    <span style="color:#c678dd;">else</span>:
+        <span style="color:#c678dd;">return</span> legacy_processor.charge(amount)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔗 与已学系统的联系 / Connections to Previous Topics</h2>
+
+<table><thead><tr><th>今日主题</th><th>联系</th><th>之前学过</th></tr></thead><tbody><tr><td>Feature Flags</td><td>实现细节</td><td>Day 53: LaunchDarkly</td></tr><tr><td>Canary metrics</td><td>监控基础</td><td>Day 42: Datadog</td></tr><tr><td>DB migrations</td><td>零停机迁移</td><td>Day 103: Alembic</td></tr><tr><td>Multi-region</td><td>跨区域部署</td><td>Day 54: Active-Active</td></tr></tbody></table>
+
+<hr/>
+
+<h2>🚨 别踩这个坑 / Common Mistakes</h2>
+
+<ol><li><strong>Blue-Green + 有状态服务</strong>：用户 session 存在 Blue 上，切到 Green 后 session 失效 → 用集中式 session store (Redis)</li><li><strong>Canary 百分比基于请求而非用户</strong>：同一用户时而看新版时而看旧版 → 用 user_id 一致性哈希路由</li><li><strong>Feature flag 技术债</strong>：flag 永远不清理，代码变成 if/else 迷宫 → 每个 flag 有 TTL 和 owner</li></ol>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://martinfowler.com/bliki/BlueGreenDeployment.html</li><li>https://martinfowler.com/bliki/CanaryRelease.html</li><li>https://martinfowler.com/articles/feature-toggles.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>换灯泡不关灯：蓝绿部署像备好新灯泡再瞬间换上；金丝雀像先把新灯泡装在角落试试亮不亮；Feature Flag 像装了个调光开关，随时可以调暗。</p>
+<p>Changing a lightbulb without turning off the lights: Blue-Green is swapping instantly with a pre-prepared bulb; Canary is testing the new bulb in a corner first; Feature Flags is a dimmer switch you can adjust anytime.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-algorithms">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-algorithms" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">💻</span>
+        <div>
+          <div class="section-header-title">💻 Algorithms</div>
+          <div class="section-header-sub">💻 算法 / Algorithms — Day 176</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-algorithms">
+        <h1>💻 算法 / Algorithms — Day 176</h1>
+
+<h2>#1851 Minimum Interval to Include Each Query 🔴 Hard</h2>
+
+<p>🔗 <a href="https://leetcode.com/problems/minimum-interval-to-include-each-query/">LeetCode</a> | 📹 <a href="https://neetcode.io/problems/minimum-interval-including-query">NeetCode</a></p>
+
+<hr/>
+
+<p>🧩 <strong>区间合并模式 (6/6)</strong> — 本模式最后一题，从 Day 169 (Meeting Rooms) 出发</p>
+
+<p>这是区间模式的 <strong>Boss 关</strong>：它把排序 + 堆结合，解决"每个查询点命中的最小区间"问题。</p>
+
+<hr/>
+
+<h2>🌍 真实场景 / Real-World Analogy</h2>
+
+<p>想象你是 CDN 调度系统。有若干缓存窗口 <code>[start, end]</code>，每个查询问"哪个缓存窗口覆盖了时间点 q，且窗口最小？"</p>
+
+<p>Imagine you're a CDN scheduler. You have cache windows <code>[start, end]</code>. For each query time <code>q</code>, find the smallest window that covers <code>q</code>.</p>
+
+<hr/>
+
+<h2>📐 题目</h2>
+
+<div class="diagram-block">intervals = [[1,4],[2,4],[3,6],[4,4]]
+queries   = [2, 3, 4, 5]
+Output:    [3, 3, 1, 4]
+
+- query=2: intervals [1,4](size=4), [2,4](size=3) → min size = 3
+- query=4: only [4,4](size=1) covers exactly → 1
+- query=5: only [3,6](size=4) → 4</div>
+
+<hr/>
+
+<h2>🗺️ 映射到模式 / Map to Template</h2>
+
+<p>经典区间模板（排序 + 合并）<strong>不够</strong>，因为查询是任意点，不是合并问题。</p>
+
+<p><strong>升级策略：排序 + 最小堆（Min-Heap）</strong></p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="关键洞察：&#10;1. 对区间按起点排序&#10;2. 对查询排序（但记录原始索引！）&#10;3. 扫描查询时，把所有起点 ≤ query 的区间加入 min-heap（按区间大小）&#10;4. 弹出所有终点 &lt; query 的区间（已过期）&#10;5. 堆顶就是覆盖当前 query 的最小区间&#10;&#10;这是区间模板的&quot;扫描线&quot;变体 — 时间轴从左到右，动态维护&quot;活跃集合&quot;">Copy</button>
+  <pre><code class="language-text">关键洞察：
+1. 对区间按起点排序
+2. 对查询排序（但记录原始索引！）
+3. 扫描查询时，把所有起点 ≤ query 的区间加入 min-heap（按区间大小）
+4. 弹出所有终点 &lt; query 的区间（已过期）
+5. 堆顶就是覆盖当前 query 的最小区间
+
+这是区间模板的"扫描线"变体 — 时间轴从左到右，动态维护"活跃集合"</code></pre>
+</div>
+
+<hr/>
+
+<h2>🐍 Python 解法 / Solution</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import heapq&#10;from typing import List&#10;&#10;def minInterval(intervals: List[List[int]], queries: List[int]) -&gt; List[int]:&#10;    # Sort intervals by start&#10;    intervals.sort()&#10;    &#10;    # Sort queries but remember original indices&#10;    sorted_queries = sorted(enumerate(queries), key=lambda x: x[1])&#10;    &#10;    result = [-1] * len(queries)&#10;    heap = []  # (size, end) — min-heap by size&#10;    i = 0  # pointer into intervals&#10;    &#10;    for orig_idx, q in sorted_queries:&#10;        # Push all intervals whose start &lt;= q&#10;        while i &lt; len(intervals) and intervals[i][0] &lt;= q:&#10;            start, end = intervals[i]&#10;            size = end - start + 1&#10;            heapq.heappush(heap, (size, end))&#10;            i += 1&#10;        &#10;        # Pop expired intervals (end &lt; q)&#10;        while heap and heap[0][1] &lt; q:&#10;            heapq.heappop(heap)&#10;        &#10;        # Heap top is the smallest valid interval&#10;        if heap:&#10;            result[orig_idx] = heap[0][0]&#10;    &#10;    return result&#10;&#10;# Trace for queries=[2,3,4,5]:&#10;# q=2: push [1,4](4), [2,4](3) → heap=[(3,4),(4,4)] → result=3&#10;# q=3: push [3,6](4) → heap=[(3,4),(3,4),(4,6)] → result=3&#10;# q=4: push [4,4](1) → heap=[(1,4),...] → result=1&#10;# q=5: pop (1,4),(3,4),(4,4) expired → heap=[(4,6)] → result=4">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> heapq
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> List
+
+<span style="color:#c678dd;">def</span> minInterval(intervals: List[List[int]], queries: List[int]) -&gt; List[int]:
+    <span style="color:#5c6370;"># Sort intervals by start</span>
+    intervals.sort()
+    
+    <span style="color:#5c6370;"># Sort queries but remember original indices</span>
+    sorted_queries = sorted(enumerate(queries), key=<span style="color:#c678dd;">lambda</span> x: x[<span style="color:#56b6c2;">1</span>])
+    
+    result = [-<span style="color:#56b6c2;">1</span>] * len(queries)
+    heap = []  <span style="color:#5c6370;"># (size, end) — min-heap by size</span>
+    i = <span style="color:#56b6c2;">0</span>  <span style="color:#5c6370;"># pointer into intervals</span>
+    
+    <span style="color:#c678dd;">for</span> orig_idx, q <span style="color:#c678dd;">in</span> sorted_queries:
+        <span style="color:#5c6370;"># Push all intervals whose start &lt;= q</span>
+        <span style="color:#c678dd;">while</span> i &lt; len(intervals) <span style="color:#c678dd;">and</span> intervals[i][<span style="color:#56b6c2;">0</span>] &lt;= q:
+            start, end = intervals[i]
+            size = end - start + <span style="color:#56b6c2;">1</span>
+            heapq.heappush(heap, (size, end))
+            i += <span style="color:#56b6c2;">1</span>
+        
+        <span style="color:#5c6370;"># Pop expired intervals (end &lt; q)</span>
+        <span style="color:#c678dd;">while</span> heap <span style="color:#c678dd;">and</span> heap[<span style="color:#56b6c2;">0</span>][<span style="color:#56b6c2;">1</span>] &lt; q:
+            heapq.heappop(heap)
+        
+        <span style="color:#5c6370;"># Heap top is the smallest valid interval</span>
+        <span style="color:#c678dd;">if</span> heap:
+            result[orig_idx] = heap[<span style="color:#56b6c2;">0</span>][<span style="color:#56b6c2;">0</span>]
+    
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#5c6370;"># Trace for queries=[2,3,4,5]:</span>
+<span style="color:#5c6370;"># q=2: push [1,4](4), [2,4](3) → heap=[(3,4),(4,4)] → result=3</span>
+<span style="color:#5c6370;"># q=3: push [3,6](4) → heap=[(3,4),(3,4),(4,6)] → result=3</span>
+<span style="color:#5c6370;"># q=4: push [4,4](1) → heap=[(1,4),...] → result=1</span>
+<span style="color:#5c6370;"># q=5: pop (1,4),(3,4),(4,4) expired → heap=[(4,6)] → result=4</span></code></pre>
+</div>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<ul><li>Time: O((n + q) log n) — 每个区间入堆出堆各一次</li><li>Space: O(n + q)</li></ul>
+
+<hr/>
+
+<h2>🔄 本模式回顾 / Pattern Block Review (6/6)</h2>
+
+<table><thead><tr><th>题</th><th>核心技巧</th><th>复杂度</th></tr></thead><tbody><tr><td>#252 Meeting Rooms</td><td>排序+遍历</td><td>O(n log n)</td></tr><tr><td>#57 Insert Interval</td><td>三段合并</td><td>O(n)</td></tr><tr><td>#56 Merge Intervals</td><td>排序+合并</td><td>O(n log n)</td></tr><tr><td>#435 Non-overlapping</td><td>贪心+排序终点</td><td>O(n log n)</td></tr><tr><td>#253 Meeting Rooms II</td><td>堆追踪结束时间</td><td>O(n log n)</td></tr><tr><td><strong>#1851 Min Interval</strong></td><td><strong>排序+扫描线+堆</strong></td><td><strong>O((n+q) log n)</strong></td></tr></tbody></table>
+
+<div class="diagram-block">**模式演进路径：** 简单遍历 → 贪心 → 堆 → 扫描线+堆</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://leetcode.com/problems/minimum-interval-to-include-each-query/</li><li>https://neetcode.io/problems/minimum-interval-including-query</li><li>https://cp-algorithms.com/geometry/intersecting_segments.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>你有很多不同长度的绳子，每根绳子标着它的起止时间。有人问你：在某个时间点，哪根覆盖了它的绳子最短？把绳子按起点排好队，用一个"最短优先"的袋子（堆）装上能覆盖当前时间的绳子，过期的扔掉，袋顶就是答案。</p>
+<p>You have ropes of different lengths labeled with start/end times. For each query time, find the shortest rope that covers it. Sort ropes by start, use a min-bag (heap) of active ropes, discard expired ones — the top is your answer.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-soft-skills">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-soft-skills" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🗣️</span>
+        <div>
+          <div class="section-header-title">🗣️ Soft Skills</div>
+          <div class="section-header-sub">🗣️ 软技能 / Soft Skills — Day 176 (综合 Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-soft-skills">
+        <h1>🗣️ 软技能 / Soft Skills — Day 176 (综合 Synthesis)</h1>
+
+<blockquote><strong>综合场景 / Synthesis Scenario:</strong> 你被要求在 6 周内从零到一搭建一个新团队，同时不能影响现有项目交付。</blockquote>
+
+<hr/>
+
+<h2>🎯 场景设定 / The Scenario</h2>
+
+<p><strong>面试官问：</strong> "假设你刚晋升为 Staff Engineer，CTO 告诉你：我们要在 Q1 结束前启动一个全新的平台团队（5人），你来负责。同时，你原来负责的核心系统 migration 还得按时交付。你怎么办？"</p>
+
+<p><strong>Interviewer:</strong> "You've just been promoted to Staff Engineer. The CTO tells you: we need to stand up a new platform team (5 people) by end of Q1, you're the lead. Your existing system migration still has to ship on time. Walk me through your approach."</p>
+
+<hr/>
+
+<h2>⭐ STAR 拆解 / STAR Breakdown</h2>
+
+<h3>Situation → 两个时钟同时走</h3>
+<p>你有两个相互竞争的优先级：组建团队（战略投资）vs. 按时交付（战术义务）。高层可见度极高，任何一个失败都很明显。</p>
+
+<h3>Task → 明确你的角色</h3>
+<p>Staff 级别的关键转变：<strong>你不再是唯一的执行者，你是系统的架构师——包括人的系统。</strong></p>
+<p>Your job is to design the <em>system</em> that delivers both outcomes, not to personally execute both.</p>
+
+<h3>Action → 分步策略</h3>
+
+<p><strong>Week 1: 建立双轨清晰度 / Dual-Track Clarity</strong></p>
+<div class="diagram-block">Migration Track:         Platform Team Track:
+─────────────────        ─────────────────────
+- 确认当前进度           - 获批 HC（Headcount）
+- 识别哪些工作可         - 写团队 Charter（1 页纸）
+  以 delegate           - 识别内部转岗候选人
+- 建立交付里程碑         - 确定 hiring bar</div>
+
+<p><strong>Week 2-4: 并行推进</strong></p>
+<ul><li>Migration：委托 2 名高级 IC 负责日常，你做 weekly unblock</li><li>Platform Team：面试 + 内部调动，同时写前 3 个季度 roadmap</li></ul>
+
+<p><strong>Week 5-6: 交接 + 启动</strong></p>
+<ul><li>Migration 进入收尾，做好 runbook</li><li>Platform team 有核心成员 → 举行 Kickoff</li></ul>
+
+<h3>Result → 量化</h3>
+<p>"Migration 按时交付（0 delay），Platform team 在 Week 7 有 3 名成员到岗，Q1 结束前达到 5 人满编，并完成了第一个 MVP。"</p>
+
+<hr/>
+
+<h2>❌ 坏答案 vs ✅ 好答案</h2>
+
+<table><thead><tr><th>❌ 常见错误</th><th>✅ Staff 级别回答</th></tr></thead><tbody><tr><td>"我会加班搞定两个"</td><td>"我会重新设计工作分配，让两条线都能独立推进"</td></tr><tr><td>"我先做完 migration 再管团队"</td><td>"两件事必须并行，我来做 tradeoff 决策"</td></tr><tr><td>"我会找 CTO 要更多资源"</td><td>"先用现有资源建框架，同时提出资源需求并量化影响"</td></tr><tr><td>只谈执行细节</td><td>谈 <strong>系统设计</strong>：delegation、信息流、决策权</td></tr></tbody></table>
+
+<hr/>
+
+<h2>🎯 Senior/Staff 加分点 / Senior Tips</h2>
+
+<ol><li><strong>主动澄清约束</strong>："这两件事哪个优先级更高，如果真的冲突了呢？" — 展现你会向上管理</li><li><strong>用框架思考</strong>："对我来说 Staff 的核心职责是提升组织杠杆，所以我的答案始终围绕 delegation 和 系统设计"</li><li><strong>量化 tradeoff</strong>："如果 migration 晚 2 周但平台团队提前启动，对公司全年影响是正还是负？"</li></ol>
+
+<hr/>
+
+<h2>💡 核心外卖 / Key Takeaways</h2>
+
+<ul><li>Staff+ 的价值 = 在<strong>不增加自己工作时间</strong>的前提下，让两条线都能成功</li><li>组建团队 = 设计人的系统（Charter, rituals, decision rights, information flow）</li><li>越高级，越要展示 <strong>系统思维</strong> 而非 <strong>英雄主义</strong></li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://staffeng.com/guides/staff-archetypes</li><li>https://lethain.com/how-to-do-less/</li><li>https://www.amazon.com/Elegant-Puzzle-Systems-Engineering-Management/dp/1732265186</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>两个老师同时布置作业：好学生不是两个都自己做，而是把其中一个分配给同学，自己负责检查和协调。Staff 工程师的价值就是这个——设计好系统，让两件事都能完成，而不是亲自把两件事都做完。</p>
+<p>Two teachers give homework at once: a smart student doesn't do both alone — they delegate one and coordinate. That's the Staff Engineer move: design the system so both things get done, not heroically do everything yourself.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-ai">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-ai" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🤖</span>
+        <div>
+          <div class="section-header-title">🤖 AI</div>
+          <div class="section-header-sub">🤖 AI — Day 176 (综合深化 Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-ai">
+        <h1>🤖 AI — Day 176 (综合深化 Synthesis)</h1>
+
+<blockquote><strong>综合主题 / Synthesis Topic:</strong> LLM 推理全链路优化 — KV Cache、投机解码、批处理的协同</blockquote>
+<blockquote>LLM Inference Optimization End-to-End — KV Cache + Speculative Decoding + Batching Together</blockquote>
+
+<hr/>
+
+<blockquote>⚠️ Web search unavailable (rate limited). Using deep synthesis mode across previously covered AI concepts.</blockquote>
+
+<hr/>
+
+<h2>🧩 为什么要整合这三个概念 / Why Synthesize These Three</h2>
+
+<p>我们学过：</p>
+<ul><li>Day 46：<strong>KV Cache</strong> — 避免重复计算 attention</li><li>Day 52：<strong>推理优化</strong> — Speculative Decoding 加速自回归生成</li><li>多个章节涉及 <strong>Batching</strong> 和吞吐量</li></ul>
+
+<p>但这三者如何<strong>协同工作</strong>？部署一个高吞吐 LLM 服务时，它们的关系是什么？</p>
+
+<p>We've covered KV Cache, Speculative Decoding, and Batching. But how do they interact in a real production inference server like vLLM?</p>
+
+<hr/>
+
+<h2>🏗️ 完整推理管道 / Full Inference Pipeline</h2>
+
+<div class="diagram-block">Incoming Requests
+       │
+       ▼
+┌──────────────────┐
+│  Request Batcher  │  ◀── Continuous Batching (不等批满就执行)
+│  (vLLM scheduler) │
+└──────┬───────────┘
+       │
+       ▼
+┌──────────────────────────────────┐
+│          Prefill Phase            │
+│  - 处理 prompt 的所有 token       │
+│  - 生成 KV Cache for prompt       │
+│  - 高并行度，GPU 利用率高          │
+└──────┬───────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────┐
+│          Decode Phase             │
+│  - 每次生成 1 token               │
+│  - 读取 KV Cache (memory bound!)  │
+│  - 用 Speculative Decoding 加速   │
+└──────┬───────────────────────────┘
+       │
+       ▼
+┌──────────────────┐
+│  PagedAttention   │  ◀── KV Cache 的物理内存分页管理
+│  (vLLM 核心)      │      类似 OS 虚拟内存
+└──────────────────┘</div>
+
+<hr/>
+
+<h2>💡 三个优化的协同原理 / How They Work Together</h2>
+
+<h3>1. KV Cache + PagedAttention</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 朴素 KV Cache 的问题：预分配最大长度，导致内存碎片&#10;# Naive: allocate max_seq_len * kv_size upfront → 70%+ memory waste&#10;&#10;# PagedAttention：按需分配页（类似 OS 分页）&#10;class PagedKVCache:&#10;    PAGE_SIZE = 16  # tokens per page&#10;    &#10;    def __init__(self, max_pages: int, num_heads: int, head_dim: int):&#10;        # Physical KV blocks&#10;        self.blocks = torch.zeros(max_pages, 2, PAGE_SIZE, num_heads, head_dim)&#10;        self.free_pages = list(range(max_pages))&#10;        self.seq_to_pages: dict[int, list[int]] = {}&#10;    &#10;    def allocate_page(self, seq_id: int) -&gt; int:&#10;        page = self.free_pages.pop()&#10;        self.seq_to_pages.setdefault(seq_id, []).append(page)&#10;        return page&#10;    &#10;    def free_sequence(self, seq_id: int):&#10;        &quot;&quot;&quot;O(1) KV cache reclamation on sequence completion&quot;&quot;&quot;&#10;        for page in self.seq_to_pages.pop(seq_id, []):&#10;            self.free_pages.append(page)&#10;&#10;# 效果：KV Cache 利用率从 ~30% → ~90%，支持更大 batch size">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 朴素 KV Cache 的问题：预分配最大长度，导致内存碎片</span>
+<span style="color:#5c6370;"># Naive: allocate max_seq_len * kv_size upfront → 70%+ memory waste</span>
+
+<span style="color:#5c6370;"># PagedAttention：按需分配页（类似 OS 分页）</span>
+<span style="color:#c678dd;">class</span> PagedKVCache:
+    PAGE_SIZE = <span style="color:#56b6c2;">16</span>  <span style="color:#5c6370;"># tokens per page</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self, max_pages: int, num_heads: int, head_dim: int):
+        <span style="color:#5c6370;"># Physical KV blocks</span>
+        self.blocks = torch.zeros(max_pages, <span style="color:#56b6c2;">2</span>, PAGE_SIZE, num_heads, head_dim)
+        self.free_pages = list(range(max_pages))
+        self.seq_to_pages: dict[int, list[int]] = {}
+    
+    <span style="color:#c678dd;">def</span> allocate_page(self, seq_id: int) -&gt; int:
+        page = self.free_pages.pop()
+        self.seq_to_pages.setdefault(seq_id, []).append(page)
+        <span style="color:#c678dd;">return</span> page
+    
+    <span style="color:#c678dd;">def</span> free_sequence(self, seq_id: int):
+        <span style="color:#e5c07b;">"""O(1) KV cache reclamation on sequence completion"""</span>
+        <span style="color:#c678dd;">for</span> page <span style="color:#c678dd;">in</span> self.seq_to_pages.pop(seq_id, []):
+            self.free_pages.append(page)
+
+<span style="color:#5c6370;"># 效果：KV Cache 利用率从 ~30% → ~90%，支持更大 batch size</span></code></pre>
+</div>
+
+<h3>2. Speculative Decoding 在 Batch 中的挑战</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Speculative Decoding 原理：&#10;# - Draft model (小模型) 快速生成 K 个 token&#10;# - Target model (大模型) 一次性验证所有 K 个 token&#10;# - 加速比 ≈ acceptance_rate × K&#10;&#10;# 在批处理中的问题：不同序列的接受率不同&#10;# 解法：per-sequence speculation length 动态调整&#10;&#10;def speculative_step(draft_model, target_model, sequences: list[Sequence]):&#10;    results = []&#10;    for seq in sequences:&#10;        # Draft: generate K candidate tokens&#10;        draft_tokens = draft_model.generate(seq.context, k=4)&#10;        &#10;        # Target: verify all K tokens in ONE forward pass&#10;        # (同等 FLOPs，但生成了最多 K 个 token!)&#10;        logits = target_model.forward(seq.context + draft_tokens)&#10;        &#10;        # Accept/reject each draft token&#10;        accepted = []&#10;        for i, (draft_tok, logit) in enumerate(zip(draft_tokens, logits)):&#10;            if accept_criterion(draft_tok, logit):  # temperature sampling&#10;                accepted.append(draft_tok)&#10;            else:&#10;                # Sample from corrected distribution at this position&#10;                accepted.append(sample(logit))&#10;                break&#10;        &#10;        results.append(accepted)&#10;    return results&#10;&#10;# 实际加速：Llama-70B + Llama-7B draft → 约 2-3x 吞吐提升">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Speculative Decoding 原理：</span>
+<span style="color:#5c6370;"># - Draft model (小模型) 快速生成 K 个 token</span>
+<span style="color:#5c6370;"># - Target model (大模型) 一次性验证所有 K 个 token</span>
+<span style="color:#5c6370;"># - 加速比 ≈ acceptance_rate × K</span>
+
+<span style="color:#5c6370;"># 在批处理中的问题：不同序列的接受率不同</span>
+<span style="color:#5c6370;"># 解法：per-sequence speculation length 动态调整</span>
+
+<span style="color:#c678dd;">def</span> speculative_step(draft_model, target_model, sequences: list[Sequence]):
+    results = []
+    <span style="color:#c678dd;">for</span> seq <span style="color:#c678dd;">in</span> sequences:
+        <span style="color:#5c6370;"># Draft: generate K candidate tokens</span>
+        draft_tokens = draft_model.generate(seq.context, k=<span style="color:#56b6c2;">4</span>)
+        
+        <span style="color:#5c6370;"># Target: verify all K tokens in ONE forward pass</span>
+        <span style="color:#5c6370;"># (同等 FLOPs，但生成了最多 K 个 token!)</span>
+        logits = target_model.forward(seq.context + draft_tokens)
+        
+        <span style="color:#5c6370;"># Accept/reject each draft token</span>
+        accepted = []
+        <span style="color:#c678dd;">for</span> i, (draft_tok, logit) <span style="color:#c678dd;">in</span> enumerate(zip(draft_tokens, logits)):
+            <span style="color:#c678dd;">if</span> accept_criterion(draft_tok, logit):  <span style="color:#5c6370;"># temperature sampling</span>
+                accepted.append(draft_tok)
+            <span style="color:#c678dd;">else</span>:
+                <span style="color:#5c6370;"># Sample from corrected distribution at this position</span>
+                accepted.append(sample(logit))
+                <span style="color:#c678dd;">break</span>
+        
+        results.append(accepted)
+    <span style="color:#c678dd;">return</span> results
+
+<span style="color:#5c6370;"># 实际加速：Llama-70B + Llama-7B draft → 约 2-3x 吞吐提升</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>📊 实际部署数字 / Real-World Numbers</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="vLLM (Llama-70B, A100 80GB × 4):&#10;&#10;无优化:          ~15 tokens/sec/req, batch=1&#10;+ Continuous Batching: ~15 tok/s/req, batch=32, throughput ×20&#10;+ PagedAttention:      内存节省 ~40%, 支持更长序列&#10;+ Speculative Decoding: 单请求延迟降低 ~40%&#10;&#10;关键洞察：&#10;- Throughput (吞吐) 和 Latency (延迟) 是对立的&#10;- Continuous batching 提高吞吐但增加排队延迟&#10;- Speculative decoding 降低延迟但增加计算（draft model）&#10;- PagedAttention 两者都受益（更大 batch + 更少 OOM）">Copy</button>
+  <pre><code class="language-text">vLLM (Llama-70B, A100 80GB × 4):
+
+无优化:          ~15 tokens/sec/req, batch=1
++ Continuous Batching: ~15 tok/s/req, batch=32, throughput ×20
++ PagedAttention:      内存节省 ~40%, 支持更长序列
++ Speculative Decoding: 单请求延迟降低 ~40%
+
+关键洞察：
+- Throughput (吞吐) 和 Latency (延迟) 是对立的
+- Continuous batching 提高吞吐但增加排队延迟
+- Speculative decoding 降低延迟但增加计算（draft model）
+- PagedAttention 两者都受益（更大 batch + 更少 OOM）</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔗 与其他已学概念的联系</h2>
+
+<table><thead><tr><th>今日深化</th><th>联系</th><th>之前学过</th></tr></thead><tbody><tr><td>PagedAttention</td><td>操作系统概念</td><td>OS 虚拟内存分页</td></tr><tr><td>Continuous Batching</td><td>调度算法</td><td>Task Scheduler (Day 84)</td></tr><tr><td>Draft model</td><td>知识蒸馏</td><td>Knowledge Distillation (Day 56)</td></tr><tr><td>KV Cache</td><td>缓存策略</td><td>Caching Strategies (Day 6)</td></tr></tbody></table>
+
+<hr/>
+
+<h2>🏃 可运行代码 / Runnable Demo</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install vllm  (requires CUDA GPU)&#10;# 或用这个 CPU 模拟来理解概念:&#10;&#10;import time&#10;&#10;def simulate_speculative_decoding(acceptance_rate: float = 0.8, k: int = 4):&#10;    &quot;&quot;&quot;Simulate speedup from speculative decoding&quot;&quot;&quot;&#10;    # Without speculation: 1 target call per token&#10;    tokens_to_generate = 100&#10;    &#10;    # Autoregressive baseline: 1 step per token&#10;    baseline_steps = tokens_to_generate&#10;    &#10;    # Speculative: draft k tokens, verify in 1 step&#10;    # Expected accepted tokens per step = k * acceptance_rate (geometric approx)&#10;    expected_tokens_per_step = sum(&#10;        acceptance_rate**i for i in range(k)&#10;    )&#10;    speculative_steps = tokens_to_generate / expected_tokens_per_step&#10;    &#10;    speedup = baseline_steps / speculative_steps&#10;    print(f&quot;Acceptance rate: {acceptance_rate:.0%}&quot;)&#10;    print(f&quot;Speculation length k: {k}&quot;)&#10;    print(f&quot;Expected speedup: {speedup:.2f}x&quot;)&#10;    print(f&quot;Steps: {baseline_steps} → {speculative_steps:.0f}&quot;)&#10;&#10;simulate_speculative_decoding(0.8, 4)   # → ~3.0x&#10;simulate_speculative_decoding(0.6, 4)   # → ~2.2x&#10;simulate_speculative_decoding(0.9, 8)   # → ~5.7x">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install vllm  (requires CUDA GPU)</span>
+<span style="color:#5c6370;"># 或用这个 CPU 模拟来理解概念:</span>
+
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">def</span> simulate_speculative_decoding(acceptance_rate: float = <span style="color:#56b6c2;">0.8</span>, k: int = <span style="color:#56b6c2;">4</span>):
+    <span style="color:#e5c07b;">"""Simulate speedup from speculative decoding"""</span>
+    <span style="color:#5c6370;"># Without speculation: 1 target call per token</span>
+    tokens_to_generate = <span style="color:#56b6c2;">100</span>
+    
+    <span style="color:#5c6370;"># Autoregressive baseline: 1 step per token</span>
+    baseline_steps = tokens_to_generate
+    
+    <span style="color:#5c6370;"># Speculative: draft k tokens, verify in 1 step</span>
+    <span style="color:#5c6370;"># Expected accepted tokens per step = k * acceptance_rate (geometric approx)</span>
+    expected_tokens_per_step = sum(
+        acceptance_rate**i <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(k)
+    )
+    speculative_steps = tokens_to_generate / expected_tokens_per_step
+    
+    speedup = baseline_steps / speculative_steps
+    print(f<span style="color:#e5c07b;">"Acceptance rate: {acceptance_rate:.0%}"</span>)
+    print(f<span style="color:#e5c07b;">"Speculation length k: {k}"</span>)
+    print(f<span style="color:#e5c07b;">"Expected speedup: {speedup:.2f}x"</span>)
+    print(f<span style="color:#e5c07b;">"Steps: {baseline_steps} → {speculative_steps:.0f}"</span>)
+
+simulate_speculative_decoding(<span style="color:#56b6c2;">0.8</span>, <span style="color:#56b6c2;">4</span>)   <span style="color:#5c6370;"># → ~3.0x</span>
+simulate_speculative_decoding(<span style="color:#56b6c2;">0.6</span>, <span style="color:#56b6c2;">4</span>)   <span style="color:#5c6370;"># → ~2.2x</span>
+simulate_speculative_decoding(<span style="color:#56b6c2;">0.9</span>, <span style="color:#56b6c2;">8</span>)   <span style="color:#5c6370;"># → ~5.7x</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://vllm.ai/blog/2023/06/20/vllm.html</li><li>https://arxiv.org/abs/2305.13245 (PagedAttention)</li><li>https://arxiv.org/abs/2302.01318 (Speculative Decoding)</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>餐厅出餐优化：KV Cache 是把常用配料预先摆好（不用每次重新拿）；投机解码是让学徒先出 4 道菜，大厨统一检查一次（比大厨一道道出快多了）；Continuous Batching 是不等桌子坐满就开始做，让厨房一直忙着。三个一起用，同样的厨房能服务 10 倍的客人。</p>
+<p>Restaurant optimization: KV Cache = pre-staging ingredients; Speculative Decoding = apprentice pre-cooks 4 dishes, chef verifies once; Continuous Batching = start cooking before the table is full. Together, they let the same kitchen serve 10x the customers.</p>
+
+<div class="attention-card">
+  <h3>Attention Heatmap</h3>
+  <p>When the model processes <code>it</code>, it attends most strongly to <code>animal</code>.</p>
+  <div class="heatmap-wrap">
+    <table class="heatmap">
+      <thead>
+        <tr>
+          <th></th>
+          <th class="heatmap-axis">The</th><th class="heatmap-axis">animal</th><th class="heatmap-axis">didnt</th><th class="heatmap-axis">cross</th><th class="heatmap-axis">the</th><th class="heatmap-axis">street</th><th class="heatmap-axis">because</th><th class="heatmap-axis">it</th><th class="heatmap-axis">was</th><th class="heatmap-axis">too</th><th class="heatmap-axis">tired</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th class="heatmap-axis row-label">it →</th>
+          <td><div class="heatmap-cell" title="The: 0.02" aria-label="The attention weight 0.02" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="animal: 0.86" aria-label="animal attention weight 0.86" style="background:rgba(167, 139, 250, 0.86);"></div></td><td><div class="heatmap-cell" title="didnt: 0.03" aria-label="didnt attention weight 0.03" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="cross: 0.04" aria-label="cross attention weight 0.04" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="the: 0.02" aria-label="the attention weight 0.02" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="street: 0.08" aria-label="street attention weight 0.08" style="background:rgba(167, 139, 250, 0.08);"></div></td><td><div class="heatmap-cell" title="because: 0.05" aria-label="because attention weight 0.05" style="background:rgba(167, 139, 250, 0.05);"></div></td><td><div class="heatmap-cell" title="it: 0.03" aria-label="it attention weight 0.03" style="background:rgba(167, 139, 250, 0.04);"></div></td><td><div class="heatmap-cell" title="was: 0.07" aria-label="was attention weight 0.07" style="background:rgba(167, 139, 250, 0.07);"></div></td><td><div class="heatmap-cell" title="too: 0.10" aria-label="too attention weight 0.10" style="background:rgba(167, 139, 250, 0.10);"></div></td><td><div class="heatmap-cell" title="tired: 0.30" aria-label="tired attention weight 0.30" style="background:rgba(167, 139, 250, 0.30);"></div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+      </div>
+    </div>
+</main>
+
+<footer>
+  <a href="../archive.html">← Back to Archive</a> ·
+  <a href="../index.html">byte-by-byte home</a> ·
+  <a href="https://github.com/YushengAuggie/byte-by-byte">GitHub</a>
+  <br/><br/>
+  <span style="opacity:0.5; font-size:0.8rem;">
+    A little bit every day. A lot over time. 🧠 · MIT License
+  </span>
+</footer>
+
+<script>
+function toggleSection(header) {
+  const isOpen = header.classList.toggle('open');
+  header.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  const content = header.nextElementSibling;
+  content.classList.toggle('open');
+}
+
+document.querySelectorAll('.copy-btn').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const text = button.getAttribute('data-copy').replace(/&#10;/g, '\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      const original = button.textContent;
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = original; }, 1200);
+    } catch (err) {
+      button.textContent = 'Failed';
+      setTimeout(() => { button.textContent = 'Copy'; }, 1200);
+    }
+  });
+});
+
+document.querySelectorAll('[data-flexbox-playground]').forEach((playground) => {
+  const demo = playground.querySelector('[data-playground-demo]');
+  const controls = playground.querySelectorAll('[data-control]');
+  const applyState = () => {
+    const direction = playground.querySelector('[data-control="flex-direction"]').value;
+    demo.style.justifyContent = playground.querySelector('[data-control="justify-content"]').value;
+    demo.style.alignItems = playground.querySelector('[data-control="align-items"]').value;
+    demo.style.flexDirection = direction;
+    demo.classList.toggle('column', direction === 'column');
+  };
+  controls.forEach((control) => control.addEventListener('change', applyState));
+  applyState();
+});
+</script>
+
+</body>
+</html>
