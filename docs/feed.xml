@@ -5,8 +5,643 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 23 Dec 2026 16:12:21 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 16:11:45 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-24</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-24</guid>
+      <pubDate>Thu, 24 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 177 (Synthesis)</h2>
+<p><strong>架构演进决策框架：你真的需要微服务吗？</strong></p>
+<p><em>Synthesis across 60 covered topics · ~3 min read</em></p>
+
+<hr/>
+
+<h2>想象你在设计...</h2>
+
+<p>你是一家初创公司新上任的 Staff Engineer。上一个架构是两年前的 Django monolith，现在每天 100 万请求，数据库 p99 飙到 2 秒，团队扩展到 15 人。CEO 说要&quot;拆微服务&quot;——你该怎么办？</p>
+
+<p><em>You&#x27;re the first Staff Engineer at a fast-growing startup. The monolith is creaking, the CEO says &quot;do microservices.&quot; What do you actually do?</em></p>
+
+<hr/>
+
+<h2>核心决策框架 / Decision Framework</h2>
+
+<p>经过60个系统设计主题，所有架构决策本质上围绕三个维度：</p>
+
+<h3>维度 1：流量 (Traffic)</h3>
+<p><em>(覆盖主题: Load Balancing, Caching, CDN, Rate Limiting)</em></p>
+
+<pre><code>
+&lt; 10K RPS    → 单机 + 读写分离 (Replication)
+10K-100K RPS → Horizontal scale + Cache layer (Redis)
+&gt; 100K RPS   → Sharding + CDN + Edge caching
+</code></pre>
+
+<p><strong>关键洞察:</strong> 大多数公司永远到不了需要 sharding 的规模。过早优化的代价 = 复杂度税。</p>
+
+<h3>维度 2：数据 (Data)</h3>
+<p><em>(覆盖主题: SQL vs NoSQL, CAP Theorem, Consistency, Distributed Cache)</em></p>
+
+<pre><code>
+需要 ACID 事务           → PostgreSQL / MySQL
+需要高写吞吐 + 最终一致性  → Cassandra / DynamoDB
+需要文档/灵活 schema      → MongoDB
+需要低延迟 + 简单 KV      → Redis / DynamoDB
+时序数据 + 聚合查询        → InfluxDB / TimescaleDB
+</code></pre>
+
+<p><strong>CAP 三角的实践法则:</strong></p>
+<p>- 金融/支付系统 → 选 CP (宁可不可用，不能不一致)</p>
+<p>- 社交/推荐系统 → 选 AP (短暂不一致没关系)</p>
+<p>- 配置/协调系统 → 选 CP (etcd, Zookeeper)</p>
+
+<h3>维度 3：团队 (Team)</h3>
+<p><em>(覆盖主题: Microservices vs Monolith, API Gateway, Service Mesh)</em></p>
+
+<pre><code>
+&lt; 20 人  → Monolith (加 Caching + Read Replicas 足够了)
+20-50 人 → Modular Monolith 或 2-3 核心服务
+50+ 人   → Microservices (用 Strangler Fig Pattern 迁移)
+</code></pre>
+
+<hr/>
+
+<h2>ASCII 决策树 / Architecture Decision Tree</h2>
+
+<pre><code>
+                    你是否有 50+ 工程师？
+                    /                  \
+                 NO                    YES
+                 |                      |
+        流量 &gt; 1M DAU?           独立部署需求明确？
+          /       \                /          \
+        NO        YES            NO           YES
+        |          |             |             |
+   Monolith    Modular      先建边界        Microservices
+   + Cache    Monolith      再拆分          + Service Mesh
+              + DB分离                      + API Gateway
+</code></pre>
+
+<hr/>
+
+<h2>为什么这样设计 / Key Tradeoffs</h2>
+
+<p>| 架构 | 优势 | 劣势 | 适用场景 |</p>
+<p>|------|------|------|----------|</p>
+<p>| Monolith | 简单、事务容易、调试方便 | 扩展受限、部署耦合 | &lt; 20 人，早期阶段 |</p>
+<p>| Modular Monolith | 保持简单 + 清晰边界 | 仍然单点部署 | 20-50 人 |</p>
+<p>| Microservices | 独立扩展、独立部署 | 分布式复杂度、运维成本高 | 50+ 人，明确边界 |</p>
+
+<hr/>
+
+<h2>别踩这个坑 / Common Mistakes</h2>
+
+<p><strong>❌ 分布式单体 (Distributed Monolith)</strong> — 最坏的两个世界：</p>
+<p>- 拆了微服务，但服务之间强耦合、同步调用链太长</p>
+<p>- 有了分布式系统的复杂度，却没有独立部署的好处</p>
+<p>- 征兆：修一个功能需要同时部署 5 个服务</p>
+
+<p><strong>❌ 忽视运维基础设施</strong> — 微服务需要配套：</p>
+<p>- 分布式追踪 (Jaeger/Zipkin — Day 68)</p>
+<p>- 集中式日志 (ELK — Day 43)</p>
+<p>- 健康检查 + 熔断器 (Circuit Breaker)</p>
+<p>- 服务发现 (Consul/etcd)</p>
+
+<p><strong>❌ 没有定义服务边界就拆分</strong> — 边界应该按业务能力划分，而不是按技术层划分</p>
+
+<hr/>
+
+<h2>综合结论 / The Synthesis</h2>
+
+<p>60 个系统设计主题背后的统一原则：</p>
+
+<p>&gt; <strong>架构是权衡的艺术，不是技术的堆砌。</strong></p>
+<p>&gt; <em>Architecture is the art of tradeoffs, not the accumulation of technologies.</em></p>
+
+<p><strong>Netflix/Uber/Airbnb 的共同路径:</strong></p>
+<pre><code>
+Monolith → 增加 Cache → 增加 Read Replicas → 垂直拆分 → 水平扩展
+</code></pre>
+<p>没有一家公司从零开始就是微服务。演化，不是革命。</p>
+
+<p><strong>面试黄金法则:</strong></p>
+<p>1. 先估算规模 (back-of-envelope)</p>
+<p>2. 从简单开始，逐步演进</p>
+<p>3. 解释每一个权衡的理由</p>
+<p>4. 说出你会监控什么指标</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://martinfowler.com/articles/microservices.html — Martin Fowler&#x27;s original microservices article</p>
+<p>- https://www.infoq.com/articles/monolith-defense/ — In defense of the monolith</p>
+<p>- https://sre.google/sre-book/table-of-contents/ — Google SRE Book (operational best practices)</p>
+
+<h2>🧒 ELI5</h2>
+<p>想象你开了一家餐厅。最开始你一个人又做菜又收钱又端盘子（monolith）。生意好了，你雇了专门的收银员（拆了付款服务）。再后来每个部门有自己的经理（微服务）。但如果餐厅只有你和两个朋友，三个经理只会让大家在开会上浪费时间。</p>
+
+<p><em>Think of it like a restaurant: one cook does everything when you&#x27;re small. As you grow, you hire specialists. But if it&#x27;s just you and two friends, three managers just means too many meetings.</em></p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 177</h2>
+<p><strong>#202 Happy Number (Easy) — Math &amp; Geometry</strong></p>
+
+<p>🧩 <strong>新模式 / New Pattern: 数学与几何模式</strong></p>
+<p>📍 This block: 8 problems</p>
+
+<p><strong>什么时候用 / When to use:</strong> 数学规律、位运算技巧、矩阵变换、数字操作</p>
+<p><strong>识别信号 / Signals:</strong> &quot;power of&quot;, &quot;rotate matrix&quot;, &quot;spiral&quot;, &quot;happy number&quot;, &quot;plus one&quot;, &quot;digit manipulation&quot;</p>
+
+<p><strong>通用模版 / Template:</strong></p>
+<pre><code>
+# Pattern: Detect cycle in number transformation (Floyd&#x27;s or Set)
+def has_cycle_set(n):
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        n = transform(n)
+    return n == 1
+
+# Pattern: Floyd&#x27;s Cycle Detection (O(1) space)
+slow = fast = n
+while True:
+    slow = transform(slow)
+    fast = transform(transform(fast))
+    if slow == fast:
+        break
+</code></pre>
+
+<p><strong>核心洞察 / Key Insight:</strong> 数学题靠观察规律 — 先手算几个例子找 pattern。不是死记公式，是归纳思维。</p>
+
+<hr/>
+
+<h2>题目 / Problem</h2>
+
+<p>🔗 [LeetCode #202](https://leetcode.com/problems/happy-number/) 🟢 Easy</p>
+<p>📹 [NeetCode Solution](https://www.youtube.com/watch?v=ljz85bxOYJ0)</p>
+
+<p><strong>真实类比 / Real-World Analogy:</strong></p>
+<p>想象你在追踪一个病毒传播链。每个节点感染后计算一个新节点。如果链条最终到达 &quot;node 1&quot;（消灭），这是 happy path。如果进入循环 —— 病毒永不消灭。检测循环，就是这道题的核心。</p>
+
+<p><em>Track a virus propagation chain — if it reaches node 1, it terminates. If it loops, it spreads forever. Detect the loop.</em></p>
+
+<p><strong>Happy Number 规则:</strong></p>
+<p>1. 把一个数的每位数字平方后相加</p>
+<p>2. 重复这个过程</p>
+<p>3. 如果最终等于 1 → Happy Number ✅</p>
+<p>4. 如果进入循环（永远到不了 1）→ Not Happy ❌</p>
+
+<pre><code>
+19 → 1²+9² = 82 → 8²+2² = 68 → 6²+8² = 100 → 1²+0²+0² = 1 ✅
+4  → 4² = 16 → 1²+6² = 37 → 3²+7² = 58 → 5²+8² = 89 → ... → 4 (cycle!)
+</code></pre>
+
+<hr/>
+
+<h2>映射到模版 / Map to Template</h2>
+
+<p><strong>方法1: HashSet (简单直觉)</strong></p>
+<pre><code>
+def isHappy(n: int) -&gt; bool:
+    def sum_of_squares(num: int) -&gt; int:
+        total = 0
+        while num &gt; 0:
+            digit = num % 10      # extract last digit
+            total += digit * digit
+            num //= 10            # remove last digit
+        return total
+    
+    seen = set()
+    while n != 1:
+        if n in seen:
+            return False          # cycle detected!
+        seen.add(n)
+        n = sum_of_squares(n)
+    return True
+
+# Trace for n=19:
+# seen={}, n=19 → n=82
+# seen={19}, n=82 → n=68
+# seen={19,82}, n=68 → n=100
+# seen={19,82,68}, n=100 → n=1
+# n==1 → True ✅
+</code></pre>
+
+<p><strong>方法2: Floyd&#x27;s Cycle Detection (O(1) space — 模版直接应用)</strong></p>
+<pre><code>
+def isHappy(n: int) -&gt; bool:
+    def sum_sq(x):
+        total = 0
+        while x:
+            total += (x % 10) ** 2
+            x //= 10
+        return total
+    
+    slow = n
+    fast = sum_sq(n)              # fast starts one step ahead
+    
+    while fast != 1 and slow != fast:
+        slow = sum_sq(slow)       # moves 1 step
+        fast = sum_sq(sum_sq(fast))  # moves 2 steps
+    
+    return fast == 1              # if fast==1, it&#x27;s happy
+</code></pre>
+
+<p><strong>复杂度 / Complexity:</strong></p>
+<p>- HashSet: Time O(log n), Space O(log n)</p>
+<p>- Floyd&#x27;s: Time O(log n), Space O(1)</p>
+
+<hr/>
+
+<h2>举一反三 / Pattern Connections</h2>
+
+<p>这个 block 的 8 道题都是数学模式，但各自的核心技巧不同：</p>
+
+<p>| 题目 | 核心技巧 |</p>
+<p>|------|----------|</p>
+<p>| <strong>#202 Happy Number</strong> ← 今天 | Floyd&#x27;s cycle / HashSet |</p>
+<p>| #66 Plus One | Carry propagation (进位) |</p>
+<p>| #48 Rotate Image | 先转置再反转 (transpose + reverse) |</p>
+<p>| #54 Spiral Matrix | 四方向模拟 + 边界收缩 |</p>
+<p>| #73 Set Matrix Zeroes | 用第一行/列做标记位 |</p>
+<p>| #50 Pow(x, n) | 快速幂 (fast exponentiation) |</p>
+<p>| #43 Multiply Strings | 模拟竖式乘法 |</p>
+<p>| #2013 Detect Squares | HashMap 计数 + 枚举对角 |</p>
+
+<p><strong>关键共性:</strong> 每道题都需要先手算几个例子，从中归纳出规律，然后编码。</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://leetcode.com/problems/happy-number/ — Problem statement</p>
+<p>- https://en.wikipedia.org/wiki/Happy_number — Mathematical background</p>
+<p>- https://cs.stackexchange.com/questions/10360/floyds-cycle-detection-algorithm — Floyd&#x27;s algorithm explained</p>
+
+<h2>🧒 ELI5</h2>
+<p>想象一个数字游戏：把数字的每位平方加起来，得到新数，再重复。如果你最终走到 1，你赢了！如果你发现自己走到了以前走过的数，你就困在圈子里出不来了。Floyd 的算法就像两只乌龟在圈子上跑，一只快一只慢，快的一定会追上慢的。</p>
+
+<p><em>It&#x27;s like a number game where you square each digit and add them up. If you reach 1, you win! Floyd&#x27;s trick: run a slow and fast pointer — if there&#x27;s a loop, fast will lap slow.</em></p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 177 (Synthesis)</h2>
+<p><strong>Staff Engineer 场景：你是否应该重写整个系统？</strong></p>
+<p><em>Senior/Staff-level behavioral synthesis · ~2 min read</em></p>
+
+<hr/>
+
+<h2>场景 / The Scenario</h2>
+
+<p>&gt; 你接手一个五年历史的 Python monolith。代码质量差，没有测试，每次上线都是噩梦。两个工程师力主&quot;全部重写&quot;，产品说不能停，CEO 说明年要上市。你会怎么做？</p>
+
+<p><em>You inherit a 5-year-old Python monolith. No tests, bad code, every deploy is a nightmare. Two engineers want a full rewrite; product says can&#x27;t stop; CEO says IPO next year. What do you do?</em></p>
+
+<hr/>
+
+<h2>为什么这个问题重要 / Why This Matters</h2>
+
+<p>这道题考察的不是技术决策，而是：</p>
+<p>- <strong>你如何在约束下做判断</strong> (judgment under constraints)</p>
+<p>- <strong>你是否能平衡短期痛点与长期债务</strong> (short-term pain vs long-term debt)</p>
+<p>- <strong>你是否有勇气说出不受欢迎的真相</strong> (courage to say the uncomfortable truth)</p>
+
+<p>Staff Engineer 和 Senior Engineer 最大区别：Senior 会告诉你如何重写；<strong>Staff 会告诉你是否应该重写</strong>。</p>
+
+<hr/>
+
+<h2>STAR 框架 / STAR Breakdown</h2>
+
+<h3>Situation（情境）</h3>
+<p>描述规模和紧迫性：多少行代码？多少工程师？上市时间线？每次部署有多痛？量化它。</p>
+
+<h3>Task（任务）</h3>
+<p>你被期待做什么？是技术负责人？是刚加入的 Staff？身份不同，策略不同。</p>
+
+<h3>Action（行动） — ⭐ 这是重点</h3>
+
+<p><strong>❌ 错误做法:</strong></p>
+<pre><code>
+&quot;我们决定重写整个系统，使用现代化微服务架构...&quot;
+</code></pre>
+<p>- 大爆炸重写的失败率极高 (Netscape、第二系统综合症)</p>
+<p>- 在 IPO 窗口期重写 = 商业自杀</p>
+
+<p><strong>✅ 正确框架 (Strangler Fig Pattern):</strong></p>
+<pre><code>
+1. 先止血 — 解决最痛的 2-3 个部署问题（CI/CD，测试覆盖）
+2. 画边界 — 识别可以独立替换的模块（不是全部）
+3. 建新路 — 新功能用新方式写，旧代码保持稳定
+4. 渐进替换 — 一次替换一个模块，每次都可回滚
+5. 量化进展 — MTTR, 部署频率, 测试覆盖率作为 KPIs
+</code></pre>
+
+<p><strong>向上沟通的关键:</strong></p>
+<p>- &quot;全部重写&quot;是一个 2 年的赌注；&quot;渐进现代化&quot;是一个 6 个月见效的计划</p>
+<p>- 给 CEO 的 frame：&quot;我们在修引擎，飞机不会停飞&quot;</p>
+
+<h3>Result（结果）</h3>
+<p>量化：部署频率从每月 → 每周，测试覆盖率从 0% → 60%，incident 减少 X%。</p>
+
+<hr/>
+
+<h2>❌ Bad vs ✅ Good</h2>
+
+<p>| | Bad | Good |</p>
+<p>|---|-----|------|</p>
+<p>| 对全局 | &quot;技术债太多，必须重写&quot; | &quot;我们需要识别哪些债务真的阻碍速度&quot; |</p>
+<p>| 对团队 | 允许重写争论无限进行 | 设置决策 deadline，提出具体方案 |</p>
+<p>| 对产品 | &quot;这是技术决策，你们不懂&quot; | &quot;重写意味着 6 个月没有新功能，这可接受吗？&quot; |</p>
+<p>| 对结果 | 凭感觉说&quot;好多了&quot; | 用指标证明：deploy time, MTTR, test coverage |</p>
+
+<hr/>
+
+<h2>Senior/Staff 升级技巧</h2>
+
+<p><strong>Senior 答法:</strong> 专注在技术方案 (how to refactor)</p>
+<p><strong>Staff 答法:</strong> 把问题框架成业务决策 (should we? when? at what cost?)</p>
+
+<p>在 Staff 面试里，被考察的是：</p>
+<p>- 你有没有历史上做过大规模代码库迁移？</p>
+<p>- 你如何 align 多个 stakeholder（产品、管理层、工程师）？</p>
+<p>- 你如何衡量成功？</p>
+
+<hr/>
+
+<h2>Key Takeaways / 核心要点</h2>
+<p>1. <strong>Big bang rewrites almost always fail</strong> — 渐进式替换更可靠</p>
+<p>2. <strong>Frame technical decisions in business terms</strong> — IPO 期间的风险是业务风险</p>
+<p>3. <strong>Measure, don&#x27;t feel</strong> — 用数据驱动决策，不用直觉</p>
+<p>4. <strong>Courage &gt; consensus</strong> — Staff 要敢说&quot;不&quot;，但要给出替代方案</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://martinfowler.com/bliki/StranglerFigApplication.html — Strangler Fig Pattern</p>
+<p>- https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/ — Joel&#x27;s &quot;never rewrite&quot; classic</p>
+<p>- https://staffeng.com/guides/staff-archetypes — Staff Engineer archetypes</p>
+
+<h2>🧒 ELI5</h2>
+<p>重写整个系统就像你决定在开车去医院的路上换发动机。渐进式现代化是在路边加个备胎，然后慢慢改进——飞机飞行中修引擎，但每次只换一个零件。</p>
+
+<p><em>Rewriting a system is like swapping the engine while driving to the hospital. Incremental modernization is fixing one part at a time while the plane stays in the air.</em></p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🎨 Frontend / Python Craft — Day 177 (Synthesis)</h2>
+<p><strong>Python 内存模型深度综合：从 GIL 到 GC 到生产优化</strong></p>
+<p><em>Expert synthesis across covered Python internals · ~2 min read</em></p>
+
+<hr/>
+
+<h2>场景 / Real Scenario</h2>
+
+<p>你在做一个高并发 Python 服务，profiler 显示内存占用持续增长，CPU 也没打满。你怀疑有内存泄漏，但不确定是 GC 问题、循环引用、还是线程问题。你怎么系统性诊断？</p>
+
+<p><em>Your Python service has creeping memory and CPU is idle. Memory leak? GC? Reference cycles? Thread issue? Here&#x27;s the systematic diagnosis flow.</em></p>
+
+<hr/>
+
+<h2>Python 内存模型全景 / Complete Memory Model</h2>
+
+<pre><code>
+Python Object Lifecycle:
+┌─────────────────────────────────────────────┐
+│  Reference Counting (Primary GC)            │
+│  ob_refcnt == 0 → immediate deallocation    │
+├─────────────────────────────────────────────┤
+│  Cyclic GC (Secondary — covers Day 73)      │
+│  Detects &amp; breaks reference cycles          │
+│  3 generations: gen0 (new) → gen2 (old)     │
+├─────────────────────────────────────────────┤
+│  Memory Allocator                           │
+│  Small objects (≤512B) → pymalloc arena     │
+│  Large objects → malloc() directly          │
+└─────────────────────────────────────────────┘
+</code></pre>
+
+<hr/>
+
+<h2>诊断流程 / Diagnosis Runbook</h2>
+
+<pre><code>
+import tracemalloc
+import gc
+import sys
+
+# Step 1: 找出内存增长来自哪里
+tracemalloc.start()
+# ... run your code ...
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(&#x27;lineno&#x27;)
+for stat in top_stats[:10]:
+    print(stat)
+
+# Step 2: 找循环引用
+gc.collect()
+print(f&quot;Unreachable objects: {len(gc.garbage)}&quot;)
+
+# Step 3: 找大对象
+# 看哪些类型占了最多内存
+import objgraph
+objgraph.show_most_common_types(limit=10)
+
+# Step 4: 检查引用链（谁持有这个对象？）
+import weakref
+refs = gc.get_referrers(suspicious_object)
+</code></pre>
+
+<hr/>
+
+<h2>常见内存泄漏模式 / Common Leak Patterns</h2>
+
+<p><strong>❌ Pattern 1: 全局字典无限增长</strong></p>
+<pre><code>
+# BAD: cache grows forever
+_cache = {}
+def get_data(key):
+    if key not in _cache:
+        _cache[key] = expensive_fetch(key)
+    return _cache[key]
+
+# GOOD: use LRU cache with size limit
+from functools import lru_cache
+@lru_cache(maxsize=1000)
+def get_data(key): ...
+</code></pre>
+
+<p><strong>❌ Pattern 2: 循环引用 + __del__</strong></p>
+<pre><code>
+# BAD: Python &lt;3.4 couldn&#x27;t GC objects with __del__ in cycles
+class Node:
+    def __init__(self):
+        self.children = []
+        self.parent = None  # creates cycle
+    def __del__(self):       # blocks GC in old Python!
+        cleanup()
+
+# GOOD: use weakref for back-references
+import weakref
+class Node:
+    def __init__(self):
+        self.children = []
+        self._parent = None
+    
+    @property
+    def parent(self):
+        return self._parent() if self._parent else None
+    
+    @parent.setter
+    def parent(self, node):
+        self._parent = weakref.ref(node) if node else None
+</code></pre>
+
+<p><strong>❌ Pattern 3: 线程局部存储泄漏</strong></p>
+<pre><code>
+# BAD: ThreadLocal with mutable objects in long-lived threads
+import threading
+_local = threading.local()
+
+def process():
+    if not hasattr(_local, &#x27;conn&#x27;):
+        _local.conn = create_db_connection()
+    # conn never closed if thread pool reuses threads!
+
+# GOOD: explicit cleanup via context manager
+</code></pre>
+
+<hr/>
+
+<h2>GIL 对内存的影响 / GIL + Memory</h2>
+
+<pre><code>
+线程安全 (covered Day 54):
+- Reference counting is GIL-protected → no race conditions on refcnt
+- Python dict/list operations are mostly atomic (but NOT guaranteed)
+- GIL 释放点: I/O, numpy operations, ctypes calls
+
+内存优化三板斧:
+1. __slots__ → 消除 __dict__，每个对象省 ~200 bytes
+2. array / numpy → 替代 list of floats (10x 内存节省)
+3. generator → 惰性求值，处理大数据集
+</code></pre>
+
+<pre><code>
+# __slots__ example
+class Point:
+    __slots__ = [&#x27;x&#x27;, &#x27;y&#x27;]  # no __dict__!
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+# Memory: regular class ~232 bytes, __slots__ ~56 bytes per instance
+</code></pre>
+
+<hr/>
+
+<h2>生产优化检查清单 / Production Checklist</h2>
+
+<pre><code>
+□ 使用 tracemalloc 建立内存基线
+□ 长进程启用 gc.set_debug(gc.DEBUG_LEAK) 监控
+□ 大型缓存用 LRU/TTL，不用裸 dict
+□ 循环引用：用 weakref.ref 做 back-references
+□ 线程池：确保 ThreadLocal 有 cleanup 路径
+□ 定期 gc.collect() in long-running workers
+</code></pre>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://docs.python.org/3/library/gc.html — Python GC module</p>
+<p>- https://docs.python.org/3/library/tracemalloc.html — Memory tracing</p>
+<p>- https://github.com/joerick/pyinstrument — Modern Python profiler</p>
+
+<h2>🧒 ELI5</h2>
+<p>Python 追踪每个对象被多少人&quot;引用&quot;。引用数到0，立刻删除——就像图书馆的书，没人借就放回去。但如果两本书互相&quot;借&quot;着对方，谁也不会放回去——这就是循环引用，需要专门的 GC 来处理。</p>
+
+<p><em>Python tracks how many people &quot;hold&quot; each object. Zero holders = delete immediately. But if two objects hold each other, neither gets deleted — that&#x27;s a reference cycle, and Python&#x27;s cyclic GC has to untangle it.</em></p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 177</h2>
+<p><strong>AI News Roundup — Dec 24, 2026</strong></p>
+<p><em>Sources: The Verge (fetched 2026-12-24)</em></p>
+
+<hr/>
+
+<h2>📰 本周 AI 大事 / This Week in AI</h2>
+
+<h3>1. 🔐 Claude 现在可以帮你存密码了</h3>
+<p><em>Claude Can Now Save Your Logins</em></p>
+
+<p>Anthropic 宣布 Claude 及其 Duet agent 新增功能：<strong>可以保存你的网站登录信息</strong>，让 Claude 代替你登录网站完成任务。Anthropic 表示 Claude 本身不会看到明文密码，密码以加密形式存储。</p>
+
+<p>这是 AI agent 从&quot;聊天助手&quot;向&quot;真正代理&quot;迈出的重要一步——能登录账户，才能真正替你干活。</p>
+
+<p>📌 Source: https://theverge.com/ai-artificial-intelligence (The Verge, Dec 23)</p>
+
+<hr/>
+
+<h3>2. ⚖️ Meta AI 版权官司：员工内部说&quot;我们在消灭网站&quot;</h3>
+<p><em>Meta AI Lawsuit: Employees Said &quot;We Are Disintermediating Websites&quot;</em></p>
+
+<p>Entrepreneur 杂志对 Meta 的 AI 训练版权诉讼出现新进展：一份新解封的法庭文件引用了 Meta <strong>员工内部言论</strong>，称公司 AI 训练项目&quot;正在让网站失去中间地位&quot;，同时披露 Meta 在下载 AI 训练书籍数据集时，还额外上传了 <strong>83TB 存档数据</strong>给其他 BT 用户。</p>
+
+<p>这对整个 AI 训练数据合规问题是一个重大信号——内部承认的言论在法庭上杀伤力巨大。</p>
+
+<p>📌 Source: https://www.courtlistener.com/docket/71883091/232/entrepreneur-media-llc-v-meta-platforms-inc/</p>
+<p>📌 Covered by: https://theverge.com/ai-artificial-intelligence (The Verge, Dec 24)</p>
+
+<hr/>
+
+<h3>3. 🇨🇳 中国 Moonshot AI 发布 Kimi K3.2 Flash — 平价快速模型</h3>
+<p><em>Moonshot AI Releases Affordable Kimi K3.2 Flash</em></p>
+
+<p>中国 AI 公司 Moonshot AI 发布 <strong>Kimi K3.2 Flash</strong>，定位&quot;日常使用&quot;，主打速度快、成本低。今年早些时候，Kimi K3 在多个行业基准上据报道已与 Anthropic 和 OpenAI 的顶级模型持平，震惊了不少美国观察者。</p>
+
+<p>这是中国 AI 进入&quot;产品化竞争&quot;阶段的信号：不只拼顶级性能，还拼性价比和可及性。</p>
+
+<p>📌 Source: https://www.kimi.ai/blog/kimi-k3-2-flash</p>
+<p>📌 Covered by: https://theverge.com/ai-artificial-intelligence (The Verge, Dec 22)</p>
+
+<hr/>
+
+<h3>4. 🏥 护士罢工：反对 AI 决定排班和患者分诊</h3>
+<p><em>Kaiser Permanente Nurses Strike Over &quot;Unsafe AI&quot;</em></p>
+
+<p>Kaiser Permanente 的护士宣布罢工，原因是 AI 被用于：<strong>决定患者消息是否能到达医生、录制患者互动、以及决定每班护士人数</strong>，导致&quot;长期人手不足&quot;。全国护士联合会要求对 AI 使用建立更强的保护机制。</p>
+
+<p>📌 Source: https://www.nationalnursesunited.org/press/kaiser-permanente-nurses-to-strike-dec-21-and-dec-22-over-unsafe-ai</p>
+<p>📌 Covered by: https://theverge.com/ai-artificial-intelligence (The Verge, Dec 22)</p>
+
+<p><strong>💡 为什么重要:</strong> AI 进入高风险决策领域（医疗、金融）时，合规、透明度、问责机制的缺失将成为 2027 年的重大监管议题。</p>
+
+<hr/>
+
+<h2>🎯 本周趋势总结 / Week&#x27;s Theme</h2>
+
+<p>这周的 AI 新闻有三条主线：</p>
+<p>1. <strong>Agent 能力升级</strong> — Claude 存密码，AI 代理权限边界在扩展</p>
+<p>2. <strong>数据版权战升温</strong> — Meta 内部言论被曝光，AI 训练数据合规将更难</p>
+<p>3. <strong>AI 进高风险行业的反弹</strong> — 医疗护士罢工，AI 决策的&quot;问责真空&quot;浮出水面</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- https://theverge.com/ai-artificial-intelligence — The Verge AI coverage</p>
+<p>- https://support.claude.com/en/articles/19073289-save-logins-so-claude-can-sign-in-for-you — Claude login saving docs</p>
+<p>- https://www.nationalnursesunited.org/press/kaiser-permanente-nurses-to-strike-dec-21-and-dec-22-over-unsafe-ai — NNU press release</p>
+
+<h2>🧒 ELI5</h2>
+<p>这周 AI 新闻三件事：Claude 学会帮你登录网站了；Meta 被发现员工自己说在&quot;消灭网站&quot;；以及医院护士罢工，因为 AI 在决定谁来上班和病人该不该看医生。</p>
+
+<p><em>This week: Claude learned to log into websites for you; Meta employees were caught saying they&#x27;re &quot;disintermediating websites&quot;; and nurses went on strike because AI is deciding hospital staffing and patient triage.</em></p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-23</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
