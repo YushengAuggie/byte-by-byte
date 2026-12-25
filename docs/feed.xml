@@ -5,8 +5,594 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 24 Dec 2026 16:11:45 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 16:14:00 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-25</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-25</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计综合 / System Design Synthesis — Day 178</h2>
+<h2>一致性模型决策框架：Strong, Causal, Eventual Consistency 实战选择</h2>
+
+<p>我们覆盖了 60 个系统设计主题。今天把分布式系统最核心的权衡——<strong>一致性 vs 可用性</strong>——整合成一个可用于面试的决策框架。</p>
+
+<p>We&#x27;ve covered CAP Theorem (Day 12), Replication (Day 9), Distributed Consensus (Day 47), Multi-Region Active-Active (Day 54). Today: unified decision framework.</p>
+
+<hr/>
+
+<h3>一致性谱图 / Consistency Spectrum</h3>
+
+<pre><code>
+强 ◄──────────────────────────────────────► 弱
+Linearizability → Sequential → Causal → Eventual
+       │                           │          │
+  &quot;单副本幻觉&quot;                  因果顺序      最终收敛
+  Raft / Paxos               Vector Clock  Gossip
+  银行余额 / 选举              评论回复     点赞 / CDN
+</code></pre>
+
+<hr/>
+
+<h3>三个核心模型 / Three Core Models</h3>
+
+<p><strong>① 线性一致性 (Linearizability)</strong></p>
+<p>每次操作看起来像在某一瞬间原子性发生。</p>
+<p>- 实现：Raft / Paxos，单 Leader 写</p>
+<p>- 代价：高延迟（需 quorum 确认），分区期间不可用</p>
+<p>- <strong>用在哪</strong>：金融扣款、机票锁座、分布式锁</p>
+
+<p><strong>② 因果一致性 (Causal Consistency)</strong></p>
+<p>有因果关系的操作顺序保证；无关操作可乱序。</p>
+<p>- 实现：Vector Clocks，CRDTs</p>
+<p>- <strong>用在哪</strong>：评论系统（回复必须在原评论之后出现）、协作编辑</p>
+
+<p><strong>③ 最终一致性 (Eventual Consistency)</strong></p>
+<p>最终所有副本收敛，但读可能看到旧值。</p>
+<p>- 实现：Gossip protocol，DynamoDB，DNS</p>
+<p>- <strong>用在哪</strong>：社交点赞、CDN 缓存、购物车</p>
+
+<hr/>
+
+<h3>决策树 / Decision Tree</h3>
+
+<pre><code>
+用户操作涉及金钱 / 库存 / 锁？
+├── 是 → Strong Consistency (Raft)
+│        代价：+10-50ms 延迟，分区时降可用
+└── 否
+    操作有因果关系需保证？
+    ├── 是 → Causal Consistency (Vector Clock / CRDT)
+    └── 否 → Eventual Consistency
+              必须定义冲突解决策略：LWW 或 CRDT
+</code></pre>
+
+<hr/>
+
+<h3>真实系统选型 / Real-World Examples</h3>
+
+<p>| 系统 | 一致性级别 | 原因 |</p>
+<p>|------|-----------|------|</p>
+<p>| Google Spanner | Linearizable | TrueTime API，全球金融级 |</p>
+<p>| DynamoDB | Eventual (default) / Strong (optional) | 按操作选择 |</p>
+<p>| Cassandra | Tunable (ONE / QUORUM / ALL) | 运维配置 |</p>
+<p>| Redis Cluster | Eventual（异步复制） | 速度优先 |</p>
+<p>| Kafka | Per-partition sequential | 日志顺序，非跨分区 |</p>
+
+<hr/>
+
+<h3>别踩这个坑 / Common Mistakes</h3>
+
+<p>❌ <strong>用 Strong Consistency 做 Multi-Region Active-Active</strong></p>
+<p>→ 跨大陆 RTT 200ms，2PC 把 P99 打穿。要么接受高延迟，要么降一致性级别。</p>
+
+<p>❌ <strong>Eventual Consistency 没有冲突解决策略</strong></p>
+<p>→ Last-Write-Wins 在并发写入时会静默丢数据。必须明确：LWW / CRDT / 应用层合并。</p>
+
+<p>❌ <strong>把 Read-your-writes 当 Linearizability</strong></p>
+<p>→ 大多数场景只需要 session consistency（读自己写的），不需要全局线性，代价差一个数量级。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://jepsen.io/consistency — Kyle Kingsbury 的一致性模型完整图谱</p>
+<p>- https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html</p>
+<p>- https://www.allthingsdistributed.com/2008/12/eventually_consistent.html</p>
+
+<h3>🧒 ELI5</h3>
+<p>Strong = 只有一个人可以同时写，大家排队 → 慢但永远准确。</p>
+<p>Causal = 你回复他的消息，他一定先看到原消息 → 合理但不完美。</p>
+<p>Eventual = 大家随便写，系统之后帮你慢慢同步合并 → 快，但短暂可能不一致。</p>
+<p>选哪个取决于&quot;用户能接受读到旧数据吗？&quot;这一个问题。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 178</h2>
+<h2>#66 Plus One (Easy) — Math &amp; Geometry (2/8)</h2>
+
+<p>🧩 <strong>数学与几何模式 (2/8)</strong> — building on the template from Day 177 (#202 Happy Number)</p>
+
+<p>这个 block 的核心洞察：<strong>数学题靠观察规律，先手算几个例子找 pattern</strong>。</p>
+<p>Happy Number 用了 Floyd 判圈；Plus One 用的是<strong>进位传播</strong>——同样是&quot;观察数字变换规律&quot;的思路。</p>
+
+<hr/>
+
+<p>🔗 [LeetCode #66](https://leetcode.com/problems/plus-one/) 🟢 Easy | 📹 [NeetCode](https://neetcode.io/problems/plus-one)</p>
+
+<hr/>
+
+<h3>现实类比 / Real-World Analogy</h3>
+
+<p>想象你是一台老式加油泵的里程表：99999 + 1 = 100000。</p>
+<p>进位从最低位一路往左冒泡，遇到非9的位就停下。</p>
+<p>You&#x27;re a odometer: carry bubbles left until it hits a non-9 digit or falls off the end.</p>
+
+<hr/>
+
+<h3>题目理解 / Problem</h3>
+
+<p>给定一个数组表示的非负整数（digits[0] 是最高位），加1后返回新数组。</p>
+<pre><code>
+[1,2,3] → [1,2,4]
+[1,2,9] → [1,3,0]
+[9,9,9] → [1,0,0,0]
+</code></pre>
+
+<hr/>
+
+<h3>和 Happy Number 的联系 / Pattern Variation</h3>
+
+<p>Happy Number (#202) → 对数字反复变换，检测 cycle</p>
+<p>Plus One (#66)      → 对数字做一次加法，处理进位传播</p>
+
+<p><strong>同一模式，不同操作</strong>：数学题都需要先把&quot;变换规则&quot;想清楚再写代码。</p>
+
+<hr/>
+
+<h3>解法 / Solution</h3>
+
+<pre><code>
+def plusOne(digits: list[int]) -&gt; list[int]:
+    # Traverse from right to left; propagate carry
+    for i in range(len(digits) - 1, -1, -1):
+        if digits[i] &lt; 9:
+            digits[i] += 1
+            return digits          # carry stops here
+        digits[i] = 0              # digit was 9, becomes 0, carry continues
+    
+    # All digits were 9: [9,9,9] → [1,0,0,0]
+    return [1] + digits
+</code></pre>
+
+<p><strong>Trace: [1, 9, 9]</strong></p>
+<pre><code>
+i=2: digits[2]=9 → set 0, carry → [1,9,0]
+i=1: digits[1]=9 → set 0, carry → [1,0,0]
+i=0: digits[0]=1 &lt; 9 → +1, return → [2,0,0]
+</code></pre>
+
+<p><strong>Trace: [9, 9]</strong></p>
+<pre><code>
+i=1: 9→0 carry
+i=0: 9→0 carry
+loop ends → [1] + [0,0] = [1,0,0]
+</code></pre>
+
+<hr/>
+
+<h3>复杂度 / Complexity</h3>
+<p>- Time: O(n) — worst case traverse all digits</p>
+<p>- Space: O(1) in-place, O(n) for the edge case of all 9s (new array)</p>
+
+<hr/>
+
+<h3>举一反三 / Same Pattern Block</h3>
+
+<p>| # | 题目 | 核心操作 |</p>
+<p>|---|------|---------|</p>
+<p>| #202 | Happy Number | 数字变换 + Floyd 判圈 |</p>
+<p>| <strong>#66</strong> | <strong>Plus One</strong> | <strong>进位传播</strong> |</p>
+<p>| #48 | Rotate Image | 转置 + 翻转 |</p>
+<p>| #54 | Spiral Matrix | 四方向循环收缩 |</p>
+<p>| #50 | Pow(x, n) | 快速幂，分治 |</p>
+
+<p><strong>共同点</strong>：先手算 2-3 个例子，找出操作的&quot;终止条件&quot;和&quot;边界 case&quot;。</p>
+
+<hr/>
+
+<h3>Quiz</h3>
+<pre><code>
+{&quot;question&quot;:&quot;plusOne([9,9,9]) returns:&quot;,&quot;options&quot;:[&quot;[1,0,0,0]&quot;,&quot;[0,0,0,1]&quot;,&quot;[9,9,9,1]&quot;,&quot;[1,9,9,9]&quot;],&quot;correct_index&quot;:0}
+</code></pre>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://leetcode.com/problems/plus-one/</p>
+<p>- https://neetcode.io/problems/plus-one</p>
+
+<h3>🧒 ELI5</h3>
+<p>你有个数 [1,9,9]，往上加1：</p>
+<p>- 个位9+1=10，写0，进1</p>
+<p>- 十位9+1=10，写0，进1</p>
+<p>- 百位1+1=2，停！</p>
+<p>结果 [2,0,0]。就像你小时候学的竖式加法，从右往左进位。</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 178</h2>
+<h2>Senior/Staff 场景综合：在资源受限时推动平台级基础设施投资</h2>
+
+<p>经过 60 个行为面试题，今天综合最难的场景——没有直接权威时，推动需要多团队协作的基础设施升级。</p>
+
+<hr/>
+
+<h3>场景 / Scenario</h3>
+
+<p>&gt; &quot;你发现公司各团队的服务都在用五花八门的方式做认证鉴权（JWT 自己实现、session cookie 各写各的）。你想推动统一的 Auth Platform，但这不在你的 OKR 里，也没有专门的 headcount。你会怎么做？&quot;</p>
+
+<hr/>
+
+<h3>为什么这题难 / Why It&#x27;s Hard</h3>
+
+<p>这是 Staff/Principal 工程师最典型的处境：</p>
+<p>- 技术上你是对的，但没有人给你授权</p>
+<p>- 受益方是所有团队，但没有单一 owner</p>
+<p>- 短期看是&quot;别人的问题&quot;，长期是安全风险</p>
+
+<hr/>
+
+<h3>STAR Framework</h3>
+
+<p><strong>Situation</strong>: 发现 5 个团队各自实现 auth，存在 token expiry bug、refresh token 竞争条件等不一致问题。审计一次要跨 5 个 codebase。</p>
+
+<p><strong>Task</strong>: 没有直接权限，只能用影响力推动统一。</p>
+
+<p><strong>Action</strong>:</p>
+<p>1. <strong>先量化痛点</strong>：收集数据。过去 6 个月，auth 相关 bug 多少，oncall 时间多少，各团队重复实现的 LOC 是多少。</p>
+<p>2. <strong>写 1-pager RFC</strong>：描述现状、风险、提案（shared auth service + SDK）、migration plan、ROI 估算（人天节省）。</p>
+<p>3. <strong>找 anchor team</strong>：找最痛的那个团队做第一个采用者。有了案例，其他团队更容易跟进。</p>
+<p>4. <strong>分摊 cost</strong>：提议每团队贡献 0.5 个工程师做 migration，而不是让一个团队承担全部。</p>
+<p>5. <strong>让 EM/Director 看到 risk</strong>：把安全风险翻译成合规风险（SOC 2），让非技术决策者也有动力。</p>
+
+<p><strong>Result</strong>: 两个季度内 3/5 团队完成迁移，auth 相关 oncall 减少 70%，新团队接入 auth 从 2 周降到 1 天。</p>
+
+<hr/>
+
+<h3>❌ Bad vs ✅ Good</h3>
+
+<p>❌ &quot;我写了个提案，发出去没人理，就算了。&quot;</p>
+<p>→ 没有量化影响，没有找盟友，太早放弃。</p>
+
+<p>✅ &quot;我先找到最痛的团队做 PoC，用真实数据说话，然后扩大到其他团队。&quot;</p>
+<p>→ 用证据建立信任，从局部胜利到全局推广。</p>
+
+<hr/>
+
+<h3>Senior/Staff Tips</h3>
+
+<p>- <strong>平台工作需要销售思维</strong>：你的&quot;用户&quot;是其他工程团队，你要降低他们的 migration cost，不是强迫他们用。</p>
+<p>- <strong>把技术风险翻译成业务风险</strong>：安全漏洞 → 数据泄露 → 合规问题 → 罚款。这才是让 VP 点头的语言。</p>
+<p>- <strong>先 pull 再 push</strong>：找主动愿意试的团队，而不是从阻力最大的团队开始。</p>
+
+<hr/>
+
+<h3>Key Takeaways</h3>
+<p>1. 量化现状 → RFC 建立共识 → 找 anchor → 扩展</p>
+<p>2. 影响力来自数据和案例，不来自职级</p>
+<p>3. 把技术问题翻译成不同受众的语言</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://staffeng.com/guides/being-glue — Tanya Reilly &quot;Being Glue&quot;</p>
+<p>- https://lethain.com/how-to-write-rfcs/ — Will Larson on RFCs</p>
+<p>- https://www.pragmaticengineer.com/blog/making-the-case-for-technical-projects</p>
+
+<h3>🧒 ELI5</h3>
+<p>想象学校五个班级都自己发明不同的点名系统，全乱。你想推一个统一的系统但你不是校长。怎么办？</p>
+<p>先找最头痛的班级试用你的系统，证明好用，然后其他班级自然跟着来。别一开始就去找最不情愿的班。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🐍 Python Craft — Day 178 (Synthesis)</h2>
+<h2>深入 Python 类型系统：从 typing 到 Runtime 验证的完整链路</h2>
+
+<p>我们覆盖了 50 个 Python Craft 主题——从 GIL 到 asyncio，从 metaclass 到 pydantic。</p>
+<p>今天综合：<strong>static type hints + runtime validation 是怎么协同工作的？</strong></p>
+
+<hr/>
+
+<h3>问题背景 / The Problem</h3>
+
+<p>Python 是动态语言，类型提示在运行时默认被忽略：</p>
+
+<pre><code>
+def add(a: int, b: int) -&gt; int:
+    return a + b
+
+add(&quot;hello&quot;, &quot;world&quot;)  # No error at runtime! Returns &quot;helloworld&quot;
+</code></pre>
+
+<p>那么 Python 类型系统到底有什么用？<strong>三层防线</strong>：</p>
+
+<hr/>
+
+<h3>三层类型防线 / Three Layers</h3>
+
+<pre><code>
+Layer 1: Static Analysis  →  mypy / pyright (CI)
+Layer 2: Runtime Guard    →  pydantic / beartype
+Layer 3: Protocol Duck    →  Structural subtyping (typing.Protocol)
+</code></pre>
+
+<hr/>
+
+<h3>Layer 1：静态分析 / Static Analysis</h3>
+
+<pre><code>
+# mypy catches this at CI time, not runtime
+from typing import overload
+
+@overload
+def process(x: int) -&gt; str: ...
+@overload  
+def process(x: str) -&gt; int: ...
+def process(x):
+    if isinstance(x, int):
+        return str(x)
+    return len(x)
+
+result: int = process(42)  # mypy error: Expected int, got str
+</code></pre>
+
+<p><strong>核心工具</strong>：</p>
+<p>- <code>mypy --strict</code> — 严格模式，连 <code>Any</code> 都会报错</p>
+<p>- <code>pyright</code> — Microsoft 出品，VSCode Pylance 底层，速度更快</p>
+<p>- <code>ruff</code> — Rust 写的 linter，含类型相关规则</p>
+
+<hr/>
+
+<h3>Layer 2：运行时校验 / Runtime Validation</h3>
+
+<pre><code>
+from pydantic import BaseModel, field_validator
+from typing import Annotated
+from pydantic import Field
+
+class UserInput(BaseModel):
+    name: str
+    age: Annotated[int, Field(ge=0, le=150)]  # validated at runtime
+    email: str
+
+    @field_validator(&#x27;email&#x27;)
+    @classmethod
+    def validate_email(cls, v: str) -&gt; str:
+        if &#x27;@&#x27; not in v:
+            raise ValueError(&#x27;Invalid email&#x27;)
+        return v.lower()
+
+# This raises ValidationError, not just a type hint warning
+try:
+    user = UserInput(name=&quot;Alice&quot;, age=-5, email=&quot;notanemail&quot;)
+except Exception as e:
+    print(e)  # age: Input should be greater than or equal to 0
+</code></pre>
+
+<p><strong>beartype</strong> 是另一个选择——用装饰器对函数参数做运行时检查：</p>
+<pre><code>
+from beartype import beartype
+
+@beartype
+def greet(name: str) -&gt; str:
+    return f&quot;Hello, {name}&quot;
+
+greet(42)  # BeartypeCallHintParamViolation at runtime
+</code></pre>
+
+<hr/>
+
+<h3>Layer 3：Protocol — 结构性子类型 / Structural Subtyping</h3>
+
+<pre><code>
+from typing import Protocol, runtime_checkable
+
+@runtime_checkable
+class Drawable(Protocol):
+    def draw(self) -&gt; None: ...
+    def resize(self, factor: float) -&gt; None: ...
+
+class Circle:
+    def draw(self) -&gt; None: print(&quot;○&quot;)
+    def resize(self, factor: float) -&gt; None: ...
+
+class Square:
+    def draw(self) -&gt; None: print(&quot;□&quot;)
+    def resize(self, factor: float) -&gt; None: ...
+
+def render(shape: Drawable) -&gt; None:
+    shape.draw()
+
+# No explicit inheritance needed — structural match
+render(Circle())  # Works!
+render(Square())  # Works!
+
+# Runtime check
+print(isinstance(Circle(), Drawable))  # True
+</code></pre>
+
+<p><strong>vs ABC（抽象基类）</strong>：Protocol 是&quot;鸭子类型&quot;的类型化版本——只看方法签名，不看继承。适合跨库解耦。</p>
+
+<hr/>
+
+<h3>实战决策 / Decision Framework</h3>
+
+<p>| 场景 | 用什么 |</p>
+<p>|------|--------|</p>
+<p>| API 入参校验 | pydantic BaseModel |</p>
+<p>| 函数签名约束 | mypy + type hints |</p>
+<p>| 跨库接口定义 | typing.Protocol |</p>
+<p>| 运行时函数参数检查 | beartype |</p>
+<p>| 配置文件加载 | pydantic-settings |</p>
+
+<hr/>
+
+<h3>别踩这个坑 / Common Mistakes</h3>
+
+<p>❌ 只写类型提示，以为运行时会自动校验</p>
+<p>→ 类型提示默认是注释，Python 不检查。必须加 pydantic 或 beartype。</p>
+
+<p>❌ pydantic v1 和 v2 混用</p>
+<p>→ pydantic v2 重写了 API（<code>@validator</code> → <code>@field_validator</code>），语法不兼容。</p>
+
+<p>❌ Protocol 忘加 <code>@runtime_checkable</code> 就用 <code>isinstance</code></p>
+<p>→ 会抛 <code>TypeError: Protocols with non-method members don&#x27;t support issubclass()</code></p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://mypy.readthedocs.io/en/stable/</p>
+<p>- https://docs.pydantic.dev/latest/</p>
+<p>- https://beartype.readthedocs.io/</p>
+<p>- https://peps.python.org/pep-0544/ — PEP 544 Protocols</p>
+
+<h3>🧒 ELI5</h3>
+<p>Python 类型提示就像你写在笔记本上的&quot;这里放苹果&quot;——但没人强制你真的放苹果。</p>
+<p>mypy 是你的检查老师，考试前检查你的笔记。</p>
+<p>pydantic 是门卫，真人进门时检查证件。</p>
+<p>两个都要，才能保证既在写代码时发现问题，也在运行时防住坏数据。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 178 (Synthesis)</h2>
+<h2>深入 KV Cache：LLM 推理加速的核心机制</h2>
+
+<p>我们覆盖了 RAG、LoRA、量化、蒸馏、MoE……今天深入 LLM 生产部署中最重要的优化之一：<strong>KV Cache</strong>（我们在 Day 46 简介过，今天到源码级别）。</p>
+
+<hr/>
+
+<h3>为什么 KV Cache 重要 / Why It Matters</h3>
+
+<p>LLM 推理的性能瓶颈：每生成一个 token，都要对<strong>所有之前的 token</strong>重新计算 Attention。</p>
+<p>对话 1000 个 token → 生成第 1001 个 → 要做 1000×1000 的 attention。重复计算浪费巨大。</p>
+
+<p><strong>KV Cache</strong>：把每个 token 的 Key 和 Value 矩阵缓存下来，只计算新 token 的 Q。</p>
+
+<hr/>
+
+<h3>原理图 / How It Works</h3>
+
+<pre><code>
+Without KV Cache (每步都全量重算):
+Step 1: Q=[t1]      K=[t1]      V=[t1]      → attn(Q,K,V)
+Step 2: Q=[t1,t2]   K=[t1,t2]   V=[t1,t2]   → attn(Q,K,V)  ← 重算 t1
+Step 3: Q=[t1,t2,t3] K=[t1..t3] V=[t1..t3]  → attn         ← 重算 t1,t2
+
+With KV Cache:
+Step 1: Q=t1        K_cache=[k1]  V_cache=[v1]  → save k1,v1
+Step 2: Q=t2 only   K_cache=[k1,k2] V_cache=[v1,v2] → append, attend
+Step 3: Q=t3 only   K_cache=[k1,k2,k3] ...       → O(n) not O(n²)
+</code></pre>
+
+<p><strong>复杂度变化</strong>：O(n²) per step → O(n) per step（n = sequence length）</p>
+
+<hr/>
+
+<h3>可运行代码 / Runnable Demo</h3>
+
+<pre><code>
+# pip install torch  (or just follow the logic)
+import torch
+import torch.nn.functional as F
+
+def attention_no_cache(queries, keys, values):
+    &quot;&quot;&quot;Standard attention — recomputes everything each step.&quot;&quot;&quot;
+    scores = torch.matmul(queries, keys.transpose(-2, -1))
+    scores = scores / (keys.shape[-1] ** 0.5)
+    weights = F.softmax(scores, dim=-1)
+    return torch.matmul(weights, values)
+
+class KVCache:
+    def __init__(self):
+        self.k_cache = []
+        self.v_cache = []
+    
+    def update(self, new_k, new_v):
+        self.k_cache.append(new_k)
+        self.v_cache.append(new_v)
+        # Concatenate along sequence dimension
+        return torch.cat(self.k_cache, dim=1), torch.cat(self.v_cache, dim=1)
+
+def attention_with_cache(query_new, kv_cache: KVCache, new_k, new_v):
+    &quot;&quot;&quot;Only compute attention for new query token; reuse cached K,V.&quot;&quot;&quot;
+    all_k, all_v = kv_cache.update(new_k, new_v)
+    
+    # query_new shape: [batch, 1, d_model]  (only NEW token&#x27;s query)
+    scores = torch.matmul(query_new, all_k.transpose(-2, -1))
+    scores = scores / (all_k.shape[-1] ** 0.5)
+    weights = F.softmax(scores, dim=-1)
+    return torch.matmul(weights, all_v)
+
+# Simulate generating 5 tokens with KV Cache
+d_model = 64
+cache = KVCache()
+
+for step in range(5):
+    # In real LLM: these come from the transformer layer
+    new_k = torch.randn(1, 1, d_model)
+    new_v = torch.randn(1, 1, d_model)
+    q_new = torch.randn(1, 1, d_model)
+    
+    out = attention_with_cache(q_new, cache, new_k, new_v)
+    cache_size_mb = (step + 1) * d_model * 2 * 4 / 1e6  # 2 for K+V, 4 bytes
+    print(f&quot;Step {step+1}: output shape={out.shape}, cache={cache_size_mb:.4f}MB&quot;)
+</code></pre>
+
+<hr/>
+
+<h3>KV Cache 的代价 / The Cost</h3>
+
+<p><strong>显存占用</strong>：</p>
+<pre><code>
+KV cache size = 2 × num_layers × num_heads × head_dim × seq_len × batch_size × dtype_bytes
+
+Llama-3-70B, 4096 seq, batch=1, fp16:
+= 2 × 80 × 64 × 128 × 4096 × 1 × 2 bytes ≈ 10 GB
+</code></pre>
+
+<p>这就是为什么 LLM serving 的<strong>显存主要被 KV Cache 吃掉</strong>，而不是模型权重本身。</p>
+
+<hr/>
+
+<h3>生产优化技术 / Production Optimizations</h3>
+
+<p>| 技术 | 原理 | 收益 |</p>
+<p>|------|------|------|</p>
+<p>| <strong>PagedAttention</strong> (vLLM) | 像虚拟内存一样管理 KV cache，按需分配 page | 减少显存碎片 70%+ |</p>
+<p>| <strong>MQA / GQA</strong> | 多个 Q head 共享同一个 K,V head | Cache 大小减少 8-32x |</p>
+<p>| <strong>Prefix Caching</strong> | 相同 system prompt 的 KV 在请求间复用 | 高并发时 TTFT 降 50%+ |</p>
+<p>| <strong>Speculative Decoding</strong> | 小模型猜 token，大模型验证；验证用同一 KV cache | Throughput +3x |</p>
+
+<hr/>
+
+<h3>和我们学过的概念连接 / Connections</h3>
+
+<p>- <strong>RAG (Day 16)</strong>：检索到的 context 越长，KV cache 越大。Prefix caching 让 RAG 的 prompt 复用成可能。</p>
+<p>- <strong>量化 (Day 44 Quantization)</strong>：KV cache 也可以量化到 int8/int4，显存减半。</p>
+<p>- <strong>推理优化 (Day 46)</strong>：KV Cache + PagedAttention + Continuous Batching 是 vLLM 的三大支柱。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- https://vllm.ai/blog/2023/06/20/vllm.html — PagedAttention 原论文博客</p>
+<p>- https://arxiv.org/abs/2305.13245 — GQA: Training Generalized Multi-Query Transformer</p>
+<p>- https://huggingface.co/docs/transformers/kv_cache</p>
+
+<h3>🧒 ELI5</h3>
+<p>你在做数学题，每道新题都要重新查乘法表——好烦！KV Cache 就是把你查过的结果记在草稿纸上，下次直接用。这样生成每个词只需要查&quot;这个词&quot;的乘法表，不用重新查所有前面的词。这就是为什么 AI 对话越长越快（而不是越来越慢）。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-24</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
