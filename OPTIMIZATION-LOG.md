@@ -1,5 +1,25 @@
 # Byte-by-Byte Pipeline Optimization Log
 
+## 2026-12-31 Optimization Run
+
+### Issues Found
+
+**P0 Critical:**
+1. **5 consecutive missed delivery days (Dec 26–30)** — Email log and git history both confirm NO content was generated or sent Dec 26, 27, 28, 29, or 30. Day sequence jumps straight from Day 178 (Dec 25) to Day 179 (Dec 31). No archive files, no commits, no email-send-log entries for those 5 days. Delivery rate for the 7-day window is 2/7.
+2. **Daily content cron appears to be MISSING** — `openclaw cron list` returns only ONE job: the "byte-by-byte optimizer" itself. The daily generate-and-send cron job is not registered (total: 1, not 2+). This is almost certainly the root cause of the Dec 26–30 gap: there is no scheduled job left to produce/send daily content. Day 179 (Dec 31) was delivered, so content CAN still be produced — likely a manual or recovered run — but the standing daily schedule is gone. **Needs manual fix: re-create/re-enable the daily byte-by-byte content cron job.**
+
+**P1 Quality:**
+- None observed in the content that WAS delivered (Days 178, 179 commits look well-formed, 5 sections each, 2 recipients).
+
+**P2 Maintenance:**
+1. **Node version mismatch breaks `openclaw cron list` via CLI** — The Step 0 `openclaw cron list --json` call failed with `Node.js >=22.22.3 <23, >=24.15.0 <25, or >=25.9.0 is required (current: v25.6.1)`. The optimizer's bash data-gather step silently got empty JSON and errored. Cron state had to be pulled via the native cron tool instead. The active shell `node` (v25.6.1) is outside supported ranges; the runtime uses v25.9.0. Consider pinning the CLI invocation to the supported node or using the native tool in the gather script.
+
+### Metrics
+- Delivery rate (7d): 2/7 (only Dec 25 and Dec 31 delivered)
+- Missed days: Dec 26, 27, 28, 29, 30
+- Cron errors: optimizer job clean (lastRunStatus=ok); daily content cron NOT FOUND in registry
+- State: currentDay=179, lastSentDate=2026-12-31
+
 ## 2026-04-07 Optimization Run
 
 ### P0 Fixed
@@ -1402,7 +1422,7 @@ _Report-only run — no code changes made._
 
 ### Issues Found
 - P0: None. Optimizer cron status=ok, no errors. Daily content delivered cleanly through 2026-12-18 (Day 173). Today (2026-12-19) shows "MISSED" only because the daily send runs later than this 09:00 optimizer slot — expected pending, not a failure.
-- P1: **Recipient drop Dec 15–17** — email-send-log shows only 1 recipient (fallback Auggie1024.d@gmail.com) on Dec 15/16/17, down from 3 (Dec 14). Root cause: subscriber/unsubscribe CSV fetch failing on SSL. Already fixed by commit `5baf703` ("robust SSL context for subscriber/unsubscribe CSV fetch"); Dec 18 recovered to 2 recipients. Monitor next few runs to confirm full subscriber list returns.
+- P1: **Recipient drop Dec 15–17** — email-send-log shows only 1 recipient (the fallback address) on Dec 15/16/17, down from 3 (Dec 14). Root cause: subscriber/unsubscribe CSV fetch failing on SSL. Already fixed by commit `5baf703` ("robust SSL context for subscriber/unsubscribe CSV fetch"); Dec 18 recovered to 2 recipients. Monitor next few runs to confirm full subscriber list returns.
 
 ### Metrics
 - Delivery rate (7d): 6/6 completed days OK (Dec 13–18); Dec 19 pending.
