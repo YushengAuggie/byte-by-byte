@@ -5,8 +5,550 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 25 Dec 2026 16:14:00 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 16:10:44 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2026-12-31</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2026-12-31</guid>
+      <pubDate>Thu, 31 Dec 2026 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>🏗️ System Design</h1>
+<h2>🏗️ 系统设计 / System Design — Day 179 (Expert Synthesis)</h2>
+
+<p>&gt; 📊 NeetCode: 137/150 · SysDesign: 60/60 · Behavioral: 60/60 · Frontend: 37/50 · AI: 30/30</p>
+<p>&gt; 🔥 106-day streak!</p>
+
+<h2>系统设计选型决策树 — 从 10 个核心问题出发</h2>
+<h2>System Design Decision Framework — 10 Core Questions</h2>
+
+<p>&gt; <strong>Expert Synthesis</strong>: 60 curated topics done. Today: extracting the meta-framework hidden inside every system we&#x27;ve designed.</p>
+
+<hr/>
+
+<h3>为什么需要决策框架？/ Why a Decision Framework?</h3>
+
+<p>前 60 天覆盖了 40+ 真实系统——URL Shortener、YouTube、Uber、Google Docs、Stock Exchange……每次面试，你不可能背完所有系统。<strong>你需要的是推导能力，不是记忆能力。</strong></p>
+
+<p>After 60 days covering 40+ real systems, no one can memorize them all. What you need is the ability to <strong>derive good architecture from first principles</strong>.</p>
+
+<hr/>
+
+<h3>🌳 10 个核心决策问题 / 10 Core Questions</h3>
+
+<p><strong>Q1: 读写比例？(Read/Write ratio?)</strong></p>
+<p>- 读多写少 → 缓存层 + 读副本 (Caching, Day 6)</p>
+<p>- 写多读少 → 分片 + WAL + append-only log (Sharding, Day 9)</p>
+<p>- 均衡 → 主从复制 + 读写分离</p>
+
+<p><strong>Q2: 一致性 vs 可用性？(Consistency vs Availability?)</strong></p>
+<p>- 金融/支付 → CP，强一致 (Payment, Day 38)</p>
+<p>- 社交/内容 → AP，最终一致 (CAP Theorem, Day 12)</p>
+<p>- 分布式锁/配置 → CP，etcd/ZooKeeper (Dist. Lock, Day 63)</p>
+
+<p><strong>Q3: 数据访问模式？(Access pattern?)</strong></p>
+<p>- 点查 → Redis / DynamoDB (Key-Value, Day 21)</p>
+<p>- 范围查 → B+树 MySQL / PostgreSQL (DB Types, Day 7)</p>
+<p>- 时序聚合 → InfluxDB / TimescaleDB (Time-Series, Day 52)</p>
+<p>- 全文检索 → Elasticsearch (Search, Day 29)</p>
+
+<p><strong>Q4: 数据规模？(Data volume?)</strong></p>
+<p>- &lt; 1 TB → 单机 + 备份</p>
+<p>- 1 TB–100 TB → 分片 / 分区</p>
+<p>- &gt; 100 TB → 分布式文件系统 HDFS/GFS (Day 51)</p>
+
+<p><strong>Q5: 延迟要求？(Latency target?)</strong></p>
+<p>- &lt; 10 ms → 内存缓存 + CDN Edge (CDN, Day 64)</p>
+<p>- &lt; 100 ms → 读副本 + 索引优化</p>
+<p>- &lt; 1 s → 异步处理 + 结果轮询 (MQ, Day 13)</p>
+
+<p><strong>Q6: 实时 vs 批处理？(Real-time vs Batch?)</strong></p>
+<p>- 实时流 → Kafka + stream processor (Event-Driven, Day 13)</p>
+<p>- 批处理 → Spark / Hadoop</p>
+<p>- 混合 → Lambda 架构（实时层 + 批处理层）</p>
+
+<p><strong>Q7: 是否需要全局分布？(Global distribution?)</strong></p>
+<p>- 单区域 → 主从复制够了</p>
+<p>- 多区域读 → CDN + 读副本</p>
+<p>- 多区域写 → 冲突解决：CRDT / Last-Write-Wins (Multi-Region, Day 54)</p>
+
+<p><strong>Q8: 计算密集 vs IO 密集？(Compute vs IO bound?)</strong></p>
+<p>- IO 密集 → async + 连接池 + 缓存</p>
+<p>- 计算密集 → 水平扩展 + 任务队列 (Task Queue, Day 41)</p>
+
+<p><strong>Q9: 突发流量？(Traffic spikes?)</strong></p>
+<p>- 有突发 → 限流 + 降级 + 消息队列缓冲 (Rate Limiting, Day 17)</p>
+<p>- 无突发 → 按平均负载设计 + 30% 余量</p>
+
+<p><strong>Q10: 安全/合规？(Security/Compliance?)</strong></p>
+<p>- 支付/医疗 → 加密存储 + 审计日志 + RBAC</p>
+<p>- 普通场景 → TLS + JWT 即可</p>
+
+<hr/>
+
+<h3>🔁 跨系统共性模式 / Cross-System Patterns</h3>
+
+<pre><code>
+模式 / Pattern         出现的系统              核心组件
+─────────────────────────────────────────────────────
+写扩散 Fanout          Twitter, YouTube        MQ + 预计算
+一致性哈希              Key-Value, URL          Hash Ring
+Leader 选举             Dist. Lock, Raft        etcd / ZooKeeper
+双写问题 Cache+DB       几乎所有系统             先写DB再删缓存
+幂等性 Idempotency      Payment, 通知           请求ID去重表
+</code></pre>
+
+<hr/>
+
+<h3>🏛️ 面试框架：RESHADED</h3>
+
+<p>| 字母 | 含义 | 时间分配 |</p>
+<p>|------|------|---------|</p>
+<p>| <strong>R</strong> | Requirements — 功能 + 非功能需求 | 2 min |</p>
+<p>| <strong>E</strong> | Estimation — QPS, 存储量 | 2 min |</p>
+<p>| <strong>S</strong> | Storage — 数据模型选型 | 3 min |</p>
+<p>| <strong>H</strong> | High-level design — 画框图 | 5 min |</p>
+<p>| <strong>A</strong> | API design — 核心接口 | 3 min |</p>
+<p>| <strong>D</strong> | Data model — schema | 3 min |</p>
+<p>| <strong>E</strong> | Expand bottlenecks — 深挖热点 | 5 min |</p>
+<p>| <strong>D</strong> | Discuss trade-offs — 权衡取舍 | 2 min |</p>
+
+<p>用这 8 步，每个系统都不会漏掉关键环节。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<p>- [System Design Interview Vol.1 — Alex Xu](https://www.amazon.com/System-Design-Interview-insiders-Second/dp/B08CMF2CQF)</p>
+<p>- [Designing Data-Intensive Applications — Kleppmann](https://dataintensive.net/)</p>
+<p>- [ByteByteGo Blog](https://blog.bytebytego.com/)</p>
+
+<h3>🧒 ELI5</h3>
+<p>设计系统就像装修房子——先问&quot;住几个人、要几间卧室、预算多少&quot;，再决定买什么家具。这 10 个问题就是你的装修清单，每次都能用。</p>
+
+<hr/>
+<h1>💻 Algorithms</h1>
+<h2>💻 算法 / Algorithms — Day 179: #48 Rotate Image (Medium)</h2>
+
+<p>🧩 <strong>数学与几何模式 (3/8)</strong> — building on the template from Days 177-178</p>
+
+<p>今天是 Math &amp; Geometry 模式组的第 3 题。前两题：</p>
+<p>- Day 177: #202 Happy Number — Floyd cycle detection</p>
+<p>- Day 178: #66 Plus One — carry propagation</p>
+
+<p>这道题展示数学模式的另一个核心技巧：<strong>原地变换 (In-place transformation)</strong>。</p>
+
+<hr/>
+
+<h2>题目 / Problem</h2>
+
+<p>🔗 [LeetCode #48 — Rotate Image](https://leetcode.com/problems/rotate-image/) 🟡 Medium</p>
+<p>📹 [NeetCode Video](https://neetcode.io/problems/rotate-matrix)</p>
+
+<p><strong>问题</strong>：给一个 n×n 的矩阵，将其顺时针旋转 90°，要求<strong>原地操作</strong> (in-place, O(1) extra space)。</p>
+
+<pre><code>
+Input:          Output:
+1 2 3           7 4 1
+4 5 6    →      8 5 2
+7 8 9           9 6 3
+</code></pre>
+
+<hr/>
+
+<h2>🌍 真实类比 / Real-World Analogy</h2>
+
+<p>想象你在折纸——你不能复制一张新纸，只能在原纸上操作。图像处理中旋转照片，内存限制下就是这类原地变换。</p>
+
+<hr/>
+
+<h2>💡 核心洞察 / Key Insight</h2>
+
+<p>顺时针 90° 旋转 = <strong>先转置 (transpose) + 再左右翻转 (reverse each row)</strong></p>
+
+<pre><code>
+原矩阵:    转置后:    左右翻转后:
+1 2 3      1 4 7      7 4 1
+4 5 6  →   2 5 8  →   8 5 2
+7 8 9      3 6 9      9 6 3
+</code></pre>
+
+<p><strong>数学证明</strong>：</p>
+<p>旋转后坐标变换: <code>(i, j) → (j, n-1-i)</code></p>
+<p>转置: <code>(i, j) → (j, i)</code></p>
+<p>左右翻转: <code>(i, j) → (i, n-1-j)</code></p>
+<p>组合 = <code>(i, j) → (j, i) → (j, n-1-i)</code> ✓</p>
+
+<hr/>
+
+<h2>🐍 Python 解法 + 追踪 / Solution + Trace</h2>
+
+<pre><code>
+def rotate(matrix: list[list[int]]) -&gt; None:
+    n = len(matrix)
+    
+    # Step 1: Transpose (swap across main diagonal)
+    for i in range(n):
+        for j in range(i + 1, n):  # only upper triangle
+            matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
+    
+    # Step 2: Reverse each row (left-right flip)
+    for row in matrix:
+        row.reverse()
+
+# Trace for [[1,2,3],[4,5,6],[7,8,9]]:
+# After transpose:
+#   [1,4,7]
+#   [2,5,8]
+#   [3,6,9]
+# After reverse each row:
+#   [7,4,1]
+#   [8,5,2]
+#   [9,6,3] ✓
+</code></pre>
+
+<p><strong>复杂度</strong>：</p>
+<p>- Time: O(n²) — 每个元素访问常数次</p>
+<p>- Space: O(1) — 原地操作</p>
+
+<hr/>
+
+<h2>🔄 Variation: 逆时针旋转 / Counter-clockwise</h2>
+
+<p>逆时针 90° = <strong>先左右翻转 + 再转置</strong>（顺序反过来）</p>
+
+<hr/>
+
+<h2>🔗 举一反三 / Pattern Connections</h2>
+
+<p>| 题目 | 核心变换 | 类比 |</p>
+<p>|------|---------|------|</p>
+<p>| #48 Rotate Image | Transpose + Reverse | 今天 |</p>
+<p>| #54 Spiral Matrix | 四向游走边界缩减 | 下题 |</p>
+<p>| #73 Set Matrix Zeroes | 用首行首列做标记 | 原地标记技巧 |</p>
+
+<p><strong>关键技巧汇总</strong>：矩阵原地操作 → 先想有没有能复用的操作（转置/翻转）组合出目标变换。</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- [LeetCode #48](https://leetcode.com/problems/rotate-image/)</p>
+<p>- [NeetCode Explanation](https://neetcode.io/problems/rotate-matrix)</p>
+<p>- [Matrix Rotation Proof (Math StackExchange)](https://math.stackexchange.com/questions/1792826/rotation-of-a-matrix-by-90-degrees)</p>
+
+<h2>🧒 ELI5</h2>
+<p>把矩阵想成一块乐高，先沿对角线翻转（左上↔右下），再把每一行反过来，就等于转了 90°。两步走，不需要额外空间。</p>
+
+<hr/>
+<h1>🗣️ Soft Skills</h1>
+<h2>🗣️ 软技能 / Soft Skills — Day 179 (Expert Synthesis)</h2>
+
+<h2>年终复盘：给 Staff Engineer 的 STAR 进阶框架</h2>
+<h2>Year-End Retrospective: Advanced STAR Framework for Staff Engineers</h2>
+
+<p>&gt; <strong>Expert Synthesis</strong>: 60 behavioral questions covered. Today: extracting the meta-patterns that separate Staff-level answers from Senior-level answers.</p>
+
+<hr/>
+
+<h2>🔍 场景 / Scenario</h2>
+
+<p>面试官问：<strong>&quot;回顾你在当前公司的职业生涯，你最大的技术贡献和最大的遗憾分别是什么？&quot;</strong></p>
+<p>Interviewer asks: <strong>&quot;Looking back at your career at your current company, what&#x27;s your biggest technical contribution and your biggest regret?&quot;</strong></p>
+
+<p>这类问题是 Staff+ 面试的&quot;boss 题&quot;——需要展示系统思维、影响力量化和自我认知深度。</p>
+
+<hr/>
+
+<h2>📊 Senior STAR vs Staff STAR 对比 / Comparison</h2>
+
+<p>| 维度 | Senior Engineer | Staff Engineer |</p>
+<p>|------|----------------|----------------|</p>
+<p>| <strong>Situation</strong> | 描述技术问题 | 描述<strong>组织级</strong>问题（跨团队依赖、平台缺失） |</p>
+<p>| <strong>Task</strong> | 我需要解决 X | <strong>业务目标</strong>是 Y，我需要推动 N 个团队对齐 |</p>
+<p>| <strong>Action</strong> | 写了什么代码 | 建立了什么<strong>机制</strong>（RFC 流程、review board、监控体系） |</p>
+<p>| <strong>Result</strong> | 功能上线了 | 结果量化到<strong>业务指标</strong>（GMV、latency p99、工程效率 X%↑） |</p>
+
+<hr/>
+
+<h2>✅ Staff 级标准回答结构 / Staff-Level Answer Structure</h2>
+
+<p><strong>贡献 (Contribution):</strong></p>
+
+<p>&gt; &quot;2024 年我们平台的 checkout 流程延迟 p99 高达 4s，影响了转化率。这不是单团队问题——涉及 payments、inventory、cart 三个服务。我主导了一个跨团队的延迟 SLO 项目：</p>
+<p>&gt; 1. 建立了共享的 distributed tracing dashboard (Jaeger)，第一次让所有团队看到全链路延迟</p>
+<p>&gt; 2. 推动统一了 timeout / retry 标准（之前每个团队各搞各的，级联超时严重）</p>
+<p>&gt; 3. 六周后 p99 降到 800ms，Q4 转化率提升据报道约 2 个百分点</p>
+<p>&gt; 技术上不复杂，难的是对齐三个有不同优先级的团队。&quot;</p>
+
+<p><strong>遗憾 (Regret):</strong></p>
+
+<p>&gt; &quot;我最大的遗憾是我们 2023 年的数据迁移项目。我当时过于自信地承诺了迁移时间线，低估了生产数据的脏数据比例。最终延误了 6 周，影响了两个依赖团队。</p>
+<p>&gt; 教训：<strong>不可逆决策（数据迁移、API break）需要更保守的估算，至少 2× buffer</strong>。现在我在做估算时会明确说&#x27;这是乐观估算，实际请按 1.5x 预留&#x27;。&quot;</p>
+
+<hr/>
+
+<h2>❌ Bad vs ✅ Good</h2>
+
+<p>❌ <strong>Bad</strong>: &quot;我最大贡献是把服务从 Python 迁移到 Go，快了 10 倍。&quot; <em>(没有业务影响，没有组织视角)</em></p>
+
+<p>✅ <strong>Good</strong>: &quot;我识别到语言切换本身不是核心问题——真正的瓶颈是我们 N+1 查询模式。推动了一个 DB access layer review，降低了 DB 负载 60%，同时减少了工程师踩同样坑的频率。&quot; <em>(解决根因，系统性改进)</em></p>
+
+<hr/>
+
+<h2>🎯 Senior/Staff Tips</h2>
+
+<p>1. <strong>贡献要有组织乘数效应</strong>：你的工作让 5 个团队都受益了吗？</p>
+<p>2. <strong>遗憾要展示成长</strong>：说完遗憾，立刻说&quot;我现在会怎么做不同&quot;</p>
+<p>3. <strong>量化要诚实</strong>：说&quot;据报道/据估计&quot;比说假精确数字好</p>
+<p>4. <strong>年终是复盘的好时机</strong>：现在准备这道题，明年面试用得上</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- [Staff Engineer: Leadership beyond the management track — Will Larson](https://staffeng.com/book)</p>
+<p>- [Radical Candor — Kim Scott](https://www.radicalcandor.com/)</p>
+<p>- [How to answer &quot;What&#x27;s your biggest regret&quot; in interviews](https://www.levels.fyi/blog/interviews-regrets.html)</p>
+
+<h2>🧒 ELI5</h2>
+<p>Staff 工程师的面试回答就像写年度报告——不是说&quot;我做了什么&quot;，而是说&quot;我带来了什么改变，改变了多少人，我从失败中学到了什么&quot;。</p>
+
+<hr/>
+<h1>🐍 Python Craft</h1>
+<h2>🎨 Python Craft / Frontend — Day 179 (Expert Synthesis)</h2>
+
+<h2>Python 性能调优全景图 — Expert 阶段最终综合</h2>
+<h2>Python Performance Tuning Panorama — Expert Phase Final Synthesis</h2>
+
+<p>&gt; <strong>Expert Synthesis</strong>: 50 curated Python Craft topics done. Today: a battle-tested mental model for diagnosing and fixing Python performance issues end-to-end.</p>
+
+<hr/>
+
+<h2>🔍 场景 / Scenario</h2>
+
+<p>你接到一张 ticket：<strong>&quot;用户反馈 API 响应时间 p95 超过 3 秒，请排查。&quot;</strong></p>
+<p>你会怎么做？</p>
+
+<p>You get a ticket: <strong>&quot;Users report p95 API response time exceeds 3 seconds. Investigate.&quot;</strong></p>
+<p>Where do you start?</p>
+
+<hr/>
+
+<h2>🌳 诊断决策树 / Diagnostic Decision Tree</h2>
+
+<pre><code>
+p95 &gt; 3s
+ ├─ CPU 100%?
+ │   ├─ 是 → cProfile / py-spy → 找热点函数
+ │   └─ 否 → 大概率 IO bound
+ │
+ ├─ 大量 DB 查询?
+ │   ├─ 是 → EXPLAIN ANALYZE → N+1? 缺索引?
+ │   └─ 否 → 看外部 API 调用
+ │
+ ├─ 内存爆了?
+ │   ├─ 是 → memory_profiler → 大对象? 循环引用?
+ │   └─ 否 → 看 GC pause (gc.set_debug)
+ │
+ └─ 一切正常但就是慢?
+     └─ 看 Python GIL → 换 asyncio / ProcessPool
+</code></pre>
+
+<hr/>
+
+<h2>🛠️ 工具箱 / Toolkit</h2>
+
+<h3>1. CPU 热点 — cProfile + snakeviz</h3>
+
+<pre><code>
+import cProfile
+import pstats
+
+with cProfile.Profile() as pr:
+    your_slow_function()
+
+stats = pstats.Stats(pr)
+stats.sort_stats(&#x27;cumulative&#x27;).print_stats(20)
+# Install: pip install snakeviz
+# Then: snakeviz output.prof  (opens browser flamegraph)
+</code></pre>
+
+<h3>2. 生产采样 — py-spy (zero-overhead)</h3>
+
+<pre><code>
+# No code change needed — attach to running process
+pip install py-spy
+py-spy top --pid &lt;PID&gt;
+py-spy record -o profile.svg --pid &lt;PID&gt;
+</code></pre>
+
+<h3>3. 内存泄漏 — tracemalloc</h3>
+
+<pre><code>
+import tracemalloc
+
+tracemalloc.start()
+# ... run your code ...
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(&#x27;lineno&#x27;)
+for stat in top_stats[:5]:
+    print(stat)
+</code></pre>
+
+<h3>4. 异步 IO 瓶颈 — asyncio debug mode</h3>
+
+<pre><code>
+import asyncio
+import logging
+
+logging.basicConfig(level=logging.DEBUG)
+asyncio.get_event_loop().set_debug(True)
+# Logs any coroutine that takes &gt; 100ms
+</code></pre>
+
+<hr/>
+
+<h2>📊 常见瓶颈 &amp; 修复 / Common Bottlenecks &amp; Fixes</h2>
+
+<p>| 症状 | 根因 | 修复方案 |</p>
+<p>|------|------|---------|</p>
+<p>| 每个请求 N 次 DB 查 | N+1 ORM | <code>select_related</code> / 批量 <code>IN</code> 查询 |</p>
+<p>| 大列表频繁 <code>in</code> 操作 | O(n) 查找 | 换 <code>set</code> → O(1) |</p>
+<p>| 重复计算同一结果 | 无缓存 | <code>@lru_cache</code> / Redis |</p>
+<p>| 大文件一次性读入 | 内存爆 | generator + <code>yield</code> |</p>
+<p>| 多线程但不快 | GIL | CPU密集→ProcessPool, IO密集→asyncio |</p>
+<p>| 启动慢 | 顶层 import 副作用 | lazy import / 推迟初始化 |</p>
+
+<hr/>
+
+<h2>⚡ 一行优化技巧 / One-liner Optimizations</h2>
+
+<pre><code>
+# ❌ Slow: string concatenation in loop
+result = &quot;&quot;
+for s in items:
+    result += s  # O(n²) total
+
+# ✅ Fast: join
+result = &quot;&quot;.join(items)  # O(n)
+
+# ❌ Slow: list comprehension when you just need iteration
+exists = True in [check(x) for x in items]  # evaluates ALL
+
+# ✅ Fast: any() short-circuits
+exists = any(check(x) for x in items)
+
+# ❌ Slow: dict lookup in hot loop
+for x in million_items:
+    if x in some_dict:  # dict is recreated? No, but function call overhead matters
+
+# ✅ Fast: cache method lookup
+get = some_dict.get  # bind once
+for x in million_items:
+    val = get(x)
+</code></pre>
+
+<hr/>
+
+<h2>🔄 过去 50 天的知识图谱 / The Knowledge Map</h2>
+
+<pre><code>
+并发模型          设计模式          工程实践
+─────────         ─────────         ─────────
+threading         Strategy          cProfile / py-spy
+multiprocessing   Observer          structlog
+asyncio           Factory           pydantic-settings
+concurrent.futures Builder           Feature flags
+GIL deep dive     Repository        Retry with backoff
+                  State Machine     Circuit breaker
+                                    DB migrations
+</code></pre>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- [Python Performance Tips — Real Python](https://realpython.com/python-performance-tips/)</p>
+<p>- [High Performance Python — Micha Gorelick](https://www.oreilly.com/library/view/high-performance-python/9781492055013/)</p>
+<p>- [py-spy GitHub](https://github.com/benfred/py-spy)</p>
+
+<h2>🧒 ELI5</h2>
+<p>Python 慢了，就像房间乱了——先看是哪里乱（CPU？内存？IO？），再针对性清理。别凭感觉优化，先量化，再下手。</p>
+
+<hr/>
+<h1>🤖 AI</h1>
+<h2>🤖 AI — Day 179: 年终 AI 新闻快报 / Year-End AI News Roundup</h2>
+
+<p>&gt; Source mode: NEWS — stories sourced from The Verge (theverge.com/ai-artificial-intelligence), fetched 2026-12-31.</p>
+
+<hr/>
+
+<h2>📰 Story 1: Google 证实 Gemini 4 代码遭黑客窃取</h2>
+<h2>Google Confirms Hacker Stole Gemini 4 Code</h2>
+
+<p><strong>来源</strong>: [The Verge — Dec 29, 2026](https://www.theverge.com/ai-artificial-intelligence)</p>
+
+<p>12 月 24-25 日，一名黑客利用员工凭证漏洞，入侵 Google AI 测试环境，据报道获取了 <strong>Gemini 4 Hydrogen 和 Gemini 4 Carbon</strong> 两个版本的代码。</p>
+
+<p>Google 在博客中确认已封堵入侵，表示：</p>
+<p>- 未发现模型被篡改的迹象</p>
+<p>- 未见内部人员参与</p>
+<p>- 客户数据、用户数据和训练数据未受影响</p>
+
+<p><strong>为什么重要？</strong> 模型代码本身的价值比权重低（你还需要大量训练数据和算力才能复现），但对竞争对手来说，架构细节仍是有价值的情报。这也再次提醒：<strong>AI 公司的测试环境同样是高价值攻击面</strong>。</p>
+
+<p>&gt; Source: Google blog post cited by The Verge: https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/</p>
+
+<hr/>
+
+<h2>📰 Story 2: AI 写作再获奖——澳大利亚作家 8 项文学奖风波</h2>
+<h2>AI Writing Wins Again — Australian Writer&#x27;s 8 Awards Under Scrutiny</h2>
+
+<p><strong>来源</strong>: [The Verge — Dec 30, 2026](https://www.theverge.com/ai-artificial-intelligence)</p>
+
+<p>澳大利亚作家 Kailum Graves 在过去一年赢得 8 项文学奖（含一项据报道 15,000 澳元现金奖），但被 AI 检测工具 Pangram 标记，其获奖短篇故事被检测为&quot;100% AI 生成&quot;。</p>
+
+<p><strong>技术角度思考</strong>：</p>
+<p>- AI 检测器准确率本身有争议，误判率非零</p>
+<p>- 但当 8 项获奖均被标记，统计意义就不同了</p>
+<p>- 这推动了写作竞赛界开始讨论<strong>可验证的人工创作证明</strong>（类似代码签名的概念）</p>
+
+<hr/>
+
+<h2>📰 Story 3: AI CEO 将于 2027 年 2 月在美国国会作证</h2>
+<h2>AI CEOs Summoned to Congress — February 9, 2027</h2>
+
+<p><strong>来源</strong>: [The Verge — Dec 29, 2026](https://www.theverge.com/ai-artificial-intelligence)</p>
+
+<p>众议院能源与商业委员会主席 Frank Pallone 宣布：<strong>2027 年 2 月 9 日</strong>，将举行 AI 听证会。受邀出席的 CEO 包括：</p>
+<p>- Dario Amodei (Anthropic)</p>
+<p>- Sundar Pichai (Google)</p>
+<p>- Mark Zuckerberg (Meta)</p>
+<p>- Sam Altman (OpenAI)</p>
+<p>- Elon Musk</p>
+
+<p>Pallone 表示：&quot;美国人民希望国会为 AI 建立规则，我们准备好提供强有力、可执行的护栏。&quot;</p>
+
+<p>&gt; Source: https://democrats-energycommerce.house.gov/media/press-releases/pallone-announces-february-9-hearing-ai-ceos</p>
+
+<p><strong>工程师视角</strong>：监管来了。理解 AI 合规要求（审计日志、模型卡、使用限制）正在成为后端工程师的必备技能。</p>
+
+<hr/>
+
+<h2>🎯 年终总结 / Year-End Takeaway</h2>
+
+<p>2026 年 AI 三大主旋律：</p>
+<p>1. <strong>安全事件增加</strong>：模型代码、训练数据成为新型攻击目标</p>
+<p>2. <strong>内容真实性危机</strong>：AI 生成内容与人类创作的边界持续模糊</p>
+<p>3. <strong>监管元年到来</strong>：2027 年将是 AI 合规的关键一年</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<p>- [The Verge AI Coverage](https://www.theverge.com/ai-artificial-intelligence)</p>
+<p>- [Google Security Blog](https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment/)</p>
+<p>- [House Energy Committee Hearing Announcement](https://democrats-energycommerce.house.gov/media/press-releases/pallone-announces-february-9-hearing-ai-ceos)</p>
+
+<h2>🧒 ELI5</h2>
+<p>这周 AI 界发生了三件事：有人偷了 Google 的 AI 代码；一个作家用 AI 写东西拿了 8 个奖被抓包了；还有美国政府说明年要把所有 AI 公司老板叫去开会谈规矩。AI 越强，麻烦也越多。</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-25</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>

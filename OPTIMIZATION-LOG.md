@@ -1424,3 +1424,37 @@ _Report-only run — no code changes made._
 - Cron errors: none visible (optimizer lastRunStatus=ok, lastRunError=null, lastDelivered=true).
 - State: Day 175, lastSentDate=2026-12-22, review history clean through Day 175.
 - Git tree: clean, in sync with origin/main at run start.
+
+## 2026-12-25 Optimization Run
+
+### Issues Found
+- **P0: none new.** The only gap in the 7d window is **2026-12-19 (Sat)**, already flagged in the 12-19 and 12-22 runs. It remains unbackfilled but has now aged out of actionable relevance (6 days old; pipeline advanced Day 173→178 cleanly since). No new missed days. Dec 20–25 all delivered (git Day 176/177/178 commits + email-send-log entries confirm).
+- **P1: none.** Recipient fix (SSL subscriber-fetch, commit 5baf703) still holding. State progression healthy: currentDay=178, lastSentDate=2026-12-25, review cadence clean through Day 175. Deep-dive and all topic indexes advancing normally.
+- **P2 (recurring, unchanged): `openclaw cron list --json` is unusable from this cron's shell** — the pinned Node in PATH is v25.6.1, which the openclaw CLI rejects (requires >=25.9.0), so Step 0's inline Python crashes on empty stdin (JSONDecodeError). Non-fatal: cron state is readable via the gateway cron tool (optimizer lastRunStatus=ok, lastRunError=null, lastDelivered=true). Recommend: switch Step 0 to the gateway cron API, or `nvm use` a supported Node before invoking the CLI.
+
+### Metrics
+- Delivery rate (7d): 6/7 — OK Dec 20,21,22,23,24,25; MISSED Dec 19 (Sat, known/aged).
+- Cron errors: none (optimizer lastRunStatus=ok, lastRunError=null, lastDelivered=true).
+- State: Day 178, lastSentDate=2026-12-25, review history clean through Day 175.
+- Git tree: clean, in sync with origin/main at run start.
+
+## 2026-12-28 Optimization Run
+
+### Issues Found
+- **P0 (CRITICAL): Content pipeline down 3 consecutive days.** No email delivered since 2026-12-25. `state.json` `lastSentDate` stuck at `2026-12-25`; `currentDay` frozen at 178. Delivery log (7d): Dec 22/23/24/25 = OK, **Dec 26/27/28 = MISSED**.
+  - Root cause A — **content-generation crons aborting**: `byte-by-byte weekday` (Mon 2026-12-28), `byte-by-byte saturday` (Sat 2026-12-26, error 5x), and `byte-by-byte sunday` (Sun 2026-12-27) all finished with `status=error`, `error="AbortError: agent run aborted"`. No content generated → nothing to send on those days.
+  - Root cause B — **Node version mismatch breaks Telegram delivery helper**: `logs/delivery.log` shows every send attempt failing: `openclaw exited 1: openclaw: Node.js >=22.22.3 <23, >=24.15.0 <25, or >=25.9.0 is required (current: v25.6.1)`. The delivery wrapper shells out to the `openclaw` CLI under `node v25.6.1`, which is outside all allowed ranges, so all 3 retry attempts fail (seen Dec 27 10:00 and Dec 28 08:30). `backup-send`/`late-send` crons report `ok` at the scheduler level but the underlying telegram send still bounces on the node-version guard.
+- **P1 (Quality): none observed this cycle** (no content produced to evaluate on the missed days; last good send Dec 25 had 5 sections, 2 recipients, delivered clean).
+
+### Metrics
+- Delivery rate (7d): **4/7** (Dec 22–25 OK; Dec 26–28 MISSED)
+- Cron errors:
+  - `byte-by-byte weekday` — error, AbortError: agent run aborted (Mon 12-28)
+  - `byte-by-byte saturday` — error (5x), AbortError: agent run aborted (Sat 12-26)
+  - `byte-by-byte sunday` — error, AbortError: agent run aborted (Sun 12-27)
+- Node runtime driving delivery helper: **v25.6.1 (INVALID — needs >=25.9.0)**
+
+### Recommended Manual Fixes (not applied — report-only run)
+1. Pin the delivery helper / cron shell to a valid Node (e.g. `nvm alias default 25.9.0` or hardcode `~/.nvm/versions/node/v25.9.0/bin` in the send wrapper + cron env). The interactive shell already resolves v25.9.0; the cron/daemon context is still landing on v25.6.1.
+2. Investigate why the content-gen agent turns are hitting `AbortError: agent run aborted` (timeout, token budget, or model override `sonnet` availability). Re-run `weekday` manually to confirm it produces Day 179+ and advances `state.json`.
+3. Backfill: Days for Dec 26/27/28 were never generated — decide whether to backfill or skip-forward.
