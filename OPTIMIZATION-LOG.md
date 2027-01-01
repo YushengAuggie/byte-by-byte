@@ -1478,3 +1478,22 @@ _Report-only run — no code changes made._
 1. Pin the delivery helper / cron shell to a valid Node (e.g. `nvm alias default 25.9.0` or hardcode `~/.nvm/versions/node/v25.9.0/bin` in the send wrapper + cron env). The interactive shell already resolves v25.9.0; the cron/daemon context is still landing on v25.6.1.
 2. Investigate why the content-gen agent turns are hitting `AbortError: agent run aborted` (timeout, token budget, or model override `sonnet` availability). Re-run `weekday` manually to confirm it produces Day 179+ and advances `state.json`.
 3. Backfill: Days for Dec 26/27/28 were never generated — decide whether to backfill or skip-forward.
+
+## 2027-01-01 Optimization Run
+
+### Issues Found
+
+**P0 Critical:**
+1. **Daily content cron STILL not registered** — `cron list` (incl. disabled) returns only ONE job: "byte-by-byte optimizer" itself. The standing daily generate-and-send job(s) (`byte-by-byte weekday/saturday/sunday`) remain absent from the scheduler registry, exactly as flagged in the 12-31 run. Days 179 (Dec 31) and 180 (Jan 1) WERE delivered and state advanced cleanly (currentDay=180, lastSentDate=2027-01-01), so content is currently being produced — but via manual/ad-hoc runs, not a standing schedule. **The pipeline has no self-sustaining daily trigger. Needs manual fix: re-create/re-enable the daily byte-by-byte content cron(s).** Until then every future day depends on a manual kick.
+
+**P1 Quality:**
+- None observed. Days 179/180 commits are well-formed (5 sections, standard structure). State progression healthy: all topic indexes advancing (SD=60, LC=138, behavioral=60, frontend=37, AI=30, pythonCraft=50), review cadence clean through Day 180, deep-dive nums tracked.
+
+**P2 Maintenance:**
+1. **Node version mismatch still breaks Step 0 CLI gather** — `openclaw cron list --json` fails under the cron shell's Node (v25.6.1; CLI requires >=25.9.0), so the inline Python crashes on empty stdin (JSONDecodeError). Non-fatal; cron state read via native cron tool. Recurring across 12-25/12-31 runs. Fix: pin Step 0 to a supported Node (`nvm use 24`/`25.9.0`) or use the gateway cron API directly.
+
+### Metrics
+- Delivery rate (7d): **2/7** — OK Jan 1, Dec 31; MISSED Dec 26, 27, 28, 29, 30 (the earlier 5-day outage, now recovered but unbackfilled).
+- Cron errors: optimizer job clean (lastRunStatus=ok, lastRunError=null, lastDelivered=true); **daily content cron NOT FOUND in registry** (total=1).
+- State: currentDay=180, lastSentDate=2027-01-01, review history clean through Day 180.
+- Git tree: clean, in sync with origin/main at run start.
