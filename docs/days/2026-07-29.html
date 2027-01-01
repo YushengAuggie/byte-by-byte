@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-29</span>
     <h1>Wednesday, July 29, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1140,6 +1140,162 @@ Result: 完整的深拷贝，没有任何共享节点</div>
 <p>你是班里最懂数学的同学，但你不是班长。老师出去了，同学们都看着你。好的做法不是"我来做所有题"，而是"我们分工，每人做一部分，有问题来找我"，然后在黑板上写下解题思路让大家都能学到。</p>
 
 <p>You're the best math student but not the class monitor. Teacher leaves, everyone looks at you. The good move isn't "I'll solve everything" — it's "let's split the work, each person owns a section, come ask if stuck," and write the solution approach on the board so everyone learns.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 103: Database Migrations — Alembic, Zero-Downtime</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 103: Database Migrations — Alembic, Zero-Downtime</h1>
+
+<h2>🎨 前端 Python Craft — Database Migrations: Alembic &amp; Zero-Downtime 策略</h2>
+
+<blockquote><strong>Week 11 · Category: Data &amp; Performance</strong></blockquote>
+
+<hr/>
+
+<h3>🌍 真实场景 / Real Scenario</h3>
+
+<p>你在做一个用户量增长中的 SaaS 产品。产品经理说："我们需要给 <code>orders</code> 表加一个 <code>status</code> 字段，并把所有旧数据的默认值设为 <code>'pending'</code>"。听起来简单，但：</p>
+
+<ul><li>生产数据库有 500 万行</li><li>服务 24/7 在线，不能停机</li><li>回滚必须安全</li></ul>
+
+<p>You're on a growing SaaS product. PM says: "add a <code>status</code> column to <code>orders</code>, backfill all existing rows to <code>'pending'</code>." Sounds simple, but 5M rows, 24/7 uptime, and safe rollback required.</p>
+
+<hr/>
+
+<h3>🏗️ Alembic 基础：版本控制你的数据库结构</h3>
+<h3>Alembic Basics: Version-Control Your Schema</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Step 1: Initialize Alembic in your project&#10;# pip install alembic sqlalchemy&#10;&#10;# alembic.ini and env.py are auto-generated&#10;# alembic init alembic&#10;&#10;# env.py — point to your models&#10;from myapp.models import Base&#10;target_metadata = Base.metadata&#10;&#10;# Step 2: Create a migration&#10;# alembic revision --autogenerate -m &quot;add_status_to_orders&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Step 1: Initialize Alembic in your project</span>
+<span style="color:#5c6370;"># pip install alembic sqlalchemy</span>
+
+<span style="color:#5c6370;"># alembic.ini and env.py are auto-generated</span>
+<span style="color:#5c6370;"># alembic init alembic</span>
+
+<span style="color:#5c6370;"># env.py — point to your models</span>
+<span style="color:#c678dd;">from</span> myapp.models <span style="color:#c678dd;">import</span> Base
+target_metadata = Base.metadata
+
+<span style="color:#5c6370;"># Step 2: Create a migration</span>
+<span style="color:#5c6370;"># alembic revision --autogenerate -m "add_status_to_orders"</span></code></pre>
+</div>
+
+<p>生成的迁移文件 <code>versions/xxxx_add_status_to_orders.py</code>：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from alembic import op&#10;import sqlalchemy as sa&#10;&#10;def upgrade():&#10;    # ADD column with a server-side default (fast — doesn't rewrite all rows immediately on Postgres 11+)&#10;    op.add_column('orders',&#10;        sa.Column('status', sa.String(50), nullable=True)&#10;    )&#10;&#10;def downgrade():&#10;    op.drop_column('orders', 'status')">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> alembic <span style="color:#c678dd;">import</span> op
+<span style="color:#c678dd;">import</span> sqlalchemy <span style="color:#c678dd;">as</span> sa
+
+<span style="color:#c678dd;">def</span> upgrade():
+    <span style="color:#5c6370;"># ADD column with a server-side default (fast — doesn't rewrite all rows immediately on Postgres 11+)</span>
+    op.add_column(<span style="color:#e5c07b;">'orders'</span>,
+        sa.Column(<span style="color:#e5c07b;">'status'</span>, sa.String(<span style="color:#56b6c2;">50</span>), nullable=<span style="color:#c678dd;">True</span>)
+    )
+
+<span style="color:#c678dd;">def</span> downgrade():
+    op.drop_column(<span style="color:#e5c07b;">'orders'</span>, <span style="color:#e5c07b;">'status'</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h3>⚠️ 零停机迁移：展开-迁移-收缩</h3>
+<h3>Zero-Downtime: Expand-Migrate-Contract Pattern</h3>
+
+<p><strong>❌ 危险做法（会锁表）</strong>：</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# This acquires an ACCESS EXCLUSIVE lock on Postgres — blocks all reads/writes&#10;def upgrade():&#10;    op.add_column('orders',&#10;        sa.Column('status', sa.String(50), nullable=False, server_default='pending')&#10;    )&#10;    # On 5M rows, this rewrites the whole table. Downtime!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># This acquires an ACCESS EXCLUSIVE lock on Postgres — blocks all reads/writes</span>
+<span style="color:#c678dd;">def</span> upgrade():
+    op.add_column(<span style="color:#e5c07b;">'orders'</span>,
+        sa.Column(<span style="color:#e5c07b;">'status'</span>, sa.String(<span style="color:#56b6c2;">50</span>), nullable=<span style="color:#c678dd;">False</span>, server_default=<span style="color:#e5c07b;">'pending'</span>)
+    )
+    <span style="color:#5c6370;"># On 5M rows, this rewrites the whole table. Downtime!</span></code></pre>
+</div>
+
+<p><strong>✅ 安全的三阶段做法</strong>：</p>
+
+<p><strong>Phase 1 — Expand（扩展）</strong>: 加可空列，不设 NOT NULL，不回填</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def upgrade():&#10;    op.add_column('orders',&#10;        sa.Column('status', sa.String(50), nullable=True)  # nullable!&#10;    )&#10;    # Deploy app code that writes status on new rows">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> upgrade():
+    op.add_column(<span style="color:#e5c07b;">'orders'</span>,
+        sa.Column(<span style="color:#e5c07b;">'status'</span>, sa.String(<span style="color:#56b6c2;">50</span>), nullable=<span style="color:#c678dd;">True</span>)  <span style="color:#5c6370;"># nullable!</span>
+    )
+    <span style="color:#5c6370;"># Deploy app code that writes status on new rows</span></code></pre>
+</div>
+
+<p><strong>Phase 2 — Migrate（迁移）</strong>: 批量回填旧数据，每次处理小批量</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Separate script — run as background job, NOT in migration&#10;def backfill_status():&#10;    from sqlalchemy import text&#10;    engine = get_engine()&#10;    batch_size = 10_000&#10;    last_id = 0&#10;    &#10;    while True:&#10;        with engine.begin() as conn:&#10;            result = conn.execute(text(&quot;&quot;&quot;&#10;                UPDATE orders&#10;                SET status = 'pending'&#10;                WHERE id &gt; :last_id AND status IS NULL&#10;                LIMIT :batch_size&#10;            &quot;&quot;&quot;), {&quot;last_id&quot;: last_id, &quot;batch_size&quot;: batch_size})&#10;            &#10;            if result.rowcount == 0:&#10;                break&#10;            last_id += batch_size  # simplified; in prod use actual max id&#10;        &#10;        time.sleep(0.1)  # give DB breathing room">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Separate script — run as background job, NOT in migration</span>
+<span style="color:#c678dd;">def</span> backfill_status():
+    <span style="color:#c678dd;">from</span> sqlalchemy <span style="color:#c678dd;">import</span> text
+    engine = get_engine()
+    batch_size = 10_000
+    last_id = <span style="color:#56b6c2;">0</span>
+    
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+        <span style="color:#c678dd;">with</span> engine.begin() <span style="color:#c678dd;">as</span> conn:
+            result = conn.execute(text(<span style="color:#e5c07b;">"""
+                UPDATE orders
+                SET status = 'pending'
+                WHERE id &gt; :last_id AND status IS NULL
+                LIMIT :batch_size
+            """</span>), {<span style="color:#e5c07b;">"last_id"</span>: last_id, <span style="color:#e5c07b;">"batch_size"</span>: batch_size})
+            
+            <span style="color:#c678dd;">if</span> result.rowcount == <span style="color:#56b6c2;">0</span>:
+                <span style="color:#c678dd;">break</span>
+            last_id += batch_size  <span style="color:#5c6370;"># simplified; in prod use actual max id</span>
+        
+        time.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># give DB breathing room</span></code></pre>
+</div>
+
+<p><strong>Phase 3 — Contract（收缩）</strong>: 确认回填完成后，再加 NOT NULL 约束</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def upgrade():&#10;    # Postgres 12+ can add NOT NULL without table rewrite if constraint is valid&#10;    op.alter_column('orders', 'status', nullable=False, server_default='pending')">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> upgrade():
+    <span style="color:#5c6370;"># Postgres 12+ can add NOT NULL without table rewrite if constraint is valid</span>
+    op.alter_column(<span style="color:#e5c07b;">'orders'</span>, <span style="color:#e5c07b;">'status'</span>, nullable=<span style="color:#c678dd;">False</span>, server_default=<span style="color:#e5c07b;">'pending'</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h3>🔄 常见模式：重命名列（高风险）</h3>
+<h3>Common Pattern: Renaming a Column (High Risk)</h3>
+
+<div class="diagram-block">❌ 直接 ALTER COLUMN RENAME → 老代码立刻 crash
+✅ 四阶段：
+   1. 加新列 new_name
+   2. 用 trigger 双写（old + new）
+   3. 回填，部署读新列的代码
+   4. 删旧列</div>
+
+<hr/>
+
+<h3>❌ vs ✅ 迁移反模式</h3>
+
+<table><thead><tr><th>❌ 危险</th><th>✅ 安全</th></tr></thead><tbody><tr><td>在迁移文件里跑大量数据操作</td><td>迁移只改结构，数据在应用层批量处理</td></tr><tr><td><code>NOT NULL</code> 没有默认值直接加</td><td>先加可空，回填后再加约束</td></tr><tr><td>迁移和部署同时进行</td><td>先迁移（向后兼容），再部署，再清理</td></tr><tr><td>跳过 downgrade()</td><td>总是写 downgrade，哪怕是 <code>raise NotImplementedError</code></td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://alembic.sqlalchemy.org/en/latest/</li><li>https://gist.github.com/jberkus/6b1bcaf9724ff7cebbe0 (Postgres zero-downtime guide)</li><li>https://brandur.org/postgres-queues (Expand-contract pattern)</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>数据库迁移就像在一个开着的餐厅里重新装修厨房。你不能直接说"我们关门三天装修"——你得一点一点换：先装新的炉子，让两台炉子并排运行，确认新炉子正常了，再拆旧炉子。Alembic 就是帮你记录每一步装修步骤的施工日志。</p>
+
+<p>Database migrations are like renovating a kitchen in an open restaurant. You can't close for 3 days — you install the new stove alongside the old one, run both, confirm the new one works, then remove the old one. Alembic is the renovation logbook that records every step.</p>
 
       </div>
     </div>

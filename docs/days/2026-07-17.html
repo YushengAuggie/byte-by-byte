@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-17</span>
     <h1>Friday, July 17, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1161,6 +1161,221 @@ Duplicates in candidates → but output must have no duplicate combinations.</di
 <p>就像你妈妈说「明天要交作业，但你的书桌太乱找不到笔」。聪明的做法不是说「不行，要先整理 3 天书桌」，也不是「不管乱就写，可能写错地方」，而是「先把笔这一块整理好（最小化还债），然后写作业（发货），整理完整个书桌等下个周末」。</p>
 
 <p><em>Like your desk being too messy to do homework. Don't spend 3 days cleaning first. Don't ignore the mess entirely. Just clean enough of the desk to find your pen — then do the homework.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 93: Testing Async Code — pytest-asyncio Patterns</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 93: Testing Async Code — pytest-asyncio Patterns</h1>
+
+<p>🎨 <strong>前端 Python Craft</strong> — Week 9 · Testing</p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在构建一个异步微服务（FastAPI + asyncio），需要测试：</p>
+<ul><li>异步数据库查询（async ORM）</li><li>外部 HTTP 调用（httpx AsyncClient）</li><li>后台任务（asyncio.create_task）</li></ul>
+
+<p>普通的 <code>pytest</code> 直接测 <code>async def</code> 会报错。怎么办？</p>
+
+<p><em>You're building an async FastAPI microservice and need to test async db queries, HTTP calls, and background tasks. Vanilla pytest can't call <code>async def</code> directly. What do you do?</em></p>
+
+<hr/>
+
+<h2>核心工具 / Core Tools</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="pip install pytest-asyncio anyio httpx">Copy</button>
+  <pre><code class="language-bash"><span style="color:#98c379;">pip</span> install pytest-asyncio anyio httpx</code></pre>
+</div>
+
+<hr/>
+
+<h2>基础：让 pytest 认识 async / Make pytest async-aware</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# conftest.py&#10;import pytest&#10;&#10;# Option 1: Global mode (recommended for all-async projects)&#10;# pytest.ini or pyproject.toml:&#10;# [tool.pytest.ini_options]&#10;# asyncio_mode = &quot;auto&quot;&#10;&#10;# Option 2: Per-test decorator&#10;@pytest.mark.asyncio&#10;async def test_something():&#10;    result = await my_async_function()&#10;    assert result == expected">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># conftest.py</span>
+<span style="color:#c678dd;">import</span> pytest
+
+<span style="color:#5c6370;"># Option 1: Global mode (recommended for all-async projects)</span>
+<span style="color:#5c6370;"># pytest.ini or pyproject.toml:</span>
+<span style="color:#5c6370;"># [tool.pytest.ini_options]</span>
+<span style="color:#5c6370;"># asyncio_mode = "auto"</span>
+
+<span style="color:#5c6370;"># Option 2: Per-test decorator</span>
+@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_something():
+    result = <span style="color:#c678dd;">await</span> my_async_function()
+    <span style="color:#c678dd;">assert</span> result == expected</code></pre>
+</div>
+
+<hr/>
+
+<h2>模式 1：测试异步函数 / Pattern 1: Test Async Functions</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import pytest&#10;import asyncio&#10;&#10;async def fetch_user(user_id: int) -&gt; dict:&#10;    await asyncio.sleep(0.01)  # simulates DB call&#10;    return {&quot;id&quot;: user_id, &quot;name&quot;: &quot;Alice&quot;}&#10;&#10;@pytest.mark.asyncio&#10;async def test_fetch_user():&#10;    user = await fetch_user(1)&#10;    assert user[&quot;id&quot;] == 1&#10;    assert user[&quot;name&quot;] == &quot;Alice&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> pytest
+<span style="color:#c678dd;">import</span> asyncio
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_user(user_id: int) -&gt; dict:
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.01</span>)  <span style="color:#5c6370;"># simulates DB call</span>
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"id"</span>: user_id, <span style="color:#e5c07b;">"name"</span>: <span style="color:#e5c07b;">"Alice"</span>}
+
+@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_fetch_user():
+    user = <span style="color:#c678dd;">await</span> fetch_user(<span style="color:#56b6c2;">1</span>)
+    <span style="color:#c678dd;">assert</span> user[<span style="color:#e5c07b;">"id"</span>] == <span style="color:#56b6c2;">1</span>
+    <span style="color:#c678dd;">assert</span> user[<span style="color:#e5c07b;">"name"</span>] == <span style="color:#e5c07b;">"Alice"</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>模式 2：Mock 异步依赖 / Pattern 2: Mock Async Dependencies</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from unittest.mock import AsyncMock, patch&#10;&#10;# ❌ Common mistake: using MagicMock for async functions&#10;# MagicMock() is NOT awaitable — will raise TypeError&#10;&#10;# ✅ Correct: use AsyncMock&#10;@pytest.mark.asyncio&#10;async def test_with_async_mock():&#10;    mock_db = AsyncMock()&#10;    mock_db.fetch.return_value = {&quot;id&quot;: 1, &quot;name&quot;: &quot;Bob&quot;}&#10;&#10;    result = await mock_db.fetch(1)&#10;    assert result[&quot;name&quot;] == &quot;Bob&quot;&#10;    mock_db.fetch.assert_awaited_once_with(1)&#10;&#10;# Patch async method on a class&#10;@pytest.mark.asyncio&#10;@patch(&quot;myapp.services.UserService.get_user&quot;, new_callable=AsyncMock)&#10;async def test_service(mock_get_user):&#10;    mock_get_user.return_value = {&quot;id&quot;: 42}&#10;    from myapp.services import UserService&#10;    result = await UserService().get_user(42)&#10;    assert result[&quot;id&quot;] == 42">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> unittest.mock <span style="color:#c678dd;">import</span> AsyncMock, patch
+
+<span style="color:#5c6370;"># ❌ Common mistake: using MagicMock for async functions</span>
+<span style="color:#5c6370;"># MagicMock() is NOT awaitable — will raise TypeError</span>
+
+<span style="color:#5c6370;"># ✅ Correct: use AsyncMock</span>
+@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_with_async_mock():
+    mock_db = AsyncMock()
+    mock_db.fetch.return_value = {<span style="color:#e5c07b;">"id"</span>: <span style="color:#56b6c2;">1</span>, <span style="color:#e5c07b;">"name"</span>: <span style="color:#e5c07b;">"Bob"</span>}
+
+    result = <span style="color:#c678dd;">await</span> mock_db.fetch(<span style="color:#56b6c2;">1</span>)
+    <span style="color:#c678dd;">assert</span> result[<span style="color:#e5c07b;">"name"</span>] == <span style="color:#e5c07b;">"Bob"</span>
+    mock_db.fetch.assert_awaited_once_with(<span style="color:#56b6c2;">1</span>)
+
+<span style="color:#5c6370;"># Patch async method on a class</span>
+@pytest.mark.asyncio
+@patch(<span style="color:#e5c07b;">"myapp.services.UserService.get_user"</span>, new_callable=AsyncMock)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_service(mock_get_user):
+    mock_get_user.return_value = {<span style="color:#e5c07b;">"id"</span>: <span style="color:#56b6c2;">42</span>}
+    <span style="color:#c678dd;">from</span> myapp.services <span style="color:#c678dd;">import</span> UserService
+    result = <span style="color:#c678dd;">await</span> UserService().get_user(<span style="color:#56b6c2;">42</span>)
+    <span style="color:#c678dd;">assert</span> result[<span style="color:#e5c07b;">"id"</span>] == <span style="color:#56b6c2;">42</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>模式 3：Async Fixtures / Pattern 3: Async Fixtures</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import pytest_asyncio  # separate from pytest.mark.asyncio&#10;&#10;@pytest_asyncio.fixture&#10;async def db_connection():&#10;    conn = await create_test_db()  # async setup&#10;    yield conn&#10;    await conn.close()  # async teardown&#10;&#10;@pytest.mark.asyncio&#10;async def test_query(db_connection):&#10;    result = await db_connection.execute(&quot;SELECT 1&quot;)&#10;    assert result is not None">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> pytest_asyncio  <span style="color:#5c6370;"># separate from pytest.mark.asyncio</span>
+
+@pytest_asyncio.fixture
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> db_connection():
+    conn = <span style="color:#c678dd;">await</span> create_test_db()  <span style="color:#5c6370;"># async setup</span>
+    <span style="color:#c678dd;">yield</span> conn
+    <span style="color:#c678dd;">await</span> conn.close()  <span style="color:#5c6370;"># async teardown</span>
+
+@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_query(db_connection):
+    result = <span style="color:#c678dd;">await</span> db_connection.execute(<span style="color:#e5c07b;">"SELECT 1"</span>)
+    <span style="color:#c678dd;">assert</span> result <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">None</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>模式 4：测试并发行为 / Pattern 4: Test Concurrent Behavior</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="@pytest.mark.asyncio&#10;async def test_concurrent_calls():&#10;    &quot;&quot;&quot;Ensure 3 calls run concurrently, not sequentially.&quot;&quot;&quot;&#10;    import time&#10;    start = time.monotonic()&#10;    &#10;    results = await asyncio.gather(&#10;        fetch_user(1),&#10;        fetch_user(2),&#10;        fetch_user(3),&#10;    )&#10;    &#10;    elapsed = time.monotonic() - start&#10;    assert len(results) == 3&#10;    # Should take ~10ms (concurrent), not ~30ms (sequential)&#10;    assert elapsed &lt; 0.05">Copy</button>
+  <pre><code class="language-python">@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_concurrent_calls():
+    <span style="color:#e5c07b;">"""Ensure 3 calls run concurrently, not sequentially."""</span>
+    <span style="color:#c678dd;">import</span> time
+    start = time.monotonic()
+    
+    results = <span style="color:#c678dd;">await</span> asyncio.gather(
+        fetch_user(<span style="color:#56b6c2;">1</span>),
+        fetch_user(<span style="color:#56b6c2;">2</span>),
+        fetch_user(<span style="color:#56b6c2;">3</span>),
+    )
+    
+    elapsed = time.monotonic() - start
+    <span style="color:#c678dd;">assert</span> len(results) == <span style="color:#56b6c2;">3</span>
+    <span style="color:#5c6370;"># Should take ~10ms (concurrent), not ~30ms (sequential)</span>
+    <span style="color:#c678dd;">assert</span> elapsed &lt; <span style="color:#56b6c2;">0.05</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 常见坑 / Common Mistakes</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Mistake 1: Forgetting @pytest.mark.asyncio&#10;async def test_foo():  # Will be COLLECTED but NOT RUN as coroutine&#10;    result = await fetch_user(1)  # silently skipped in old pytest versions&#10;&#10;# ✅ Fix: Always mark or set asyncio_mode = &quot;auto&quot;&#10;&#10;# ❌ Mistake 2: Using regular Mock for async method&#10;mock = MagicMock()&#10;await mock.fetch(1)  # TypeError: object MagicMock can't be used in await&#10;&#10;# ✅ Fix: AsyncMock&#10;mock = AsyncMock()&#10;await mock.fetch(1)  # works&#10;&#10;# ❌ Mistake 3: Event loop scope mismatch&#10;# Using session-scoped async fixture with function-scoped test&#10;# → &quot;Task attached to different event loop&quot; error&#10;&#10;# ✅ Fix: Match fixture scope to loop scope&#10;@pytest_asyncio.fixture(scope=&quot;session&quot;)&#10;async def session_client():&#10;    async with httpx.AsyncClient() as client:&#10;        yield client&#10;# Add to pytest.ini: asyncio_mode = &quot;auto&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Mistake 1: Forgetting @pytest.mark.asyncio</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_foo():  <span style="color:#5c6370;"># Will be COLLECTED but NOT RUN as coroutine</span>
+    result = <span style="color:#c678dd;">await</span> fetch_user(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># silently skipped in old pytest versions</span>
+
+<span style="color:#5c6370;"># ✅ Fix: Always mark or set asyncio_mode = "auto"</span>
+
+<span style="color:#5c6370;"># ❌ Mistake 2: Using regular Mock for async method</span>
+mock = MagicMock()
+<span style="color:#c678dd;">await</span> mock.fetch(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># TypeError: object MagicMock can't be used in await</span>
+
+<span style="color:#5c6370;"># ✅ Fix: AsyncMock</span>
+mock = AsyncMock()
+<span style="color:#c678dd;">await</span> mock.fetch(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># works</span>
+
+<span style="color:#5c6370;"># ❌ Mistake 3: Event loop scope mismatch</span>
+<span style="color:#5c6370;"># Using session-scoped async fixture with function-scoped test</span>
+<span style="color:#5c6370;"># → "Task attached to different event loop" error</span>
+
+<span style="color:#5c6370;"># ✅ Fix: Match fixture scope to loop scope</span>
+@pytest_asyncio.fixture(scope=<span style="color:#e5c07b;">"session"</span>)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> session_client():
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> httpx.AsyncClient() <span style="color:#c678dd;">as</span> client:
+        <span style="color:#c678dd;">yield</span> client
+<span style="color:#5c6370;"># Add to pytest.ini: asyncio_mode = "auto"</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>何时用 anyio vs asyncio / When to use anyio vs asyncio</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# anyio: when your code supports both asyncio and trio&#10;import pytest&#10;import anyio&#10;&#10;@pytest.mark.anyio&#10;async def test_with_anyio():&#10;    await anyio.sleep(0.01)&#10;    assert True&#10;&#10;# asyncio: when you're asyncio-only (most FastAPI apps)&#10;@pytest.mark.asyncio&#10;async def test_with_asyncio():&#10;    await asyncio.sleep(0.01)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># anyio: when your code supports both asyncio and trio</span>
+<span style="color:#c678dd;">import</span> pytest
+<span style="color:#c678dd;">import</span> anyio
+
+@pytest.mark.anyio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_with_anyio():
+    <span style="color:#c678dd;">await</span> anyio.sleep(<span style="color:#56b6c2;">0.01</span>)
+    <span style="color:#c678dd;">assert</span> <span style="color:#c678dd;">True</span>
+
+<span style="color:#5c6370;"># asyncio: when you're asyncio-only (most FastAPI apps)</span>
+@pytest.mark.asyncio
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> test_with_asyncio():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.01</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://pytest-asyncio.readthedocs.io/en/latest/</li><li>https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock</li><li>https://anyio.readthedocs.io/en/stable/testing.html</li><li>https://fastapi.tiangolo.com/advanced/async-tests/</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>普通测试就像检查一个同步机器：按一个按钮，等它完成，看结果。异步测试像在游乐园同时坐三个游乐设施——你要告诉裁判（pytest）「等我坐完所有的再来看结果」，而不是每次只坐一个。<code>pytest-asyncio</code> 就是那个懂得等多任务同时完成的智能裁判。</p>
+
+<p><em>Normal tests are like pressing a button and waiting. Async tests are like riding 3 roller coasters simultaneously — you need the judge (pytest) to know "wait for all of them to finish before checking the result." pytest-asyncio is the smart judge that understands async.</em></p>
 
       </div>
     </div>

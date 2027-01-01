@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-22</span>
     <h1>Wednesday, July 22, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1177,6 +1177,211 @@ Output: [["a","a","b"],["aa","b"]]</code></pre>
 
 <h2>🧒 ELI5</h2>
 <p>就像你家的管道坏了，你每天用水桶接水（救火）。老板说：我们要建更多房间（新功能）！你要做的不是吵架，而是给老板看：每月因为漏水损失多少钱，修管道只需要多少钱，让他自己算清楚再决定。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 97</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 97</h1>
+<p><strong>Profiling — cProfile, line_profiler, memory_profiler</strong></p>
+<p><em>Category: Data &amp; Performance · Week 10</em></p>
+
+<h2>真实场景</h2>
+
+<p>你在做一个 dashboard，API 响应时间从 200ms 爬升到 2 秒。老板问你：「哪里慢？」你能马上回答吗？</p>
+
+<p>Python 有三把剖析刀：<strong>cProfile</strong>（函数级）、<strong>line_profiler</strong>（行级）、<strong>memory_profiler</strong>（内存级）。</p>
+
+<hr/>
+
+<h2>1. cProfile — 找慢函数（30 秒入门）</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import cProfile&#10;import pstats&#10;import io&#10;&#10;def slow_function():&#10;    total = 0&#10;    for i in range(1_000_000):&#10;        total += i ** 2&#10;    return total&#10;&#10;def main():&#10;    result = slow_function()&#10;    return result&#10;&#10;# Method 1: command line&#10;# python -m cProfile -s cumtime my_script.py&#10;&#10;# Method 2: programmatic (better for production diagnosis)&#10;pr = cProfile.Profile()&#10;pr.enable()&#10;main()&#10;pr.disable()&#10;&#10;s = io.StringIO()&#10;ps = pstats.Stats(pr, stream=s).sort_stats('cumulative')&#10;ps.print_stats(10)  # top 10 functions&#10;print(s.getvalue())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> cProfile
+<span style="color:#c678dd;">import</span> pstats
+<span style="color:#c678dd;">import</span> io
+
+<span style="color:#c678dd;">def</span> slow_function():
+    total = <span style="color:#56b6c2;">0</span>
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(1_000_000):
+        total += i ** <span style="color:#56b6c2;">2</span>
+    <span style="color:#c678dd;">return</span> total
+
+<span style="color:#c678dd;">def</span> main():
+    result = slow_function()
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#5c6370;"># Method 1: command line</span>
+<span style="color:#5c6370;"># python -m cProfile -s cumtime my_script.py</span>
+
+<span style="color:#5c6370;"># Method 2: programmatic (better for production diagnosis)</span>
+pr = cProfile.Profile()
+pr.enable()
+main()
+pr.disable()
+
+s = io.StringIO()
+ps = pstats.Stats(pr, stream=s).sort_stats(<span style="color:#e5c07b;">'cumulative'</span>)
+ps.print_stats(<span style="color:#56b6c2;">10</span>)  <span style="color:#5c6370;"># top 10 functions</span>
+print(s.getvalue())</code></pre>
+</div>
+
+<p><strong>输出解读</strong>：</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="   ncalls  tottime  percall  cumtime  percall filename:lineno(function)&#10;        1    0.142    0.142    0.142    0.142 script.py:4(slow_function)">Copy</button>
+  <pre><code class="language-text">   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.142    0.142    0.142    0.142 script.py:4(slow_function)</code></pre>
+</div>
+<ul><li><code>tottime</code>：函数自身耗时（不含子调用）</li><li><code>cumtime</code>：累计耗时（含子调用）← 通常先看这个</li></ul>
+
+<hr/>
+
+<h2>2. line_profiler — 找慢行（精确到代码行）</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install line_profiler&#10;&#10;from line_profiler import LineProfiler&#10;&#10;def process_data(items: list) -&gt; list:&#10;    result = []&#10;    for item in items:&#10;        # 哪一行最慢？&#10;        cleaned = item.strip().lower()&#10;        if len(cleaned) &gt; 3:&#10;            result.append(cleaned * 2)&#10;    return result&#10;&#10;# Profile specific function&#10;lp = LineProfiler()&#10;lp.add_function(process_data)&#10;lp_wrapper = lp(process_data)&#10;lp_wrapper([&quot;Hello &quot;, &quot;World&quot;, &quot;AI&quot;, &quot;Python Performance&quot;])&#10;lp.print_stats()&#10;&#10;# Or use decorator (cleaner)&#10;@lp&#10;def process_data_v2(items):&#10;    ...">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install line_profiler</span>
+
+<span style="color:#c678dd;">from</span> line_profiler <span style="color:#c678dd;">import</span> LineProfiler
+
+<span style="color:#c678dd;">def</span> process_data(items: list) -&gt; list:
+    result = []
+    <span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+        <span style="color:#5c6370;"># 哪一行最慢？</span>
+        cleaned = item.strip().lower()
+        <span style="color:#c678dd;">if</span> len(cleaned) &gt; <span style="color:#56b6c2;">3</span>:
+            result.append(cleaned * <span style="color:#56b6c2;">2</span>)
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#5c6370;"># Profile specific function</span>
+lp = LineProfiler()
+lp.add_function(process_data)
+lp_wrapper = lp(process_data)
+lp_wrapper([<span style="color:#e5c07b;">"Hello "</span>, <span style="color:#e5c07b;">"World"</span>, <span style="color:#e5c07b;">"AI"</span>, <span style="color:#e5c07b;">"Python Performance"</span>])
+lp.print_stats()
+
+<span style="color:#5c6370;"># Or use decorator (cleaner)</span>
+@lp
+<span style="color:#c678dd;">def</span> process_data_v2(items):
+    ...</code></pre>
+</div>
+
+<p><strong>输出</strong>：</p>
+<div class="diagram-block">Line #  Hits    Time  Per Hit   % Time  Line Contents
+     5  10000   0.02     0.00      5.0  cleaned = item.strip().lower()
+     6  10000   0.35     0.04     88.0  if len(cleaned) &gt; 3:    ← 这行！</div>
+
+<hr/>
+
+<h2>3. memory_profiler — 找内存泄漏</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install memory_profiler&#10;&#10;from memory_profiler import profile&#10;&#10;@profile&#10;def load_large_dataset(path: str) -&gt; list:&#10;    # Line-by-line memory tracking&#10;    data = []&#10;    with open(path) as f:&#10;        for line in f:&#10;            data.append(line.strip())  # Incremental: good&#10;    &#10;    # 危险：一次性加载所有内容&#10;    # content = f.read()  # Could OOM on large files&#10;    &#10;    return data&#10;&#10;# Run: python -m memory_profiler script.py">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install memory_profiler</span>
+
+<span style="color:#c678dd;">from</span> memory_profiler <span style="color:#c678dd;">import</span> profile
+
+@profile
+<span style="color:#c678dd;">def</span> load_large_dataset(path: str) -&gt; list:
+    <span style="color:#5c6370;"># Line-by-line memory tracking</span>
+    data = []
+    <span style="color:#c678dd;">with</span> open(path) <span style="color:#c678dd;">as</span> f:
+        <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> f:
+            data.append(line.strip())  <span style="color:#5c6370;"># Incremental: good</span>
+    
+    <span style="color:#5c6370;"># 危险：一次性加载所有内容</span>
+    <span style="color:#5c6370;"># content = f.read()  # Could OOM on large files</span>
+    
+    <span style="color:#c678dd;">return</span> data
+
+<span style="color:#5c6370;"># Run: python -m memory_profiler script.py</span></code></pre>
+</div>
+
+<p><strong>输出</strong>：</p>
+<div class="diagram-block">Line #    Mem usage    Increment  Line Contents
+     7   45.2 MiB     45.2 MiB   data = []
+     9   89.4 MiB     44.2 MiB   data.append(...)  ← 内存增长在这里</div>
+
+<hr/>
+
+<h2>实战：快速诊断流程</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Step 1: 先用 cProfile 找热点函数（30秒）&#10;python -m cProfile -s cumtime your_script.py | head -20&#10;&#10;# Step 2: 对热点函数用 line_profiler（精确）&#10;# kernprof -l -v your_script.py  (需要 @profile 装饰器)&#10;&#10;# Step 3: 如果是内存问题&#10;python -m memory_profiler your_script.py&#10;&#10;# Step 4: 可视化（推荐）&#10;pip install snakeviz&#10;python -m cProfile -o output.prof your_script.py&#10;snakeviz output.prof  # 浏览器可视化">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Step 1: 先用 cProfile 找热点函数（30秒）</span>
+python -m cProfile -s cumtime your_script.py | head -<span style="color:#56b6c2;">20</span>
+
+<span style="color:#5c6370;"># Step 2: 对热点函数用 line_profiler（精确）</span>
+<span style="color:#5c6370;"># kernprof -l -v your_script.py  (需要 @profile 装饰器)</span>
+
+<span style="color:#5c6370;"># Step 3: 如果是内存问题</span>
+python -m memory_profiler your_script.py
+
+<span style="color:#5c6370;"># Step 4: 可视化（推荐）</span>
+pip install snakeviz
+python -m cProfile -o output.prof your_script.py
+snakeviz output.prof  <span style="color:#5c6370;"># 浏览器可视化</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>常见陷阱</h2>
+
+<p>❌ <strong>过早优化</strong>：没 profiling 就猜瓶颈，90% 的时间猜错。</p>
+<p>✅ 永远先 measure，再 optimize。</p>
+
+<p>❌ <strong>在生产直接开 profiler</strong>：cProfile 有 ~10-30% 开销。</p>
+<p>✅ 用采样 profiler（如 <code>py-spy</code>）做生产诊断，几乎零开销。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# py-spy: 生产安全，无需修改代码&#10;pip install py-spy&#10;py-spy top --pid 12345          # 实时 top-like 视图&#10;py-spy record -o profile.svg --pid 12345  # Flamegraph">Copy</button>
+  <pre><code class="language-bash"><span style="color:#5c6370;"># py-spy: 生产安全，无需修改代码</span>
+<span style="color:#98c379;">pip</span> install py-spy
+<span style="color:#98c379;">py-spy</span> top <span style="color:#56b6c2;">--pid</span> 12345          # 实时 top-like 视图
+<span style="color:#98c379;">py-spy</span> record <span style="color:#56b6c2;">-o</span> profile.svg <span style="color:#56b6c2;">--pid</span> 12345  # Flamegraph</code></pre>
+</div>
+
+<hr/>
+
+<h2>猜猜这段代码哪里慢？</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def find_duplicates(items):&#10;    seen = []          # A: 用 list&#10;    duplicates = []&#10;    for item in items:&#10;        if item in seen:  # O(n) lookup!&#10;            duplicates.append(item)&#10;        seen.append(item)&#10;    return duplicates">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> find_duplicates(items):
+    seen = []          <span style="color:#5c6370;"># A: 用 list</span>
+    duplicates = []
+    <span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+        <span style="color:#c678dd;">if</span> item <span style="color:#c678dd;">in</span> seen:  <span style="color:#5c6370;"># O(n) lookup!</span>
+            duplicates.append(item)
+        seen.append(item)
+    <span style="color:#c678dd;">return</span> duplicates</code></pre>
+</div>
+
+<p><strong>A. 正确，没有性能问题</strong></p>
+<p><strong>B. <code>item in seen</code> 是 O(n)，应该用 set</strong></p>
+<p><strong>C. <code>append</code> 太慢</strong></p>
+<p><strong>D. for 循环应该用 map</strong></p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+<p><strong>B</strong>。<code>list</code> 的 <code>in</code> 操作是 O(n)，对 n 个元素就是 O(n²)。用 <code>set</code> 把 <code>in</code> 变成 O(1)，整体降为 O(n)。这是最常见的 Python 性能陷阱之一。</p>
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/profile.html">Python cProfile docs</a></li><li><a href="https://github.com/pyutils/line_profiler">line_profiler GitHub</a></li><li><a href="https://pypi.org/project/memory-profiler/">memory_profiler docs</a></li><li><a href="https://github.com/benfred/py-spy">py-spy: sampling profiler for production</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>就像医院做体检：cProfile 是全身扫描（找哪个器官有问题），line_profiler 是局部精密检查（具体哪条血管堵了），memory_profiler 是量体重变化（哪里在积累脂肪）。先扫再查，不要乱猜。</p>
 
       </div>
     </div>

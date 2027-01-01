@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-18</span>
     <h1>Friday, December 18, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1164,6 +1164,198 @@ Answer: 1 ✅</div>
 <p>行为题就像演电影。面试官不想听剧情简介，他们想<strong>看你表演</strong>——你说了什么、决定了什么、改变了什么。细节是可信度的来源，反思是成熟度的来源。</p>
 
 <p>Behavioral questions are like auditions. Don't describe the movie — perform a scene. Specific details = credibility. Reflection = maturity.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — 综合篇：Python 性能调优完整心法</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — 综合篇：Python 性能调优完整心法</h1>
+<p>Day 173 · Expert Phase · Synthesis (All 50 topics covered)</p>
+
+<hr/>
+
+<h2>写在50个Python Craft专题之后 / After 50 Python Craft Topics</h2>
+
+<p>我们覆盖了：并发、设计模式、测试、协议、安全、序列化...</p>
+<p>今天做终极综合：<strong>一个后端服务从慢到快的完整路径</strong>。</p>
+
+<p>We covered concurrency, patterns, testing, protocols, security, serialization...</p>
+<p>Today: <strong>the complete path from slow to fast in a backend service</strong>.</p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="你的 API 端点 GET /api/recommendations 平均响应时间 2.1s。&#10;老板说：必须降到 200ms 以内。你怎么做？">Copy</button>
+  <pre><code class="language-text">你的 API 端点 GET /api/recommendations 平均响应时间 2.1s。
+老板说：必须降到 200ms 以内。你怎么做？</code></pre>
+</div>
+
+<hr/>
+
+<h2>第一步：先量再优 / Measure Before Optimizing</h2>
+
+<p>过早优化是万恶之源（Knuth）。先找瓶颈。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import cProfile&#10;import pstats&#10;import io&#10;&#10;# Profile a specific function&#10;def profile_it(func, *args, **kwargs):&#10;    pr = cProfile.Profile()&#10;    pr.enable()&#10;    result = func(*args, **kwargs)&#10;    pr.disable()&#10;    &#10;    s = io.StringIO()&#10;    ps = pstats.Stats(pr, stream=s).sort_stats('cumulative')&#10;    ps.print_stats(20)  # top 20 slowest&#10;    print(s.getvalue())&#10;    return result&#10;&#10;# Line-level profiling (pip install line_profiler)&#10;# @profile  # decorator added at runtime by kernprof&#10;def get_recommendations(user_id: int):&#10;    user = db.get_user(user_id)       # line 1&#10;    history = db.get_history(user_id)  # line 2&#10;    scores = model.predict(history)    # line 3&#10;    return sorted(scores, reverse=True)[:20]  # line 4">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> cProfile
+<span style="color:#c678dd;">import</span> pstats
+<span style="color:#c678dd;">import</span> io
+
+<span style="color:#5c6370;"># Profile a specific function</span>
+<span style="color:#c678dd;">def</span> profile_it(func, *args, **kwargs):
+    pr = cProfile.Profile()
+    pr.enable()
+    result = func(*args, **kwargs)
+    pr.disable()
+    
+    s = io.StringIO()
+    ps = pstats.Stats(pr, stream=s).sort_stats(<span style="color:#e5c07b;">'cumulative'</span>)
+    ps.print_stats(<span style="color:#56b6c2;">20</span>)  <span style="color:#5c6370;"># top 20 slowest</span>
+    print(s.getvalue())
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#5c6370;"># Line-level profiling (pip install line_profiler)</span>
+<span style="color:#5c6370;"># @profile  # decorator added at runtime by kernprof</span>
+<span style="color:#c678dd;">def</span> get_recommendations(user_id: int):
+    user = db.get_user(user_id)       <span style="color:#5c6370;"># line 1</span>
+    history = db.get_history(user_id)  <span style="color:#5c6370;"># line 2</span>
+    scores = model.predict(history)    <span style="color:#5c6370;"># line 3</span>
+    <span style="color:#c678dd;">return</span> sorted(scores, reverse=<span style="color:#c678dd;">True</span>)[:<span style="color:#56b6c2;">20</span>]  <span style="color:#5c6370;"># line 4</span></code></pre>
+</div>
+
+<p><strong>常见瓶颈来源（按频率排序）：</strong></p>
+<ol><li>N+1 查询（最常见！）</li><li>没有索引的 DB 查询</li><li>同步 I/O 阻塞（应该用 async）</li><li>重复计算（应该缓存）</li><li>序列化/反序列化开销</li><li>Python GIL 限制 CPU bound 任务</li></ol>
+
+<hr/>
+
+<h2>修复 N+1：ORM 是隐形杀手 / Fix N+1</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ N+1 — 1次查user + N次查orders&#10;users = User.objects.all()&#10;for user in users:&#10;    orders = user.orders.all()  # 每个user一次查询！&#10;&#10;# ✅ 2次查询搞定&#10;users = User.objects.prefetch_related('orders').all()&#10;# SELECT * FROM users;&#10;# SELECT * FROM orders WHERE user_id IN (1,2,3,...);&#10;&#10;# ❌ 同样问题在 SQLAlchemy&#10;users = session.query(User).all()&#10;for u in users:&#10;    _ = u.orders  # lazy load = N queries&#10;&#10;# ✅ Eager load&#10;from sqlalchemy.orm import joinedload&#10;users = session.query(User).options(joinedload(User.orders)).all()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ N+1 — 1次查user + N次查orders</span>
+users = User.objects.all()
+<span style="color:#c678dd;">for</span> user <span style="color:#c678dd;">in</span> users:
+    orders = user.orders.all()  <span style="color:#5c6370;"># 每个user一次查询！</span>
+
+<span style="color:#5c6370;"># ✅ 2次查询搞定</span>
+users = User.objects.prefetch_related(<span style="color:#e5c07b;">'orders'</span>).all()
+<span style="color:#5c6370;"># SELECT * FROM users;</span>
+<span style="color:#5c6370;"># SELECT * FROM orders WHERE user_id IN (1,2,3,...);</span>
+
+<span style="color:#5c6370;"># ❌ 同样问题在 SQLAlchemy</span>
+users = session.query(User).all()
+<span style="color:#c678dd;">for</span> u <span style="color:#c678dd;">in</span> users:
+    _ = u.orders  <span style="color:#5c6370;"># lazy load = N queries</span>
+
+<span style="color:#5c6370;"># ✅ Eager load</span>
+<span style="color:#c678dd;">from</span> sqlalchemy.orm <span style="color:#c678dd;">import</span> joinedload
+users = session.query(User).options(joinedload(User.orders)).all()</code></pre>
+</div>
+
+<hr/>
+
+<h2>异步化：从 2.1s → 300ms / Async: 2.1s → 300ms</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;import aiomysql&#10;&#10;# ❌ Sequential I/O (2.1s = 700ms + 800ms + 600ms)&#10;def get_data_sync(user_id):&#10;    user = db.get_user(user_id)      # 700ms&#10;    prefs = db.get_prefs(user_id)    # 800ms&#10;    feed = api.get_feed(user_id)     # 600ms&#10;    return merge(user, prefs, feed)&#10;&#10;# ✅ Concurrent I/O (max of 800ms)&#10;async def get_data_async(user_id):&#10;    user, prefs, feed = await asyncio.gather(&#10;        db.async_get_user(user_id),&#10;        db.async_get_prefs(user_id),&#10;        api.async_get_feed(user_id),&#10;    )&#10;    return merge(user, prefs, feed)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+<span style="color:#c678dd;">import</span> aiomysql
+
+<span style="color:#5c6370;"># ❌ Sequential I/O (2.1s = 700ms + 800ms + 600ms)</span>
+<span style="color:#c678dd;">def</span> get_data_sync(user_id):
+    user = db.get_user(user_id)      <span style="color:#5c6370;"># 700ms</span>
+    prefs = db.get_prefs(user_id)    <span style="color:#5c6370;"># 800ms</span>
+    feed = api.get_feed(user_id)     <span style="color:#5c6370;"># 600ms</span>
+    <span style="color:#c678dd;">return</span> merge(user, prefs, feed)
+
+<span style="color:#5c6370;"># ✅ Concurrent I/O (max of 800ms)</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> get_data_async(user_id):
+    user, prefs, feed = <span style="color:#c678dd;">await</span> asyncio.gather(
+        db.async_get_user(user_id),
+        db.async_get_prefs(user_id),
+        api.async_get_feed(user_id),
+    )
+    <span style="color:#c678dd;">return</span> merge(user, prefs, feed)</code></pre>
+</div>
+
+<div class="diagram-block">**原则：** I/O bound → asyncio；CPU bound → multiprocessing；混合 → 两者结合。</div>
+
+<hr/>
+
+<h2>缓存分层：从 300ms → 50ms / Cache Layers: 300ms → 50ms</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import functools&#10;import redis&#10;import pickle&#10;from typing import Optional&#10;&#10;redis_client = redis.Redis()&#10;&#10;def cache(ttl: int = 300, key_prefix: str = &quot;&quot;):&#10;    &quot;&quot;&quot;Multi-layer cache decorator: local LRU → Redis → DB&quot;&quot;&quot;&#10;    def decorator(func):&#10;        # Layer 1: in-process LRU (microseconds)&#10;        local_cache = functools.lru_cache(maxsize=1000)(func)&#10;        &#10;        async def wrapper(*args, **kwargs):&#10;            cache_key = f&quot;{key_prefix}:{func.__name__}:{args}:{kwargs}&quot;&#10;            &#10;            # Layer 2: Redis (milliseconds)&#10;            cached = redis_client.get(cache_key)&#10;            if cached:&#10;                return pickle.loads(cached)&#10;            &#10;            # Layer 3: source&#10;            result = await func(*args, **kwargs)&#10;            redis_client.setex(cache_key, ttl, pickle.dumps(result))&#10;            return result&#10;        &#10;        return wrapper&#10;    return decorator&#10;&#10;@cache(ttl=60, key_prefix=&quot;recs&quot;)&#10;async def get_recommendations(user_id: int):&#10;    ...">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> functools
+<span style="color:#c678dd;">import</span> redis
+<span style="color:#c678dd;">import</span> pickle
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Optional
+
+redis_client = redis.Redis()
+
+<span style="color:#c678dd;">def</span> cache(ttl: int = <span style="color:#56b6c2;">300</span>, key_prefix: str = <span style="color:#e5c07b;">""</span>):
+    <span style="color:#e5c07b;">"""Multi-layer cache decorator: local LRU → Redis → DB"""</span>
+    <span style="color:#c678dd;">def</span> decorator(func):
+        <span style="color:#5c6370;"># Layer 1: in-process LRU (microseconds)</span>
+        local_cache = functools.lru_cache(maxsize=<span style="color:#56b6c2;">1000</span>)(func)
+        
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> wrapper(*args, **kwargs):
+            cache_key = f<span style="color:#e5c07b;">"{key_prefix}:{func.__name__}:{args}:{kwargs}"</span>
+            
+            <span style="color:#5c6370;"># Layer 2: Redis (milliseconds)</span>
+            cached = redis_client.get(cache_key)
+            <span style="color:#c678dd;">if</span> cached:
+                <span style="color:#c678dd;">return</span> pickle.loads(cached)
+            
+            <span style="color:#5c6370;"># Layer 3: source</span>
+            result = <span style="color:#c678dd;">await</span> func(*args, **kwargs)
+            redis_client.setex(cache_key, ttl, pickle.dumps(result))
+            <span style="color:#c678dd;">return</span> result
+        
+        <span style="color:#c678dd;">return</span> wrapper
+    <span style="color:#c678dd;">return</span> decorator
+
+@cache(ttl=<span style="color:#56b6c2;">60</span>, key_prefix=<span style="color:#e5c07b;">"recs"</span>)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> get_recommendations(user_id: int):
+    ...</code></pre>
+</div>
+
+<p><strong>缓存失效三原则：</strong></p>
+<ol><li>TTL 到期（passive）</li><li>写入时主动失效（active invalidation）</li><li>Cache-aside vs Write-through vs Write-behind</li></ol>
+
+<hr/>
+
+<h2>最终结果 / End State</h2>
+
+<div class="diagram-block">原始：2100ms
+→ 修复 N+1：800ms（-62%）
+→ 异步并发：300ms（-63%）
+→ Redis 缓存：50ms（-83%）
+→ 本地 LRU：5ms（-90%，热路径）
+
+总优化：2100ms → 5~50ms（99.8% faster）</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/profile.html — cProfile 官方文档</li><li>https://docs.sqlalchemy.org/en/20/orm/loading_relationships.html — SQLAlchemy eager loading</li><li>https://realpython.com/async-io-python/ — asyncio complete guide</li><li>https://martinfowler.com/bliki/TwoHardThings.html — 缓存失效和命名是编程最难的两件事</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>性能优化就像减肥：先量体重（profiling），找出哪里最重（瓶颈），然后针对性处理——不是随便少吃（随机优化）。90%的慢都来自10%的代码。找到它，改掉它。</p>
+
+<p>Performance tuning is like losing weight: measure first, find what's heaviest, fix that specifically. 90% of slowness comes from 10% of code. Find it. Fix it.</p>
 
       </div>
     </div>

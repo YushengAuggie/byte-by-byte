@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-21</span>
     <h1>Monday, September 21, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1142,6 +1142,200 @@ i=3: one=6, two=26
 <p>就像团队讨论去哪里吃饭：你认为应该去日料，但大家最后决定去火锅。好的做法是：说出你的理由，如果还是决定火锅，就全力帮大家找最好的火锅店——而不是在饭桌上不停抱怨。</p>
 
 <p>Like team dinner: you wanted sushi, but the group picked hot pot. Good move: voice your reasons, then once decided, help find the BEST hot pot place — don't sulk at the table.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python 工匠综合 / Python Craft Synthesis — Day 134</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python 工匠综合 / Python Craft Synthesis — Day 134</h1>
+
+<p><strong>Python 内存模型深潜：引用、id()、可变性的底层真相</strong></p>
+<p><strong>Python Memory Model Deep Dive: The Truth About References, id(), and Mutability</strong></p>
+
+<blockquote>你用了多年 Python，但你真的理解 <code>a = b</code> 发生了什么吗？</blockquote>
+<blockquote>You've used Python for years, but do you <em>really</em> know what <code>a = b</code> does?</blockquote>
+
+<hr/>
+
+<h2>核心概念 / Core Concepts</h2>
+
+<p>Python 中<strong>一切都是对象，变量都是引用</strong>。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 变量不是&quot;盒子&quot;，而是&quot;标签&quot;&#10;a = [1, 2, 3]&#10;b = a          # b 指向同一个列表，不是复制！&#10;b.append(4)&#10;print(a)       # [1, 2, 3, 4]  ← a 也变了！&#10;&#10;# 用 id() 验证&#10;print(id(a) == id(b))  # True — 同一内存地址">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 变量不是"盒子"，而是"标签"</span>
+a = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+b = a          <span style="color:#5c6370;"># b 指向同一个列表，不是复制！</span>
+b.append(<span style="color:#56b6c2;">4</span>)
+print(a)       <span style="color:#5c6370;"># [1, 2, 3, 4]  ← a 也变了！</span>
+
+<span style="color:#5c6370;"># 用 id() 验证</span>
+print(id(a) == id(b))  <span style="color:#5c6370;"># True — 同一内存地址</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>小整数缓存 / Small Integer Cache</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# CPython 缓存 -5 到 256 的整数&#10;a = 100; b = 100&#10;print(a is b)   # True  (缓存命中，同一对象)&#10;&#10;a = 1000; b = 1000&#10;print(a is b)   # False (超出缓存范围，不同对象)&#10;print(a == b)   # True  (值相等)&#10;&#10;# 结论：用 == 比较值，用 is 只比较 None/True/False/单例">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># CPython 缓存 -5 到 256 的整数</span>
+a = <span style="color:#56b6c2;">100</span>; b = <span style="color:#56b6c2;">100</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># True  (缓存命中，同一对象)</span>
+
+a = <span style="color:#56b6c2;">1000</span>; b = <span style="color:#56b6c2;">1000</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># False (超出缓存范围，不同对象)</span>
+print(a == b)   <span style="color:#5c6370;"># True  (值相等)</span>
+
+<span style="color:#5c6370;"># 结论：用 == 比较值，用 is 只比较 None/True/False/单例</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>字符串驻留 / String Interning</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;a = &quot;hello&quot;&#10;b = &quot;hello&quot;&#10;print(a is b)        # True  — CPython 驻留短字符串&#10;&#10;a = &quot;hello world&quot;&#10;b = &quot;hello world&quot;&#10;print(a is b)        # True  — 编译时字面量驻留&#10;&#10;a = &quot;hello&quot; + &quot; world&quot;   # 运行时拼接&#10;b = &quot;hello world&quot;&#10;print(a is b)        # 可能 False！&#10;&#10;# 手动驻留&#10;a = sys.intern(&quot;hello world&quot;)&#10;b = sys.intern(&quot;hello world&quot;)&#10;print(a is b)        # True — 强制驻留">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+a = <span style="color:#e5c07b;">"hello"</span>
+b = <span style="color:#e5c07b;">"hello"</span>
+print(a <span style="color:#c678dd;">is</span> b)        <span style="color:#5c6370;"># True  — CPython 驻留短字符串</span>
+
+a = <span style="color:#e5c07b;">"hello world"</span>
+b = <span style="color:#e5c07b;">"hello world"</span>
+print(a <span style="color:#c678dd;">is</span> b)        <span style="color:#5c6370;"># True  — 编译时字面量驻留</span>
+
+a = <span style="color:#e5c07b;">"hello"</span> + <span style="color:#e5c07b;">" world"</span>   <span style="color:#5c6370;"># 运行时拼接</span>
+b = <span style="color:#e5c07b;">"hello world"</span>
+print(a <span style="color:#c678dd;">is</span> b)        <span style="color:#5c6370;"># 可能 False！</span>
+
+<span style="color:#5c6370;"># 手动驻留</span>
+a = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+b = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+print(a <span style="color:#c678dd;">is</span> b)        <span style="color:#5c6370;"># True — 强制驻留</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>可变 vs 不可变的内存影响 / Mutable vs Immutable</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 不可变对象：修改 = 创建新对象&#10;a = &quot;hello&quot;&#10;print(id(a))&#10;a += &quot; world&quot;     # 创建了新字符串！&#10;print(id(a))      # 不同 id&#10;&#10;# 可变对象：修改 = 原地修改&#10;lst = [1, 2, 3]&#10;print(id(lst))&#10;lst.append(4)     # 原地修改&#10;print(id(lst))    # 相同 id！&#10;&#10;# 元组的&quot;可变&quot;陷阱&#10;t = ([1, 2], [3, 4])&#10;t[0].append(99)   # 合法！元组不可变指的是引用，不是内容&#10;print(t)          # ([1, 2, 99], [3, 4])">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 不可变对象：修改 = 创建新对象</span>
+a = <span style="color:#e5c07b;">"hello"</span>
+print(id(a))
+a += <span style="color:#e5c07b;">" world"</span>     <span style="color:#5c6370;"># 创建了新字符串！</span>
+print(id(a))      <span style="color:#5c6370;"># 不同 id</span>
+
+<span style="color:#5c6370;"># 可变对象：修改 = 原地修改</span>
+lst = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(id(lst))
+lst.append(<span style="color:#56b6c2;">4</span>)     <span style="color:#5c6370;"># 原地修改</span>
+print(id(lst))    <span style="color:#5c6370;"># 相同 id！</span>
+
+<span style="color:#5c6370;"># 元组的"可变"陷阱</span>
+t = ([<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>])
+t[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">99</span>)   <span style="color:#5c6370;"># 合法！元组不可变指的是引用，不是内容</span>
+print(t)          <span style="color:#5c6370;"># ([1, 2, 99], [3, 4])</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>浅拷贝 vs 深拷贝 / Shallow vs Deep Copy</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import copy&#10;&#10;original = [[1, 2], [3, 4]]&#10;&#10;# 浅拷贝：外层新建，内层共享&#10;shallow = copy.copy(original)&#10;shallow[0].append(99)&#10;print(original)   # [[1, 2, 99], [3, 4]]  ← 被影响了！&#10;&#10;# 深拷贝：完全独立&#10;original = [[1, 2], [3, 4]]&#10;deep = copy.deepcopy(original)&#10;deep[0].append(99)&#10;print(original)   # [[1, 2], [3, 4]]  ← 安全！&#10;&#10;# 实际场景：默认参数陷阱&#10;def append_to(item, lst=[]):   # 危险！&#10;    lst.append(item)&#10;    return lst&#10;&#10;print(append_to(1))  # [1]&#10;print(append_to(2))  # [1, 2]  ← 共享同一列表！&#10;&#10;def append_to_safe(item, lst=None):  # 正确！&#10;    if lst is None:&#10;        lst = []&#10;    lst.append(item)&#10;    return lst">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> copy
+
+original = [[<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>]]
+
+<span style="color:#5c6370;"># 浅拷贝：外层新建，内层共享</span>
+shallow = copy.copy(original)
+shallow[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">99</span>)
+print(original)   <span style="color:#5c6370;"># [[1, 2, 99], [3, 4]]  ← 被影响了！</span>
+
+<span style="color:#5c6370;"># 深拷贝：完全独立</span>
+original = [[<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>]]
+deep = copy.deepcopy(original)
+deep[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">99</span>)
+print(original)   <span style="color:#5c6370;"># [[1, 2], [3, 4]]  ← 安全！</span>
+
+<span style="color:#5c6370;"># 实际场景：默认参数陷阱</span>
+<span style="color:#c678dd;">def</span> append_to(item, lst=[]):   <span style="color:#5c6370;"># 危险！</span>
+    lst.append(item)
+    <span style="color:#c678dd;">return</span> lst
+
+print(append_to(<span style="color:#56b6c2;">1</span>))  <span style="color:#5c6370;"># [1]</span>
+print(append_to(<span style="color:#56b6c2;">2</span>))  <span style="color:#5c6370;"># [1, 2]  ← 共享同一列表！</span>
+
+<span style="color:#c678dd;">def</span> append_to_safe(item, lst=<span style="color:#c678dd;">None</span>):  <span style="color:#5c6370;"># 正确！</span>
+    <span style="color:#c678dd;">if</span> lst <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+        lst = []
+    lst.append(item)
+    <span style="color:#c678dd;">return</span> lst</code></pre>
+</div>
+
+<hr/>
+
+<h2>引用计数与垃圾回收 / Reference Counting &amp; GC</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;import gc&#10;&#10;a = [1, 2, 3]&#10;print(sys.getrefcount(a))  # 2 (a + 传入 getrefcount 的临时引用)&#10;&#10;b = a&#10;print(sys.getrefcount(a))  # 3&#10;&#10;del b&#10;print(sys.getrefcount(a))  # 2&#10;&#10;# 循环引用 → 引用计数无法回收 → 需要 cyclic GC&#10;class Node:&#10;    def __init__(self):&#10;        self.ref = None&#10;&#10;a = Node()&#10;b = Node()&#10;a.ref = b   # a → b&#10;b.ref = a   # b → a (循环！)&#10;del a, b    # 引用计数不会降到0，但 gc.collect() 可以回收&#10;gc.collect()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">import</span> gc
+
+a = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 2 (a + 传入 getrefcount 的临时引用)</span>
+
+b = a
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 3</span>
+
+<span style="color:#c678dd;">del</span> b
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 2</span>
+
+<span style="color:#5c6370;"># 循环引用 → 引用计数无法回收 → 需要 cyclic GC</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.ref = <span style="color:#c678dd;">None</span>
+
+a = Node()
+b = Node()
+a.ref = b   <span style="color:#5c6370;"># a → b</span>
+b.ref = a   <span style="color:#5c6370;"># b → a (循环！)</span>
+<span style="color:#c678dd;">del</span> a, b    <span style="color:#5c6370;"># 引用计数不会降到0，但 gc.collect() 可以回收</span>
+gc.collect()</code></pre>
+</div>
+
+<hr/>
+
+<h2>实战规则 / Production Rules</h2>
+
+<div class="diagram-block">赋值         → 只是绑定标签，不复制
+==           → 值相等
+is           → 同一对象（只用于 None/True/False）
+copy.copy()  → 浅拷贝（嵌套结构要小心）
+copy.deepcopy() → 深拷贝（安全但慢）
+默认参数      → 永远用 None，不用可变对象
+循环引用      → gc 模块可处理，但最好设计时避免</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/reference/datamodel.html — Python Data Model</li><li>https://realpython.com/pointers-in-python/ — Pointers in Python</li><li>https://docs.python.org/3/library/copy.html — copy module</li><li>https://devguide.python.org/internals/garbage-collector/ — CPython GC internals</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 的变量就像便利贴（标签），不是盒子。<code>a = b</code> 是把两张便利贴贴在同一个东西上，不是复印了一个新东西。所以改了 b 指向的内容，a 也看到变化了！</p>
+
+<p>Python variables are sticky notes, not boxes. <code>a = b</code> puts two notes on the same object — not a copy. That's why changing <code>b</code>'s contents also shows up in <code>a</code>!</p>
 
       </div>
     </div>

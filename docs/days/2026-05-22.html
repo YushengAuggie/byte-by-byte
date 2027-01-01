@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-22</span>
     <h1>Friday, May 22, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1123,6 +1123,173 @@ nums[i]:     1   3   2   4   2
 
 <h2>🧒 ELI5</h2>
 <p>面试官问你"做过最厉害的事是什么"，不是想听你说用了多难的技术，而是想知道你做的事让多少人受益、让公司省了多少钱。就像老师不只看你考多难的题，更看你帮了多少同学理解知识。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 49</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 49</h1>
+
+<p><strong>主题 / Topic:</strong> asyncio Patterns — gather, Semaphore, Queue  </p>
+<p><strong>类别 / Category:</strong> Concurrency &amp; Parallelism (Week 1, Day 4)</p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在写一个爬虫，需要并发抓取 1000 个 URL。直接 <code>asyncio.gather(*all_1000_tasks)</code> 会在 0.1 秒内发出 1000 个请求 — 立刻触发对方服务器的限流，或者让你自己的网络连接耗尽。  </p>
+
+<p>You're writing a scraper to fetch 1000 URLs concurrently. Naively doing <code>asyncio.gather(*all_1000_tasks)</code> fires 1000 requests in 0.1 seconds — instantly triggering rate limits or exhausting your own connection pool.</p>
+
+<p><strong>解决方案：</strong> <code>asyncio.Semaphore</code> + <code>asyncio.Queue</code></p>
+
+<hr/>
+
+<h2>核心模式 / Core Patterns</h2>
+
+<h3>1. <code>asyncio.gather</code> — 并发等待多个协程</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;&#10;async def fetch(url: str) -&gt; str:&#10;    await asyncio.sleep(0.1)  # simulate network I/O&#10;    return f&quot;result from {url}&quot;&#10;&#10;async def main():&#10;    urls = [&quot;url1&quot;, &quot;url2&quot;, &quot;url3&quot;]&#10;    &#10;    # Run all concurrently, wait for ALL to finish&#10;    results = await asyncio.gather(*[fetch(u) for u in urls])&#10;    # returns list in same order as inputs&#10;    print(results)  # ['result from url1', 'result from url2', 'result from url3']&#10;    &#10;    # Handle individual errors without cancelling others&#10;    results = await asyncio.gather(&#10;        *[fetch(u) for u in urls],&#10;        return_exceptions=True  # exceptions become results, not raised&#10;    )&#10;&#10;asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch(url: str) -&gt; str:
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># simulate network I/O</span>
+    <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">"result from {url}"</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    urls = [<span style="color:#e5c07b;">"url1"</span>, <span style="color:#e5c07b;">"url2"</span>, <span style="color:#e5c07b;">"url3"</span>]
+    
+    <span style="color:#5c6370;"># Run all concurrently, wait for ALL to finish</span>
+    results = <span style="color:#c678dd;">await</span> asyncio.gather(*[fetch(u) <span style="color:#c678dd;">for</span> u <span style="color:#c678dd;">in</span> urls])
+    <span style="color:#5c6370;"># returns list in same order as inputs</span>
+    print(results)  <span style="color:#5c6370;"># ['result from url1', 'result from url2', 'result from url3']</span>
+    
+    <span style="color:#5c6370;"># Handle individual errors without cancelling others</span>
+    results = <span style="color:#c678dd;">await</span> asyncio.gather(
+        *[fetch(u) <span style="color:#c678dd;">for</span> u <span style="color:#c678dd;">in</span> urls],
+        return_exceptions=<span style="color:#c678dd;">True</span>  <span style="color:#5c6370;"># exceptions become results, not raised</span>
+    )
+
+asyncio.run(main())</code></pre>
+</div>
+
+<hr/>
+
+<h3>2. <code>asyncio.Semaphore</code> — 限制并发数（生产关键！）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;&#10;async def fetch_with_limit(session, url, semaphore):&#10;    async with semaphore:  # acquire → run → release&#10;        async with session.get(url) as resp:&#10;            return await resp.text()&#10;&#10;async def crawl(urls: list[str], max_concurrent: int = 10):&#10;    semaphore = asyncio.Semaphore(max_concurrent)  # max 10 at a time&#10;    &#10;    async with aiohttp.ClientSession() as session:&#10;        tasks = [fetch_with_limit(session, url, semaphore) for url in urls]&#10;        return await asyncio.gather(*tasks, return_exceptions=True)&#10;&#10;# pip install aiohttp&#10;# asyncio.run(crawl(urls, max_concurrent=10))">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_with_limit(session, url, semaphore):
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> semaphore:  <span style="color:#5c6370;"># acquire → run → release</span>
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> resp:
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> resp.text()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> crawl(urls: list[str], max_concurrent: int = <span style="color:#56b6c2;">10</span>):
+    semaphore = asyncio.Semaphore(max_concurrent)  <span style="color:#5c6370;"># max 10 at a time</span>
+    
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession() <span style="color:#c678dd;">as</span> session:
+        tasks = [fetch_with_limit(session, url, semaphore) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> asyncio.gather(*tasks, return_exceptions=<span style="color:#c678dd;">True</span>)
+
+<span style="color:#5c6370;"># pip install aiohttp</span>
+<span style="color:#5c6370;"># asyncio.run(crawl(urls, max_concurrent=10))</span></code></pre>
+</div>
+
+<p><strong>Semaphore 工作原理：</strong> 内部有一个计数器（初始=max_concurrent）。每次 <code>async with semaphore</code> 将计数器减 1；如果计数器为 0，新任务等待；任务完成后计数器加 1，唤醒等待者。</p>
+
+<hr/>
+
+<h3>3. <code>asyncio.Queue</code> — 生产者消费者模式</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;&#10;async def producer(queue: asyncio.Queue, items: list):&#10;    for item in items:&#10;        await queue.put(item)  # blocks if queue is full&#10;    &#10;    # Signal workers to stop&#10;    for _ in range(NUM_WORKERS := 3):&#10;        await queue.put(None)  # sentinel value&#10;&#10;async def worker(queue: asyncio.Queue, worker_id: int):&#10;    while True:&#10;        item = await queue.get()  # blocks if queue is empty&#10;        if item is None:&#10;            break  # received sentinel, stop&#10;        &#10;        # Process item&#10;        await asyncio.sleep(0.1)  # simulate work&#10;        print(f&quot;Worker {worker_id} processed: {item}&quot;)&#10;        queue.task_done()  # mark item as done&#10;&#10;async def main():&#10;    queue = asyncio.Queue(maxsize=100)  # bounded queue&#10;    NUM_WORKERS = 3&#10;    &#10;    # Start workers&#10;    workers = [asyncio.create_task(worker(queue, i)) for i in range(NUM_WORKERS)]&#10;    &#10;    # Run producer&#10;    await producer(queue, list(range(10)))&#10;    &#10;    # Wait for workers to finish&#10;    await asyncio.gather(*workers)&#10;&#10;asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> producer(queue: asyncio.Queue, items: list):
+    <span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+        <span style="color:#c678dd;">await</span> queue.put(item)  <span style="color:#5c6370;"># blocks if queue is full</span>
+    
+    <span style="color:#5c6370;"># Signal workers to stop</span>
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(NUM_WORKERS := <span style="color:#56b6c2;">3</span>):
+        <span style="color:#c678dd;">await</span> queue.put(<span style="color:#c678dd;">None</span>)  <span style="color:#5c6370;"># sentinel value</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> worker(queue: asyncio.Queue, worker_id: int):
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+        item = <span style="color:#c678dd;">await</span> queue.get()  <span style="color:#5c6370;"># blocks if queue is empty</span>
+        <span style="color:#c678dd;">if</span> item <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+            <span style="color:#c678dd;">break</span>  <span style="color:#5c6370;"># received sentinel, stop</span>
+        
+        <span style="color:#5c6370;"># Process item</span>
+        <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># simulate work</span>
+        print(f<span style="color:#e5c07b;">"Worker {worker_id} processed: {item}"</span>)
+        queue.task_done()  <span style="color:#5c6370;"># mark item as done</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    queue = asyncio.Queue(maxsize=<span style="color:#56b6c2;">100</span>)  <span style="color:#5c6370;"># bounded queue</span>
+    NUM_WORKERS = <span style="color:#56b6c2;">3</span>
+    
+    <span style="color:#5c6370;"># Start workers</span>
+    workers = [asyncio.create_task(worker(queue, i)) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(NUM_WORKERS)]
+    
+    <span style="color:#5c6370;"># Run producer</span>
+    <span style="color:#c678dd;">await</span> producer(queue, list(range(<span style="color:#56b6c2;">10</span>)))
+    
+    <span style="color:#5c6370;"># Wait for workers to finish</span>
+    <span style="color:#c678dd;">await</span> asyncio.gather(*workers)
+
+asyncio.run(main())</code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 常见错误 / Common Mistakes</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 无限制并发 — 可能耗尽资源&#10;results = await asyncio.gather(*[fetch(url) for url in huge_list])&#10;&#10;# ✅ 用 Semaphore 限速&#10;sem = asyncio.Semaphore(50)&#10;async def bounded_fetch(url):&#10;    async with sem:&#10;        return await fetch(url)&#10;results = await asyncio.gather(*[bounded_fetch(url) for url in huge_list])&#10;&#10;# ❌ 在 async 函数中用 time.sleep（会阻塞整个 event loop！）&#10;async def bad():&#10;    time.sleep(1)  # blocks event loop, nothing else runs&#10;&#10;# ✅ 用 asyncio.sleep&#10;async def good():&#10;    await asyncio.sleep(1)  # yields control, other tasks can run">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 无限制并发 — 可能耗尽资源</span>
+results = <span style="color:#c678dd;">await</span> asyncio.gather(*[fetch(url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> huge_list])
+
+<span style="color:#5c6370;"># ✅ 用 Semaphore 限速</span>
+sem = asyncio.Semaphore(<span style="color:#56b6c2;">50</span>)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bounded_fetch(url):
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> sem:
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> fetch(url)
+results = <span style="color:#c678dd;">await</span> asyncio.gather(*[bounded_fetch(url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> huge_list])
+
+<span style="color:#5c6370;"># ❌ 在 async 函数中用 time.sleep（会阻塞整个 event loop！）</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bad():
+    time.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># blocks event loop, nothing else runs</span>
+
+<span style="color:#5c6370;"># ✅ 用 asyncio.sleep</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> good():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># yields control, other tasks can run</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>何时用哪个 / When to Use What</h2>
+
+<table><thead><tr><th>场景</th><th>工具</th></tr></thead><tbody><tr><td>并发执行固定数量任务</td><td><code>asyncio.gather</code></td></tr><tr><td>限制同时运行的任务数</td><td><code>asyncio.Semaphore</code></td></tr><tr><td>解耦生产者和消费者速率</td><td><code>asyncio.Queue</code></td></tr><tr><td>一个任务失败不影响其他</td><td><code>gather(return_exceptions=True)</code></td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/asyncio-sync.html">Python asyncio docs — Synchronization Primitives</a></li><li><a href="https://realpython.com/async-io-python/">Real Python — Async IO in Python</a></li><li><a href="https://docs.aiohttp.org/en/stable/">aiohttp docs</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p><code>gather</code> 就像让很多人同时干活。<code>Semaphore</code> 就是说"同时最多 10 个人进厕所"——限制并发数，防止挤崩。<code>Queue</code> 是一条传送带——生产者往上放东西，消费者从另一头取——两边速度不用一样。</p>
 
       </div>
     </div>

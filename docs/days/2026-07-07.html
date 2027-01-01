@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-07</span>
     <h1>Tuesday, July 7, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1215,6 +1215,224 @@ DynamoDB (strong)   | Strong (2x RCU)     | ✅     | ✅     | 强一致要求<
 
 <h2>🧒 ELI5</h2>
 <p>Imagine you're captain of a soccer team. You need to win today's game (deadline), but the field is muddy and slippery (tech debt), and your two best players disagree on whether to play offense or defense. A good captain doesn't just pick a side — they say "let's try offense for the first half and see the score, then decide." That way everyone plays hard, and you adjust based on what's actually happening.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 84</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 84</h1>
+<h2>依赖注入 — 不依赖框架 / Dependency Injection — Without Frameworks</h2>
+
+<hr/>
+
+<h2>中文部分</h2>
+
+<h3>为什么 Python 开发者经常忽视 DI？</h3>
+
+<p>很多 Python 开发者觉得依赖注入是 Java Spring 的东西，Python 不需要。</p>
+<p><strong>事实</strong>：Python 不需要框架，但 DI 的思想非常有用，特别是在：</p>
+<ul><li>编写可测试的代码（替换真实 DB/HTTP 为 mock）</li><li>管理跨模块的共享资源（DB 连接池、配置）</li><li>避免全局状态和隐式依赖</li></ul>
+
+<hr/>
+
+<h3>什么是依赖注入？</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 没有 DI：硬编码依赖&#10;class UserService:&#10;    def __init__(self):&#10;        self.db = PostgresDB(host=&quot;prod-db.company.com&quot;)  # 隐式依赖！&#10;        self.cache = Redis(host=&quot;prod-redis.company.com&quot;)  # 无法替换！&#10;    &#10;    def get_user(self, user_id: str):&#10;        cached = self.cache.get(f&quot;user:{user_id}&quot;)&#10;        if not cached:&#10;            return self.db.query(f&quot;SELECT * FROM users WHERE id={user_id}&quot;)&#10;        return cached&#10;&#10;# 问题：&#10;# - 测试时会真的连接 prod DB&#10;# - 无法注入 mock&#10;# - 高耦合，改 DB 就要改这个类">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 没有 DI：硬编码依赖</span>
+<span style="color:#c678dd;">class</span> UserService:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.db = PostgresDB(host=<span style="color:#e5c07b;">"prod-db.company.com"</span>)  <span style="color:#5c6370;"># 隐式依赖！</span>
+        self.cache = Redis(host=<span style="color:#e5c07b;">"prod-redis.company.com"</span>)  <span style="color:#5c6370;"># 无法替换！</span>
+    
+    <span style="color:#c678dd;">def</span> get_user(self, user_id: str):
+        cached = self.cache.get(f<span style="color:#e5c07b;">"user:{user_id}"</span>)
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> cached:
+            <span style="color:#c678dd;">return</span> self.db.query(f<span style="color:#e5c07b;">"SELECT * FROM users WHERE id={user_id}"</span>)
+        <span style="color:#c678dd;">return</span> cached
+
+<span style="color:#5c6370;"># 问题：</span>
+<span style="color:#5c6370;"># - 测试时会真的连接 prod DB</span>
+<span style="color:#5c6370;"># - 无法注入 mock</span>
+<span style="color:#5c6370;"># - 高耦合，改 DB 就要改这个类</span></code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ✅ 有 DI：依赖从外部注入&#10;from typing import Protocol&#10;&#10;class Database(Protocol):&#10;    def query(self, sql: str) -&gt; dict: ...&#10;&#10;class Cache(Protocol):&#10;    def get(self, key: str) -&gt; dict | None: ...&#10;    def set(self, key: str, value: dict) -&gt; None: ...&#10;&#10;class UserService:&#10;    def __init__(self, db: Database, cache: Cache):&#10;        self.db = db      # 注入进来，不自己创建&#10;        self.cache = cache&#10;    &#10;    def get_user(self, user_id: str):&#10;        cached = self.cache.get(f&quot;user:{user_id}&quot;)&#10;        if not cached:&#10;            result = self.db.query(f&quot;SELECT * FROM users WHERE id={user_id}&quot;)&#10;            self.cache.set(f&quot;user:{user_id}&quot;, result)&#10;            return result&#10;        return cached">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ✅ 有 DI：依赖从外部注入</span>
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Protocol
+
+<span style="color:#c678dd;">class</span> Database(Protocol):
+    <span style="color:#c678dd;">def</span> query(self, sql: str) -&gt; dict: ...
+
+<span style="color:#c678dd;">class</span> Cache(Protocol):
+    <span style="color:#c678dd;">def</span> get(self, key: str) -&gt; dict | <span style="color:#c678dd;">None</span>: ...
+    <span style="color:#c678dd;">def</span> set(self, key: str, value: dict) -&gt; <span style="color:#c678dd;">None</span>: ...
+
+<span style="color:#c678dd;">class</span> UserService:
+    <span style="color:#c678dd;">def</span> __init__(self, db: Database, cache: Cache):
+        self.db = db      <span style="color:#5c6370;"># 注入进来，不自己创建</span>
+        self.cache = cache
+    
+    <span style="color:#c678dd;">def</span> get_user(self, user_id: str):
+        cached = self.cache.get(f<span style="color:#e5c07b;">"user:{user_id}"</span>)
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> cached:
+            result = self.db.query(f<span style="color:#e5c07b;">"SELECT * FROM users WHERE id={user_id}"</span>)
+            self.cache.set(f<span style="color:#e5c07b;">"user:{user_id}"</span>, result)
+            <span style="color:#c678dd;">return</span> result
+        <span style="color:#c678dd;">return</span> cached</code></pre>
+</div>
+
+<hr/>
+
+<h3>三种 DI 模式（不用框架）</h3>
+
+<p>#### 1️⃣ 构造函数注入（最常用）</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# production&#10;service = UserService(db=PostgresDB(), cache=RedisCache())&#10;&#10;# testing&#10;service = UserService(db=FakeDB(), cache=FakeCache())&#10;&#10;# 优点：依赖清晰可见，无隐式魔法">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># production</span>
+service = UserService(db=PostgresDB(), cache=RedisCache())
+
+<span style="color:#5c6370;"># testing</span>
+service = UserService(db=FakeDB(), cache=FakeCache())
+
+<span style="color:#5c6370;"># 优点：依赖清晰可见，无隐式魔法</span></code></pre>
+</div>
+
+<p>#### 2️⃣ 简单 DI 容器（手写）</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class Container:&#10;    &quot;&quot;&quot;A dead-simple DI container.&quot;&quot;&quot;&#10;    &#10;    def __init__(self):&#10;        self._factories: dict = {}&#10;        self._instances: dict = {}&#10;    &#10;    def register(self, name: str, factory, singleton: bool = True):&#10;        self._factories[name] = (factory, singleton)&#10;    &#10;    def resolve(self, name: str):&#10;        factory, singleton = self._factories[name]&#10;        &#10;        if singleton:&#10;            if name not in self._instances:&#10;                self._instances[name] = factory(self)&#10;            return self._instances[name]&#10;        &#10;        return factory(self)  # new instance each time&#10;&#10;# Usage&#10;container = Container()&#10;container.register(&quot;db&quot;, lambda c: PostgresDB(host=&quot;localhost&quot;))&#10;container.register(&quot;cache&quot;, lambda c: RedisCache(host=&quot;localhost&quot;))&#10;container.register(&#10;    &quot;user_service&quot;,&#10;    lambda c: UserService(db=c.resolve(&quot;db&quot;), cache=c.resolve(&quot;cache&quot;))&#10;)&#10;&#10;# App startup&#10;user_service = container.resolve(&quot;user_service&quot;)&#10;&#10;# Test override&#10;test_container = Container()&#10;test_container.register(&quot;db&quot;, lambda c: FakeDB())&#10;test_container.register(&quot;cache&quot;, lambda c: FakeCache())&#10;test_container.register(&#10;    &quot;user_service&quot;,&#10;    lambda c: UserService(db=c.resolve(&quot;db&quot;), cache=c.resolve(&quot;cache&quot;))&#10;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> Container:
+    <span style="color:#e5c07b;">"""A dead-simple DI container."""</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._factories: dict = {}
+        self._instances: dict = {}
+    
+    <span style="color:#c678dd;">def</span> register(self, name: str, factory, singleton: bool = <span style="color:#c678dd;">True</span>):
+        self._factories[name] = (factory, singleton)
+    
+    <span style="color:#c678dd;">def</span> resolve(self, name: str):
+        factory, singleton = self._factories[name]
+        
+        <span style="color:#c678dd;">if</span> singleton:
+            <span style="color:#c678dd;">if</span> name <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> self._instances:
+                self._instances[name] = factory(self)
+            <span style="color:#c678dd;">return</span> self._instances[name]
+        
+        <span style="color:#c678dd;">return</span> factory(self)  <span style="color:#5c6370;"># new instance each time</span>
+
+<span style="color:#5c6370;"># Usage</span>
+container = Container()
+container.register(<span style="color:#e5c07b;">"db"</span>, <span style="color:#c678dd;">lambda</span> c: PostgresDB(host=<span style="color:#e5c07b;">"localhost"</span>))
+container.register(<span style="color:#e5c07b;">"cache"</span>, <span style="color:#c678dd;">lambda</span> c: RedisCache(host=<span style="color:#e5c07b;">"localhost"</span>))
+container.register(
+    <span style="color:#e5c07b;">"user_service"</span>,
+    <span style="color:#c678dd;">lambda</span> c: UserService(db=c.resolve(<span style="color:#e5c07b;">"db"</span>), cache=c.resolve(<span style="color:#e5c07b;">"cache"</span>))
+)
+
+<span style="color:#5c6370;"># App startup</span>
+user_service = container.resolve(<span style="color:#e5c07b;">"user_service"</span>)
+
+<span style="color:#5c6370;"># Test override</span>
+test_container = Container()
+test_container.register(<span style="color:#e5c07b;">"db"</span>, <span style="color:#c678dd;">lambda</span> c: FakeDB())
+test_container.register(<span style="color:#e5c07b;">"cache"</span>, <span style="color:#c678dd;">lambda</span> c: FakeCache())
+test_container.register(
+    <span style="color:#e5c07b;">"user_service"</span>,
+    <span style="color:#c678dd;">lambda</span> c: UserService(db=c.resolve(<span style="color:#e5c07b;">"db"</span>), cache=c.resolve(<span style="color:#e5c07b;">"cache"</span>))
+)</code></pre>
+</div>
+
+<p>#### 3️⃣ 函数式 DI（适合 FastAPI/异步）</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# FastAPI 风格的依赖注入&#10;from functools import lru_cache&#10;&#10;@lru_cache  # singleton&#10;def get_db_connection():&#10;    return PostgresDB(host=settings.DB_HOST)&#10;&#10;@lru_cache&#10;def get_cache():&#10;    return RedisCache(host=settings.REDIS_HOST)&#10;&#10;# 函数接受依赖作为参数（便于测试时替换）&#10;def get_user(&#10;    user_id: str,&#10;    db: Database = None,&#10;    cache: Cache = None&#10;) -&gt; dict:&#10;    db = db or get_db_connection()&#10;    cache = cache or get_cache()&#10;    # ... rest of logic&#10;&#10;# Test&#10;def test_get_user():&#10;    result = get_user(&quot;123&quot;, db=FakeDB(), cache=FakeCache())&#10;    assert result[&quot;id&quot;] == &quot;123&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># FastAPI 风格的依赖注入</span>
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+
+@lru_cache  <span style="color:#5c6370;"># singleton</span>
+<span style="color:#c678dd;">def</span> get_db_connection():
+    <span style="color:#c678dd;">return</span> PostgresDB(host=settings.DB_HOST)
+
+@lru_cache
+<span style="color:#c678dd;">def</span> get_cache():
+    <span style="color:#c678dd;">return</span> RedisCache(host=settings.REDIS_HOST)
+
+<span style="color:#5c6370;"># 函数接受依赖作为参数（便于测试时替换）</span>
+<span style="color:#c678dd;">def</span> get_user(
+    user_id: str,
+    db: Database = <span style="color:#c678dd;">None</span>,
+    cache: Cache = <span style="color:#c678dd;">None</span>
+) -&gt; dict:
+    db = db <span style="color:#c678dd;">or</span> get_db_connection()
+    cache = cache <span style="color:#c678dd;">or</span> get_cache()
+    <span style="color:#5c6370;"># ... rest of logic</span>
+
+<span style="color:#5c6370;"># Test</span>
+<span style="color:#c678dd;">def</span> test_get_user():
+    result = get_user(<span style="color:#e5c07b;">"123"</span>, db=FakeDB(), cache=FakeCache())
+    <span style="color:#c678dd;">assert</span> result[<span style="color:#e5c07b;">"id"</span>] == <span style="color:#e5c07b;">"123"</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>什么时候用 vs 不用</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="✅ 用 DI 的场景:&#10;- 组件需要在测试中被替换 (DB, HTTP, email)&#10;- 配置因环境不同而变化 (dev/staging/prod)&#10;- 组件是共享资源 (连接池, 配置)&#10;- 遵循 SOLID 原则的生产代码&#10;&#10;❌ 不需要 DI 的场景:&#10;- 简单脚本, 一次性工具&#10;- 没有外部依赖的纯函数&#10;- 框架已经处理 (Django views, FastAPI dependencies)">Copy</button>
+  <pre><code class="language-text">✅ 用 DI 的场景:
+- 组件需要在测试中被替换 (DB, HTTP, email)
+- 配置因环境不同而变化 (dev/staging/prod)
+- 组件是共享资源 (连接池, 配置)
+- 遵循 SOLID 原则的生产代码
+
+❌ 不需要 DI 的场景:
+- 简单脚本, 一次性工具
+- 没有外部依赖的纯函数
+- 框架已经处理 (Django views, FastAPI dependencies)</code></pre>
+</div>
+
+<hr/>
+
+<h3>与框架对比</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="手写 DI         vs   FastAPI Depends   vs   Python-inject/dependency-injector&#10;简单, 无魔法        语法优雅, async 友好      功能完整, 适合大项目&#10;测试最简单          FastAPI 绑定             学习曲线较高&#10;适合中小项目         推荐用于 FastAPI 项目     适合企业级应用">Copy</button>
+  <pre><code class="language-text">手写 DI         vs   FastAPI Depends   vs   Python-inject/dependency-injector
+简单, 无魔法        语法优雅, async 友好      功能完整, 适合大项目
+测试最简单          FastAPI 绑定             学习曲线较高
+适合中小项目         推荐用于 FastAPI 项目     适合企业级应用</code></pre>
+</div>
+
+<hr/>
+
+<h2>English Summary</h2>
+
+<p><strong>The Big Idea</strong>: Dependency Injection is just "pass your dependencies in, don't create them inside". In Python, you don't need a framework — constructor injection + a simple container gets you 90% of the benefits.</p>
+
+<p><strong>Key Benefits</strong>:</p>
+<ul><li>Testability: swap real DB for fake in tests</li><li>Flexibility: change implementations without changing business logic</li><li>Visibility: dependencies are explicit in <code><strong>init</strong></code>, not hidden</li></ul>
+
+<p><strong>Production Pattern</strong>: Use a simple container at app startup to wire everything together. In tests, build your own container with fake implementations.</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://realpython.com/python-dependency-injection/">Python DI without frameworks — Real Python</a></li><li><a href="https://fastapi.tiangolo.com/tutorial/dependencies/">FastAPI Dependency Injection</a></li><li><a href="https://python-dependency-injector.ets-labs.org/">dependency-injector PyPI</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Imagine you're building a toy car. A car with "no DI" comes with its engine glued in — you can never swap it. A car with DI has a slot where you can plug in any engine. Want to test without a real engine? Plug in a fake one! Want to upgrade to a faster engine later? Just swap the plug. That's dependency injection — design your code to accept parts from outside instead of building them in.</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-11</span>
     <h1>Thursday, June 11, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1076,6 +1076,126 @@ footer {
 <ul><li><a href="https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm">Jeff Bezos 2015 Shareholder Letter — One-way vs two-way doors</a></li><li><a href="https://fs.blog/reversible-irreversible-decisions/">Reversible vs Irreversible Decisions (Farnam Street)</a></li></ul>
 
 <p>🧒 <strong>ELI5:</strong> 有些门推开还能再推回来(随便试),有些门一关就锁死(要想清楚再走)。先看清是哪种门,再决定要多小心。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Day 63 — Python Craft</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Day 63 — Python Craft</h1>
+
+<p>🐍 <strong>Python实战 / Python Craft</strong> · Day 63 · Design Patterns Week 4</p>
+
+<hr/>
+
+<h2>Builder Pattern — 复杂对象的分步构造 / Complex Object Construction</h2>
+
+<blockquote><strong>建造者模式</strong> — 当一个对象有很多可选参数时,用链式调用分步构造,避免"望远镜式构造函数"。</blockquote>
+
+<hr/>
+
+<h3>场景 / Scenario</h3>
+
+<p>你要构造一个 HTTP 请求 / 数据库连接 / 配置对象,它有 15 个可选参数 —— 用一个 <code><strong>init</strong>(a, b, c, d, e, f, ...)</code> 会变成噩梦。</p>
+
+<hr/>
+
+<h3>核心代码 / Core Snippet</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from dataclasses import dataclass, field&#10;&#10;@dataclass&#10;class HttpRequest:&#10;    url: str&#10;    method: str = &quot;GET&quot;&#10;    headers: dict = field(default_factory=dict)&#10;    params: dict = field(default_factory=dict)&#10;    timeout: float = 30.0&#10;&#10;class RequestBuilder:&#10;    def __init__(self, url: str):&#10;        self._req = HttpRequest(url=url)&#10;&#10;    def method(self, m: str):&#10;        self._req.method = m&#10;        return self                      # 返回 self → 链式调用&#10;&#10;    def header(self, k: str, v: str):&#10;        self._req.headers[k] = v&#10;        return self&#10;&#10;    def timeout(self, t: float):&#10;        self._req.timeout = t&#10;        return self&#10;&#10;    def build(self) -&gt; HttpRequest:&#10;        return self._req&#10;&#10;# 用法 / Usage — 可读性极佳&#10;req = (RequestBuilder(&quot;https://api.example.com&quot;)&#10;       .method(&quot;POST&quot;)&#10;       .header(&quot;Authorization&quot;, &quot;Bearer xyz&quot;)&#10;       .header(&quot;Content-Type&quot;, &quot;application/json&quot;)&#10;       .timeout(10.0)&#10;       .build())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass, field
+
+@dataclass
+<span style="color:#c678dd;">class</span> HttpRequest:
+    url: str
+    method: str = <span style="color:#e5c07b;">"GET"</span>
+    headers: dict = field(default_factory=dict)
+    params: dict = field(default_factory=dict)
+    timeout: float = <span style="color:#56b6c2;">30.0</span>
+
+<span style="color:#c678dd;">class</span> RequestBuilder:
+    <span style="color:#c678dd;">def</span> __init__(self, url: str):
+        self._req = HttpRequest(url=url)
+
+    <span style="color:#c678dd;">def</span> method(self, m: str):
+        self._req.method = m
+        <span style="color:#c678dd;">return</span> self                      <span style="color:#5c6370;"># 返回 self → 链式调用</span>
+
+    <span style="color:#c678dd;">def</span> header(self, k: str, v: str):
+        self._req.headers[k] = v
+        <span style="color:#c678dd;">return</span> self
+
+    <span style="color:#c678dd;">def</span> timeout(self, t: float):
+        self._req.timeout = t
+        <span style="color:#c678dd;">return</span> self
+
+    <span style="color:#c678dd;">def</span> build(self) -&gt; HttpRequest:
+        <span style="color:#c678dd;">return</span> self._req
+
+<span style="color:#5c6370;"># 用法 / Usage — 可读性极佳</span>
+req = (RequestBuilder(<span style="color:#e5c07b;">"https://api.example.com"</span>)
+       .method(<span style="color:#e5c07b;">"POST"</span>)
+       .header(<span style="color:#e5c07b;">"Authorization"</span>, <span style="color:#e5c07b;">"Bearer xyz"</span>)
+       .header(<span style="color:#e5c07b;">"Content-Type"</span>, <span style="color:#e5c07b;">"application/json"</span>)
+       .timeout(<span style="color:#56b6c2;">10.0</span>)
+       .build())</code></pre>
+</div>
+
+<hr/>
+
+<h3>猜猜输出 / Guess the Output</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="b = RequestBuilder(&quot;http://x&quot;)&#10;b.method(&quot;POST&quot;)          # 注意:没接着 build,也没用返回值&#10;req = b.build()&#10;print(req.method)">Copy</button>
+  <pre><code class="language-python">b = RequestBuilder(<span style="color:#e5c07b;">"http://x"</span>)
+b.method(<span style="color:#e5c07b;">"POST"</span>)          <span style="color:#5c6370;"># 注意:没接着 build,也没用返回值</span>
+req = b.build()
+print(req.method)</code></pre>
+</div>
+
+<p>A) <code>GET</code>  B) <code>POST</code>  C) <code>None</code>  D) 报错</p>
+
+<p>&lt;details&gt;&lt;summary&gt;答案 / Answer&lt;/summary&gt;</p>
+<p>&lt;b&gt;B) POST&lt;/b&gt; — &lt;code&gt;method()&lt;/code&gt; 直接修改了内部 &lt;code&gt;self._req&lt;/code&gt; 的状态。链式调用返回 self 只是为了语法糖,即使你不接住返回值,内部对象也已经被改了。这也提醒:Builder 是&lt;b&gt;有状态的&lt;/b&gt;,不要复用同一个 builder 实例构造多个对象。</p>
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>❌ vs ✅</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 望远镜构造函数 / Telescoping constructor — 谁记得第 7 个参数是啥?&#10;HttpRequest(&quot;http://x&quot;, &quot;POST&quot;, {...}, {...}, 10.0)&#10;&#10;# ✅ Builder — 自解释,可选参数随意省略&#10;RequestBuilder(&quot;http://x&quot;).method(&quot;POST&quot;).timeout(10.0).build()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 望远镜构造函数 / Telescoping constructor — 谁记得第 7 个参数是啥?</span>
+HttpRequest(<span style="color:#e5c07b;">"http://x"</span>, <span style="color:#e5c07b;">"POST"</span>, {...}, {...}, <span style="color:#56b6c2;">10.0</span>)
+
+<span style="color:#5c6370;"># ✅ Builder — 自解释,可选参数随意省略</span>
+RequestBuilder(<span style="color:#e5c07b;">"http://x"</span>).method(<span style="color:#e5c07b;">"POST"</span>).timeout(<span style="color:#56b6c2;">10.0</span>).build()</code></pre>
+</div>
+
+<hr/>
+
+<h3>何时用 / When to Use</h3>
+
+<ul><li>✅ 对象有<strong>很多可选参数</strong>(&gt;4 个),且组合多变</li><li>✅ 构造过程需要<strong>校验</strong>或<strong>分步</strong>(先设 A 才能设 B)</li><li>✅ 想要<strong>不可变最终对象</strong> + 可变构造过程</li></ul>
+
+<h3>何时不用 / When NOT to Use</h3>
+
+<ul><li>❌ 参数少(2-3 个)→ 直接用 dataclass 或关键字参数,别过度设计</li><li>❌ Python 有 <strong>keyword arguments + dataclass defaults</strong>,很多场景比 Java 式 Builder 更简洁。优先用 <code>@dataclass</code> + kwargs,只在需要校验/分步/链式 DSL 时才上 Builder。</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://docs.python.org/3/library/dataclasses.html">Python dataclasses docs</a></li><li><a href="https://refactoring.guru/design-patterns/builder/python/example">Refactoring Guru — Builder Pattern</a></li></ul>
+
+<p>🧒 <strong>ELI5:</strong> 点汉堡的时候不用一次说完所有配料,而是一步步加:"要牛肉……加芝士……不要洋葱……好了。" 最后才把汉堡递给你。</p>
 
       </div>
     </div>

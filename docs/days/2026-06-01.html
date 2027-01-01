@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-01</span>
     <h1>Monday, June 1, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1220,6 +1220,181 @@ maxDepth(3):
 <p>就像你第一天去新学校，先找厕所在哪（最重要的！），然后找你的教室，最后才慢慢认识每个同学。先搞清楚最关键的事情，其他的慢慢来。</p>
 
 <p><em>It's like your first day at a new school — first find the bathroom (most critical!), then find your classroom, then slowly get to know classmates. Tackle the most critical things first, everything else can wait.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft: 策略模式 / Strategy Pattern — Pluggable Algorithms</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft: 策略模式 / Strategy Pattern — Pluggable Algorithms</h1>
+
+<blockquote>📅 Day 56 · 🐍 Python Craft · Design Patterns Week 3 · Expert Phase</blockquote>
+
+<hr/>
+
+<h2>🎨 前端 / Python Craft</h2>
+
+<p><strong>今日话题:</strong> 策略模式 — 让算法可插拔</p>
+<p><strong>Topic:</strong> Strategy Pattern — Making Algorithms Swappable at Runtime</p>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在做一个电商平台，需要支持多种<strong>支付方式</strong>（信用卡、PayPal、加密货币），多种<strong>运费计算方式</strong>（标准、快递、免邮），以及多种<strong>折扣策略</strong>（VIP折扣、季节折扣、批量折扣）。</p>
+
+<p>最烂的做法：一个巨大的 <code>if/elif/else</code> 链。策略模式让你<strong>把算法封装成可互换的对象</strong>。</p>
+
+<p><em>You're building an e-commerce platform supporting multiple payment methods, shipping calculations, and discount strategies. The worst approach: a giant if/elif/else chain. Strategy Pattern lets you encapsulate algorithms as interchangeable objects.</em></p>
+
+<hr/>
+
+<h3>代码示例 / Code Example</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;from dataclasses import dataclass&#10;from typing import Protocol&#10;&#10;# ── Approach 1: ABC (classic OOP) ────────────────────────────&#10;class DiscountStrategy(ABC):&#10;    @abstractmethod&#10;    def apply(self, price: float) -&gt; float:&#10;        ...&#10;&#10;class NoDiscount(DiscountStrategy):&#10;    def apply(self, price: float) -&gt; float:&#10;        return price&#10;&#10;class VIPDiscount(DiscountStrategy):&#10;    def __init__(self, percentage: float = 0.20):&#10;        self.percentage = percentage&#10;    &#10;    def apply(self, price: float) -&gt; float:&#10;        return price * (1 - self.percentage)&#10;&#10;class BulkDiscount(DiscountStrategy):&#10;    &quot;&quot;&quot;10% off for orders over $100&quot;&quot;&quot;&#10;    def apply(self, price: float) -&gt; float:&#10;        return price * 0.90 if price &gt; 100 else price&#10;&#10;# ── Approach 2: Protocol (duck typing, more Pythonic) ─────────&#10;class Discountable(Protocol):&#10;    def apply(self, price: float) -&gt; float:&#10;        ...&#10;&#10;# Any callable with the right signature works — no inheritance needed&#10;def seasonal_discount(price: float) -&gt; float:&#10;    return price * 0.85  # 15% off&#10;&#10;# ── Context: The object that USES a strategy ──────────────────&#10;@dataclass&#10;class ShoppingCart:&#10;    items: list[tuple[str, float]]  # (name, price)&#10;    discount_strategy: DiscountStrategy = None&#10;    &#10;    def total(self) -&gt; float:&#10;        raw_total = sum(price for _, price in self.items)&#10;        if self.discount_strategy:&#10;            return self.discount_strategy.apply(raw_total)&#10;        return raw_total&#10;    &#10;    def checkout_with(self, strategy: DiscountStrategy) -&gt; float:&#10;        &quot;&quot;&quot;Swap strategy at runtime — the key power of this pattern&quot;&quot;&quot;&#10;        self.discount_strategy = strategy&#10;        return self.total()&#10;&#10;# ── Usage ─────────────────────────────────────────────────────&#10;cart = ShoppingCart(items=[(&quot;Laptop&quot;, 999), (&quot;Mouse&quot;, 29)])&#10;&#10;print(cart.total())                              # 1028.0 (no discount)&#10;print(cart.checkout_with(VIPDiscount(0.20)))     # 822.4&#10;print(cart.checkout_with(BulkDiscount()))        # 925.2&#10;print(cart.checkout_with(NoDiscount()))          # 1028.0&#10;&#10;# Even simpler: use a plain function as strategy (duck typing)&#10;cart.discount_strategy = seasonal_discount  # type: ignore&#10;print(cart.total())                              # 873.8">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Protocol
+
+<span style="color:#5c6370;"># ── Approach 1: ABC (classic OOP) ────────────────────────────</span>
+<span style="color:#c678dd;">class</span> DiscountStrategy(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        ...
+
+<span style="color:#c678dd;">class</span> NoDiscount(DiscountStrategy):
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        <span style="color:#c678dd;">return</span> price
+
+<span style="color:#c678dd;">class</span> VIPDiscount(DiscountStrategy):
+    <span style="color:#c678dd;">def</span> __init__(self, percentage: float = <span style="color:#56b6c2;">0.20</span>):
+        self.percentage = percentage
+    
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        <span style="color:#c678dd;">return</span> price * (<span style="color:#56b6c2;">1</span> - self.percentage)
+
+<span style="color:#c678dd;">class</span> BulkDiscount(DiscountStrategy):
+    <span style="color:#e5c07b;">"""10% off for orders over $100"""</span>
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.90</span> <span style="color:#c678dd;">if</span> price &gt; <span style="color:#56b6c2;">100</span> <span style="color:#c678dd;">else</span> price
+
+<span style="color:#5c6370;"># ── Approach 2: Protocol (duck typing, more Pythonic) ─────────</span>
+<span style="color:#c678dd;">class</span> Discountable(Protocol):
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        ...
+
+<span style="color:#5c6370;"># Any callable with the right signature works — no inheritance needed</span>
+<span style="color:#c678dd;">def</span> seasonal_discount(price: float) -&gt; float:
+    <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.85</span>  <span style="color:#5c6370;"># 15% off</span>
+
+<span style="color:#5c6370;"># ── Context: The object that USES a strategy ──────────────────</span>
+@dataclass
+<span style="color:#c678dd;">class</span> ShoppingCart:
+    items: list[tuple[str, float]]  <span style="color:#5c6370;"># (name, price)</span>
+    discount_strategy: DiscountStrategy = <span style="color:#c678dd;">None</span>
+    
+    <span style="color:#c678dd;">def</span> total(self) -&gt; float:
+        raw_total = sum(price <span style="color:#c678dd;">for</span> _, price <span style="color:#c678dd;">in</span> self.items)
+        <span style="color:#c678dd;">if</span> self.discount_strategy:
+            <span style="color:#c678dd;">return</span> self.discount_strategy.apply(raw_total)
+        <span style="color:#c678dd;">return</span> raw_total
+    
+    <span style="color:#c678dd;">def</span> checkout_with(self, strategy: DiscountStrategy) -&gt; float:
+        <span style="color:#e5c07b;">"""Swap strategy at runtime — the key power of this pattern"""</span>
+        self.discount_strategy = strategy
+        <span style="color:#c678dd;">return</span> self.total()
+
+<span style="color:#5c6370;"># ── Usage ─────────────────────────────────────────────────────</span>
+cart = ShoppingCart(items=[(<span style="color:#e5c07b;">"Laptop"</span>, <span style="color:#56b6c2;">999</span>), (<span style="color:#e5c07b;">"Mouse"</span>, <span style="color:#56b6c2;">29</span>)])
+
+print(cart.total())                              <span style="color:#5c6370;"># 1028.0 (no discount)</span>
+print(cart.checkout_with(VIPDiscount(<span style="color:#56b6c2;">0.20</span>)))     <span style="color:#5c6370;"># 822.4</span>
+print(cart.checkout_with(BulkDiscount()))        <span style="color:#5c6370;"># 925.2</span>
+print(cart.checkout_with(NoDiscount()))          <span style="color:#5c6370;"># 1028.0</span>
+
+<span style="color:#5c6370;"># Even simpler: use a plain function as strategy (duck typing)</span>
+cart.discount_strategy = seasonal_discount  <span style="color:#5c6370;"># type: ignore</span>
+print(cart.total())                              <span style="color:#5c6370;"># 873.8</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>猜猜输出 / Guess the Output</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="strategies = [NoDiscount(), VIPDiscount(0.10), BulkDiscount()]&#10;cart = ShoppingCart(items=[(&quot;Item&quot;, 120)])&#10;&#10;results = [cart.checkout_with(s) for s in strategies]&#10;print(results)">Copy</button>
+  <pre><code class="language-python">strategies = [NoDiscount(), VIPDiscount(<span style="color:#56b6c2;">0.10</span>), BulkDiscount()]
+cart = ShoppingCart(items=[(<span style="color:#e5c07b;">"Item"</span>, <span style="color:#56b6c2;">120</span>)])
+
+results = [cart.checkout_with(s) <span style="color:#c678dd;">for</span> s <span style="color:#c678dd;">in</span> strategies]
+print(results)</code></pre>
+</div>
+
+<p><strong>A)</strong> <code>[120.0, 108.0, 108.0]</code>  </p>
+<p><strong>B)</strong> <code>[120.0, 108.0, 120.0]</code>  </p>
+<p><strong>C)</strong> <code>[120.0, 120.0, 108.0]</code>  </p>
+<p><strong>D)</strong> 报错 — 无法重用同一个 cart</p>
+
+<p>&lt;details&gt;&lt;summary&gt;查看答案&lt;/summary&gt;</p>
+
+<p><strong>A) <code>[120.0, 108.0, 108.0]</code></strong></p>
+
+<ul><li>NoDiscount: 120 → 120.0</li><li>VIPDiscount(0.10): 120 × 0.90 = 108.0</li><li>BulkDiscount: 120 &gt; 100, so 120 × 0.90 = 108.0</li></ul>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>❌ vs ✅ 对比</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Bad: Giant if/elif — hard to test, extend, or swap at runtime&#10;def calculate_total(price, discount_type):&#10;    if discount_type == &quot;vip&quot;:&#10;        return price * 0.80&#10;    elif discount_type == &quot;bulk&quot;:&#10;        return price * 0.90 if price &gt; 100 else price&#10;    elif discount_type == &quot;seasonal&quot;:&#10;        return price * 0.85&#10;    else:&#10;        return price&#10;&#10;# ✅ Good: Strategy Pattern — each strategy independently testable&#10;# Adding a new strategy = new class, zero changes to existing code&#10;class FlashSaleDiscount(DiscountStrategy):&#10;    def apply(self, price: float) -&gt; float:&#10;        return price * 0.50  # 50% off — hot!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Bad: Giant if/elif — hard to test, extend, or swap at runtime</span>
+<span style="color:#c678dd;">def</span> calculate_total(price, discount_type):
+    <span style="color:#c678dd;">if</span> discount_type == <span style="color:#e5c07b;">"vip"</span>:
+        <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.80</span>
+    <span style="color:#c678dd;">elif</span> discount_type == <span style="color:#e5c07b;">"bulk"</span>:
+        <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.90</span> <span style="color:#c678dd;">if</span> price &gt; <span style="color:#56b6c2;">100</span> <span style="color:#c678dd;">else</span> price
+    <span style="color:#c678dd;">elif</span> discount_type == <span style="color:#e5c07b;">"seasonal"</span>:
+        <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.85</span>
+    <span style="color:#c678dd;">else</span>:
+        <span style="color:#c678dd;">return</span> price
+
+<span style="color:#5c6370;"># ✅ Good: Strategy Pattern — each strategy independently testable</span>
+<span style="color:#5c6370;"># Adding a new strategy = new class, zero changes to existing code</span>
+<span style="color:#c678dd;">class</span> FlashSaleDiscount(DiscountStrategy):
+    <span style="color:#c678dd;">def</span> apply(self, price: float) -&gt; float:
+        <span style="color:#c678dd;">return</span> price * <span style="color:#56b6c2;">0.50</span>  <span style="color:#5c6370;"># 50% off — hot!</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>何时用 / 何时不用 / When to Use / Avoid</h3>
+
+<p><strong>✅ 用 (Use when):</strong></p>
+<ul><li>同一操作有多种变体，且变体可能在运行时切换</li><li>想对每种变体独立测试</li><li>算法变体会频繁增减（开放-封闭原则）</li></ul>
+
+<p><strong>❌ 不用 (Avoid when):</strong></p>
+<ul><li>只有 2-3 种固定变体，且不会扩展 → 简单 if/else 更清晰</li><li>算法变体只在初始化时确定，且永不改变 → 工厂模式更合适</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://refactoring.guru/design-patterns/strategy">Refactoring Guru: Strategy Pattern</a></li><li><a href="https://python-patterns.guide/gang-of-four/strategy/">Python Patterns - Strategy</a></li><li><a href="https://realpython.com/duck-typing-python/">Real Python - Duck Typing</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>就像去餐厅，你可以选择"筷子"、"叉子"或"汤匙"——都是吃东西的工具，随时可以换，但餐厅本身不需要改变。策略模式就是把"怎么做"和"做什么"分开。</p>
+
+<p><em>Like choosing chopsticks, fork, or spoon at a restaurant — they're all eating tools, swappable anytime, but the restaurant itself doesn't change. Strategy Pattern separates "how to do" from "what to do."</em></p>
 
       </div>
     </div>

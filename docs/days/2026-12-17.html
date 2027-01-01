@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-17</span>
     <h1>Thursday, December 17, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1072,6 +1072,121 @@ merged = [intervals[<span style="color:#56b6c2;">0</span>]]                <span
 <ul><li>https://martinfowler.com/bliki/TechnicalDebt.html</li><li>https://increment.com/planning/the-art-of-the-strategic-rewrite/</li><li>https://staffeng.com/guides/work-on-what-matters</li></ul>
 
 <p>🧒 <strong>ELI5:</strong> 就像房子漏水 — 一直粉刷墙面(加功能)而不修屋顶(还技术债)，终有一天整个屋顶塌掉。好的工程师会说："我们修屋顶要花多少钱 vs 不修会淹多少东西"，然后让老板自己选。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — 异步 IO 与线程的深度对比 (综合)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — 异步 IO 与线程的深度对比 (综合)</h1>
+<h2>Async IO vs Threading — Deep Internals Synthesis</h2>
+
+<p>🐍 <strong>Python Craft — Day 172 综合</strong></p>
+
+<hr/>
+
+<p>前 50 个 Python Craft 话题覆盖了从 GIL、asyncio 到设计模式、测试的方方面面。今天做一个高频面试话题的<strong>终极综合</strong>：asyncio vs threading vs multiprocessing — 什么时候用什么，为什么？</p>
+
+<p>We've covered 50 Python Craft topics from GIL to asyncio to design patterns. Today: the ultimate synthesis of Python concurrency — when to use what, and why.</p>
+
+<hr/>
+
+<h3>核心模型回顾 / Core Models</h3>
+
+<div class="diagram-block">Python 并发三剑客
+│
+├─ threading        — OS 线程 (受 GIL 限制)
+│  适合: I/O 密集 (数据库, 文件)
+│  不适合: CPU 密集计算
+│
+├─ multiprocessing  — 独立进程 (绕过 GIL)
+│  适合: CPU 密集 (图像处理, 数值计算)
+│  不适合: 大量数据共享 (序列化成本高)
+│
+└─ asyncio          — 协程 (单线程事件循环)
+   适合: 高并发 I/O (10K+ 连接, HTTP, DB)
+   不适合: CPU 密集, 阻塞调用</div>
+
+<hr/>
+
+<h3>🧪 可运行对比代码 / Runnable Comparison</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import threading&#10;import time&#10;import httpx  # pip install httpx&#10;&#10;URLS = [&quot;https://httpbin.org/delay/1&quot;] * 5&#10;&#10;# ── Option 1: Sequential (baseline) ──────────────────&#10;def fetch_sequential():&#10;    start = time.time()&#10;    for url in URLS:&#10;        # simulate blocking I/O&#10;        time.sleep(1)&#10;    print(f&quot;Sequential: {time.time()-start:.1f}s&quot;)  # ~5s&#10;&#10;# ── Option 2: Threading ───────────────────────────────&#10;def fetch_threaded():&#10;    start = time.time()&#10;    threads = [threading.Thread(target=lambda: time.sleep(1))&#10;               for _ in URLS]&#10;    for t in threads: t.start()&#10;    for t in threads: t.join()&#10;    print(f&quot;Threading: {time.time()-start:.1f}s&quot;)  # ~1s&#10;&#10;# ── Option 3: Asyncio ─────────────────────────────────&#10;async def fetch_async():&#10;    start = time.time()&#10;    async def task(): await asyncio.sleep(1)&#10;    await asyncio.gather(*[task() for _ in URLS])&#10;    print(f&quot;Asyncio: {time.time()-start:.1f}s&quot;)  # ~1s&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    fetch_sequential()&#10;    fetch_threaded()&#10;    asyncio.run(fetch_async())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> httpx  <span style="color:#5c6370;"># pip install httpx</span>
+
+URLS = [<span style="color:#e5c07b;">"https://httpbin.org/delay/1"</span>] * <span style="color:#56b6c2;">5</span>
+
+<span style="color:#5c6370;"># ── Option 1: Sequential (baseline) ──────────────────</span>
+<span style="color:#c678dd;">def</span> fetch_sequential():
+    start = time.time()
+    <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> URLS:
+        <span style="color:#5c6370;"># simulate blocking I/O</span>
+        time.sleep(<span style="color:#56b6c2;">1</span>)
+    print(f<span style="color:#e5c07b;">"Sequential: {time.time()-start:.1f}s"</span>)  <span style="color:#5c6370;"># ~5s</span>
+
+<span style="color:#5c6370;"># ── Option 2: Threading ───────────────────────────────</span>
+<span style="color:#c678dd;">def</span> fetch_threaded():
+    start = time.time()
+    threads = [threading.Thread(target=<span style="color:#c678dd;">lambda</span>: time.sleep(<span style="color:#56b6c2;">1</span>))
+               <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> URLS]
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.start()
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.join()
+    print(f<span style="color:#e5c07b;">"Threading: {time.time()-start:.1f}s"</span>)  <span style="color:#5c6370;"># ~1s</span>
+
+<span style="color:#5c6370;"># ── Option 3: Asyncio ─────────────────────────────────</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_async():
+    start = time.time()
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> task(): <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">1</span>)
+    <span style="color:#c678dd;">await</span> asyncio.gather(*[task() <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> URLS])
+    print(f<span style="color:#e5c07b;">"Asyncio: {time.time()-start:.1f}s"</span>)  <span style="color:#5c6370;"># ~1s</span>
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    fetch_sequential()
+    fetch_threaded()
+    asyncio.run(fetch_async())</code></pre>
+</div>
+
+<p><strong>运行结果对比：</strong></p>
+<ul><li>Sequential: ~5.0s</li><li>Threading: ~1.0s ✅</li><li>Asyncio: ~1.0s ✅ (但 asyncio 可以处理 10K+ 并发，threading 通常上限几百)</li></ul>
+
+<hr/>
+
+<h3>🔑 核心洞察：为什么 asyncio 能处理更多并发？</h3>
+
+<div class="diagram-block">Threading (1000 connections):
+  → 1000 个 OS 线程
+  → 每个线程 ~8MB 栈内存 = 8GB 内存 💀
+  → OS context switch 开销巨大
+
+Asyncio (1000 connections):
+  → 1 个 OS 线程
+  → 1000 个协程，每个几 KB
+  → 在等待 I/O 时切换，无 OS context switch
+  → 总内存 &lt; 100MB ✅</div>
+
+<hr/>
+
+<h3>决策指南 / Decision Guide</h3>
+
+<table><thead><tr><th>场景</th><th>推荐</th><th>原因</th></tr></thead><tbody><tr><td>Web 爬虫 / HTTP 请求</td><td><code>asyncio + httpx</code></td><td>I/O 密集, 高并发</td></tr><tr><td>数据库查询</td><td><code>asyncio + asyncpg</code></td><td>等待 DB, 单线程足够</td></tr><tr><td>CPU 密集计算</td><td><code>multiprocessing</code></td><td>绕过 GIL</td></tr><tr><td>遗留同步代码集成</td><td><code>threading</code></td><td>兼容性最佳</td></tr><tr><td>FastAPI / 现代 Web</td><td><code>asyncio</code></td><td>生态原生支持</td></tr></tbody></table>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<ul><li>https://docs.python.org/3/library/asyncio.html</li><li>https://realpython.com/python-concurrency/</li><li>https://www.python.org/dev/peps/pep-3156/</li></ul>
+
+<p>🧒 <strong>ELI5:</strong> threading 像雇了多个服务员，asyncio 像一个超级有效率的服务员——当一桌客人在等厨房时，立刻去服务另一桌，永不闲着。multiprocessing 像开了多家餐厅的连锁店。</p>
 
       </div>
     </div>

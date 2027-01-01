@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-21</span>
     <h1>Thursday, May 21, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1130,6 +1130,132 @@ Output: 7-&gt;0-&gt;8       (represents 807)</div>
 <h2>🧒 ELI5</h2>
 <p>面试官想知道你不只是"搬砖工"，而是改变了游戏规则的人。就像问"你做过最厉害的沙堡是什么"——你要说的不是"我用了很多沙子"，而是"我做了一个 3 层城堡，10 个人在里面住了一周"。</p>
 <p><em>The interviewer wants to know you're not just a code monkey but a game-changer. Like "what's the coolest sandcastle you've built?" — don't say "I used lots of sand." Say "I built a 3-tier castle where 10 people lived for a week."</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 3</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 3</h1>
+<h2>asyncio 基础 — 事件循环、协程、await</h2>
+<h2>asyncio Basics — Event Loop, Coroutines, await</h2>
+
+<blockquote><strong>主题 / Topic:</strong> Concurrency &amp; Parallelism · Week 1 | <strong>Phase:</strong> Mastery | <strong>预计时间 / Read time:</strong> 2 min</blockquote>
+
+<hr/>
+
+<h2>🎯 场景 / Scenario</h2>
+
+<p>你在做一个 dashboard，需要同时从 5 个 API 拉取数据。如果用同步代码，总耗时 = 所有 API 的时间之和。用 asyncio，总耗时 ≈ 最慢那个 API 的时间。</p>
+<p><em>You're building a dashboard that fetches data from 5 APIs simultaneously. Synchronous code: total time = sum of all API calls. With asyncio: total time ≈ slowest single API call.</em></p>
+
+<hr/>
+
+<h2>🧠 核心概念 / Core Concepts</h2>
+
+<h3>事件循环是什么 / What is the Event Loop?</h3>
+<p>想象一个餐厅服务员（事件循环），只有一个人，但同时服务 10 桌。每当一桌在等厨房（I/O 等待），他就去服务另一桌。没有真正的并行，但效率极高。</p>
+<p><em>Imagine a single waiter (event loop) serving 10 tables. While one table waits for food (I/O), the waiter serves another. No true parallelism, but very efficient.</em></p>
+
+<h3>协程 vs 线程 / Coroutines vs Threads</h3>
+<table><thead><tr><th></th><th>协程 Coroutines</th><th>线程 Threads</th></tr></thead><tbody><tr><td><strong>切换</strong></td><td>主动让出 (<code>await</code>)</td><td>OS 抢占</td></tr><tr><td><strong>开销</strong></td><td>极低 (~KB)</td><td>较高 (~MB)</td></tr><tr><td><strong>共享状态</strong></td><td>单线程，无锁问题</td><td>需要 Lock</td></tr><tr><td><strong>适用</strong></td><td>I/O 密集</td><td>CPU 密集 / I/O 密集</td></tr></tbody></table>
+
+<hr/>
+
+<h2>💻 代码示例 / Code</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import time&#10;&#10;# async def 定义协程函数 / defines a coroutine function&#10;async def fetch_data(name: str, delay: float) -&gt; str:&#10;    print(f&quot;[{name}] Starting fetch...&quot;)&#10;    await asyncio.sleep(delay)  # yield control back to event loop&#10;    print(f&quot;[{name}] Done after {delay}s&quot;)&#10;    return f&quot;{name}: result&quot;&#10;&#10;async def main():&#10;    start = time.time()&#10;&#10;    # asyncio.gather: run coroutines CONCURRENTLY (not sequentially)&#10;    results = await asyncio.gather(&#10;        fetch_data(&quot;API-A&quot;, 1.0),&#10;        fetch_data(&quot;API-B&quot;, 2.0),&#10;        fetch_data(&quot;API-C&quot;, 0.5),&#10;    )&#10;&#10;    elapsed = time.time() - start&#10;    print(f&quot;\nAll done in {elapsed:.1f}s&quot;)  # ~2.0s, not 3.5s&#10;    print(results)&#10;&#10;asyncio.run(main())&#10;&#10;# Output:&#10;# [API-A] Starting fetch...&#10;# [API-B] Starting fetch...&#10;# [API-C] Starting fetch...&#10;# [API-C] Done after 0.5s&#10;# [API-A] Done after 1.0s&#10;# [API-B] Done after 2.0s&#10;# All done in 2.0s  ← concurrent, not 3.5s sequential!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#5c6370;"># async def 定义协程函数 / defines a coroutine function</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_data(name: str, delay: float) -&gt; str:
+    print(f<span style="color:#e5c07b;">"[{name}] Starting fetch..."</span>)
+    <span style="color:#c678dd;">await</span> asyncio.sleep(delay)  <span style="color:#5c6370;"># yield control back to event loop</span>
+    print(f<span style="color:#e5c07b;">"[{name}] Done after {delay}s"</span>)
+    <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">"{name}: result"</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    start = time.time()
+
+    <span style="color:#5c6370;"># asyncio.gather: run coroutines CONCURRENTLY (not sequentially)</span>
+    results = <span style="color:#c678dd;">await</span> asyncio.gather(
+        fetch_data(<span style="color:#e5c07b;">"API-A"</span>, <span style="color:#56b6c2;">1.0</span>),
+        fetch_data(<span style="color:#e5c07b;">"API-B"</span>, <span style="color:#56b6c2;">2.0</span>),
+        fetch_data(<span style="color:#e5c07b;">"API-C"</span>, <span style="color:#56b6c2;">0.5</span>),
+    )
+
+    elapsed = time.time() - start
+    print(f<span style="color:#e5c07b;">"\nAll done in {elapsed:.1f}s"</span>)  <span style="color:#5c6370;"># ~2.0s, not 3.5s</span>
+    print(results)
+
+asyncio.run(main())
+
+<span style="color:#5c6370;"># Output:</span>
+<span style="color:#5c6370;"># [API-A] Starting fetch...</span>
+<span style="color:#5c6370;"># [API-B] Starting fetch...</span>
+<span style="color:#5c6370;"># [API-C] Starting fetch...</span>
+<span style="color:#5c6370;"># [API-C] Done after 0.5s</span>
+<span style="color:#5c6370;"># [API-A] Done after 1.0s</span>
+<span style="color:#5c6370;"># [API-B] Done after 2.0s</span>
+<span style="color:#5c6370;"># All done in 2.0s  ← concurrent, not 3.5s sequential!</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>⚠️ 常见陷阱 / Common Mistakes</h2>
+
+<p><strong>❌ 在协程里用阻塞函数：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="async def bad():&#10;    time.sleep(1)  # BLOCKS the entire event loop! 💀">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bad():
+    time.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># BLOCKS the entire event loop! 💀</span></code></pre>
+</div>
+
+<p><strong>✅ 正确做法：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="async def good():&#10;    await asyncio.sleep(1)  # yields, event loop can run other tasks&#10;    # Or run blocking code in a thread pool:&#10;    await asyncio.to_thread(blocking_function, args)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> good():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># yields, event loop can run other tasks</span>
+    <span style="color:#5c6370;"># Or run blocking code in a thread pool:</span>
+    <span style="color:#c678dd;">await</span> asyncio.to_thread(blocking_function, args)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔑 何时用 / 何时不用 / When to Use / When NOT to Use</h2>
+
+<p><strong>✅ 用 asyncio:</strong></p>
+<ul><li>HTTP 请求（<code>aiohttp</code>, <code>httpx</code>）</li><li>数据库查询（<code>asyncpg</code>, <code>aiosqlite</code>）</li><li>文件 I/O（大量并发小文件）</li></ul>
+
+<p><strong>❌ 不用 asyncio:</strong></p>
+<ul><li>CPU 密集计算（用 <code>multiprocessing</code>）</li><li>简单脚本（同步代码更易读）</li><li>依赖同步库（避免混用，复杂度爆炸）</li></ul>
+
+<hr/>
+
+<h2>🔗 与前面课题的联系 / Connection to Previous Topics</h2>
+<ul><li>Day 1: <code>threading</code> — 线程适合 I/O 但有 GIL 限制</li><li>Day 2: <code>multiprocessing</code> — 绕过 GIL，适合 CPU 任务</li><li><strong>Day 3: <code>asyncio</code></strong> — 单线程高并发，适合网络 I/O ← <em>今天 / Today</em></li></ul>
+
+<div class="diagram-block">**选择口诀:** I/O 密集 + 高并发 → asyncio；CPU 密集 → multiprocessing；简单 I/O → threading</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/asyncio.html">Python Docs — asyncio</a></li><li><a href="https://realpython.com/async-io-python/">Real Python — Async IO in Python: A Complete Walkthrough</a></li><li><a href="https://fastapi.tiangolo.com/async/">FastAPI — Why asyncio matters for web frameworks</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+<p><code>asyncio</code> 就像一个聪明的厨师：不等第一道菜烤好才开始切第二道菜，而是放进烤箱后就去做别的，烤箱响了再回来。<code>await</code> 就是"放进烤箱，先去干别的"这个动作。</p>
+<p><em><code>asyncio</code> is like a smart chef: instead of standing and staring at the oven, they put dish 1 in the oven (<code>await</code>), then start chopping for dish 2. When the oven beeps, they come back. <code>await</code> = "start something slow, go do other work."</em></p>
 
       </div>
     </div>

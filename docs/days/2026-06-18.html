@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-18</span>
     <h1>Thursday, June 18, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1226,6 +1226,215 @@ build(0, 4, 0, 4):
 <p>想象班上最害羞的同学提出了一个好主意，但大家都没认真听。你不是替他说"相信他嘛"，而是自己先研究他的想法，确认它真的好，然后在全班说"我深入研究了这个方案，数据显示……"再邀请他来讲细节。这才是真正的倡导——用事实替好想法撑腰。</p>
 
 <p>Imagine the shyest classmate had a great idea nobody listened to. You don't just say "trust him." You research the idea yourself, confirm it's good, then tell the class "I analyzed this in depth, here's the data..." then invite them to present the details. That's real advocacy — backing a good idea with facts.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 20</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 20</h1>
+<p><strong>主题 / Topic:</strong> Metaclasses — When and Why (ORM Example)</p>
+<p><strong>类别 / Category:</strong> Python Internals</p>
+<p><strong>日期 / Date:</strong> 2026-06-18</p>
+
+<hr/>
+
+<h2>🎨 Python Craft</h2>
+
+<p><strong>Metaclasses（元类）— 控制"类"本身的创建</strong></p>
+
+<hr/>
+
+<h3>🔥 真实场景 / Real Scenario</h3>
+
+<p>你在构建一个 mini ORM（像 Django Models 那样）。你希望用户写：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class User(Model):&#10;    name = CharField(max_length=100)&#10;    age  = IntField()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> User(Model):
+    name = CharField(max_length=<span style="color:#56b6c2;">100</span>)
+    age  = IntField()</code></pre>
+</div>
+
+<p>然后 <code>User.objects.filter(name="Alice")</code> 就能自动生成 SQL。  </p>
+<p>问题是：<code>name</code> 和 <code>age</code> 在类定义时只是<strong>类属性</strong>，ORM 怎么知道它们是数据库字段？</p>
+
+<p>You're building a mini ORM (like Django Models). The user writes a class with field descriptors. How does the ORM auto-detect which attributes are fields vs regular class attributes?</p>
+
+<p><strong>答案：Metaclass。</strong> 元类在类被<strong>创建时</strong>拦截，可以检查、修改、注册任何类属性。</p>
+
+<hr/>
+
+<h3>🤔 先理解：类也是对象 / Classes Are Objects</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 普通对象的创建&#10;obj = MyClass()   # MyClass() 调用 MyClass.__init__&#10;&#10;# 类本身的创建（你平时看不见的）&#10;MyClass = type('MyClass', (object,), {'method': ...})&#10;#             ^^^名字      ^^^父类       ^^^属性字典">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 普通对象的创建</span>
+obj = MyClass()   <span style="color:#5c6370;"># MyClass() 调用 MyClass.__init__</span>
+
+<span style="color:#5c6370;"># 类本身的创建（你平时看不见的）</span>
+MyClass = type(<span style="color:#e5c07b;">'MyClass'</span>, (object,), {<span style="color:#e5c07b;">'method'</span>: ...})
+<span style="color:#5c6370;">#             ^^^名字      ^^^父类       ^^^属性字典</span></code></pre>
+</div>
+
+<p><code>type</code> 就是所有类的默认<strong>元类</strong>。自定义 metaclass = 自定义"类的工厂"。</p>
+
+<hr/>
+
+<h3>💻 Mini ORM 实现 / Implementation</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Field descriptors (simplified)&#10;class Field:&#10;    def __init__(self, column_type):&#10;        self.column_type = column_type&#10;        self.name = None  # set by metaclass&#10;&#10;class CharField(Field):&#10;    def __init__(self, max_length=255):&#10;        super().__init__('VARCHAR')&#10;        self.max_length = max_length&#10;&#10;class IntField(Field):&#10;    def __init__(self):&#10;        super().__init__('INTEGER')&#10;&#10;&#10;# THE METACLASS — intercepts class creation&#10;class ModelMeta(type):&#10;    def __new__(mcs, name, bases, namespace):&#10;        # Collect all Field instances from class body&#10;        fields = {}&#10;        for attr_name, attr_value in namespace.items():&#10;            if isinstance(attr_value, Field):&#10;                attr_value.name = attr_name  # inject field name&#10;                fields[attr_name] = attr_value&#10;&#10;        # Inject metadata onto the class&#10;        namespace['_fields'] = fields&#10;        namespace['_table'] = name.lower() + 's'  # User → users&#10;&#10;        return super().__new__(mcs, name, bases, namespace)&#10;&#10;&#10;# Base Model uses the metaclass&#10;class Model(metaclass=ModelMeta):&#10;    def __init__(self, **kwargs):&#10;        for key, val in kwargs.items():&#10;            setattr(self, key, val)&#10;&#10;    @classmethod&#10;    def create_table_sql(cls):&#10;        cols = []&#10;        for name, field in cls._fields.items():&#10;            cols.append(f&quot;  {name} {field.column_type}&quot;)&#10;        return f&quot;CREATE TABLE {cls._table} (\n&quot; + &quot;,\n&quot;.join(cols) + &quot;\n);&quot;&#10;&#10;    def insert_sql(self):&#10;        fields = list(self._fields.keys())&#10;        values = [repr(getattr(self, f, None)) for f in fields]&#10;        return (f&quot;INSERT INTO {self._table} ({', '.join(fields)}) &quot;&#10;                f&quot;VALUES ({', '.join(values)});&quot;)&#10;&#10;&#10;# User just declares fields — metaclass does the rest&#10;class User(Model):&#10;    name = CharField(max_length=100)&#10;    age  = IntField()&#10;&#10;&#10;# Usage&#10;print(User._fields)         # {'name': CharField, 'age': IntField}&#10;print(User._table)          # 'users'&#10;print(User.create_table_sql())&#10;# CREATE TABLE users (&#10;#   name VARCHAR,&#10;#   age INTEGER&#10;# );&#10;&#10;u = User(name=&quot;Alice&quot;, age=30)&#10;print(u.insert_sql())&#10;# INSERT INTO users (name, age) VALUES ('Alice', 30);">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Field descriptors (simplified)</span>
+<span style="color:#c678dd;">class</span> Field:
+    <span style="color:#c678dd;">def</span> __init__(self, column_type):
+        self.column_type = column_type
+        self.name = <span style="color:#c678dd;">None</span>  <span style="color:#5c6370;"># set by metaclass</span>
+
+<span style="color:#c678dd;">class</span> CharField(Field):
+    <span style="color:#c678dd;">def</span> __init__(self, max_length=<span style="color:#56b6c2;">255</span>):
+        super().__init__(<span style="color:#e5c07b;">'VARCHAR'</span>)
+        self.max_length = max_length
+
+<span style="color:#c678dd;">class</span> IntField(Field):
+    <span style="color:#c678dd;">def</span> __init__(self):
+        super().__init__(<span style="color:#e5c07b;">'INTEGER'</span>)
+
+
+<span style="color:#5c6370;"># THE METACLASS — intercepts class creation</span>
+<span style="color:#c678dd;">class</span> ModelMeta(type):
+    <span style="color:#c678dd;">def</span> __new__(mcs, name, bases, namespace):
+        <span style="color:#5c6370;"># Collect all Field instances from class body</span>
+        fields = {}
+        <span style="color:#c678dd;">for</span> attr_name, attr_value <span style="color:#c678dd;">in</span> namespace.items():
+            <span style="color:#c678dd;">if</span> isinstance(attr_value, Field):
+                attr_value.name = attr_name  <span style="color:#5c6370;"># inject field name</span>
+                fields[attr_name] = attr_value
+
+        <span style="color:#5c6370;"># Inject metadata onto the class</span>
+        namespace[<span style="color:#e5c07b;">'_fields'</span>] = fields
+        namespace[<span style="color:#e5c07b;">'_table'</span>] = name.lower() + <span style="color:#e5c07b;">'s'</span>  <span style="color:#5c6370;"># User → users</span>
+
+        <span style="color:#c678dd;">return</span> super().__new__(mcs, name, bases, namespace)
+
+
+<span style="color:#5c6370;"># Base Model uses the metaclass</span>
+<span style="color:#c678dd;">class</span> Model(metaclass=ModelMeta):
+    <span style="color:#c678dd;">def</span> __init__(self, **kwargs):
+        <span style="color:#c678dd;">for</span> key, val <span style="color:#c678dd;">in</span> kwargs.items():
+            setattr(self, key, val)
+
+    @classmethod
+    <span style="color:#c678dd;">def</span> create_table_sql(cls):
+        cols = []
+        <span style="color:#c678dd;">for</span> name, field <span style="color:#c678dd;">in</span> cls._fields.items():
+            cols.append(f<span style="color:#e5c07b;">"  {name} {field.column_type}"</span>)
+        <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">"CREATE TABLE {cls._table} (\n"</span> + <span style="color:#e5c07b;">",\n"</span>.join(cols) + <span style="color:#e5c07b;">"\n);"</span>
+
+    <span style="color:#c678dd;">def</span> insert_sql(self):
+        fields = list(self._fields.keys())
+        values = [repr(getattr(self, f, <span style="color:#c678dd;">None</span>)) <span style="color:#c678dd;">for</span> f <span style="color:#c678dd;">in</span> fields]
+        <span style="color:#c678dd;">return</span> (f<span style="color:#e5c07b;">"INSERT INTO {self._table} ({', '.join(fields)}) "</span>
+                f<span style="color:#e5c07b;">"VALUES ({', '.join(values)});"</span>)
+
+
+<span style="color:#5c6370;"># User just declares fields — metaclass does the rest</span>
+<span style="color:#c678dd;">class</span> User(Model):
+    name = CharField(max_length=<span style="color:#56b6c2;">100</span>)
+    age  = IntField()
+
+
+<span style="color:#5c6370;"># Usage</span>
+print(User._fields)         <span style="color:#5c6370;"># {'name': CharField, 'age': IntField}</span>
+print(User._table)          <span style="color:#5c6370;"># 'users'</span>
+print(User.create_table_sql())
+<span style="color:#5c6370;"># CREATE TABLE users (</span>
+<span style="color:#5c6370;">#   name VARCHAR,</span>
+<span style="color:#5c6370;">#   age INTEGER</span>
+<span style="color:#5c6370;"># );</span>
+
+u = User(name=<span style="color:#e5c07b;">"Alice"</span>, age=<span style="color:#56b6c2;">30</span>)
+print(u.insert_sql())
+<span style="color:#5c6370;"># INSERT INTO users (name, age) VALUES ('Alice', 30);</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>猜猜输出什么 / Quiz</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class Meta(type):&#10;    def __new__(mcs, name, bases, ns):&#10;        ns['_created_by'] = 'metaclass'&#10;        return super().__new__(mcs, name, bases, ns)&#10;&#10;class Foo(metaclass=Meta):&#10;    pass&#10;&#10;print(Foo._created_by)&#10;print(type(Foo))">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> Meta(type):
+    <span style="color:#c678dd;">def</span> __new__(mcs, name, bases, ns):
+        ns[<span style="color:#e5c07b;">'_created_by'</span>] = <span style="color:#e5c07b;">'metaclass'</span>
+        <span style="color:#c678dd;">return</span> super().__new__(mcs, name, bases, ns)
+
+<span style="color:#c678dd;">class</span> Foo(metaclass=Meta):
+    <span style="color:#c678dd;">pass</span>
+
+print(Foo._created_by)
+print(type(Foo))</code></pre>
+</div>
+
+<p>A) <code>'metaclass'</code> 和 <code>&lt;class '<strong>main</strong>.Meta'&gt;</code>  </p>
+<p>B) <code>AttributeError</code> — Foo 没有 <code>_created_by</code>  </p>
+<p>C) <code>'metaclass'</code> 和 <code>&lt;class 'type'&gt;</code>  </p>
+<p>D) <code>None</code> 和 <code>&lt;class 'type'&gt;</code></p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+<p><strong>A</strong> — 元类的 <code><strong>new</strong></code> 在类创建时运行，自动注入 <code>_created_by</code>。<code>type(Foo)</code> 返回的是元类本身 <code>Meta</code>，不是 <code>type</code>。</p>
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>❌ 误用 vs ✅ 正确用法</h3>
+
+<p>❌ <strong>Bad:</strong> 什么都用 metaclass  </p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# DON'T: 用 metaclass 只是加一个方法&#10;class MyMeta(type):&#10;    def __new__(mcs, name, bases, ns):&#10;        ns['greet'] = lambda self: &quot;hello&quot;&#10;        return super().__new__(mcs, name, bases, ns)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># DON'T: 用 metaclass 只是加一个方法</span>
+<span style="color:#c678dd;">class</span> MyMeta(type):
+    <span style="color:#c678dd;">def</span> __new__(mcs, name, bases, ns):
+        ns[<span style="color:#e5c07b;">'greet'</span>] = <span style="color:#c678dd;">lambda</span> self: <span style="color:#e5c07b;">"hello"</span>
+        <span style="color:#c678dd;">return</span> super().__new__(mcs, name, bases, ns)</code></pre>
+</div>
+
+<p>✅ <strong>Good:</strong> 用 <code><strong>init_subclass</strong></code> 或 class decorator 替代简单场景  </p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BETTER for simple injection:&#10;class Base:&#10;    def __init_subclass__(cls, **kwargs):&#10;        super().__init_subclass__(**kwargs)&#10;        cls.greet = lambda self: &quot;hello&quot;&#10;&#10;# OR: use a decorator&#10;def add_greet(cls):&#10;    cls.greet = lambda self: &quot;hello&quot;&#10;    return cls">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BETTER for simple injection:</span>
+<span style="color:#c678dd;">class</span> Base:
+    <span style="color:#c678dd;">def</span> __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        cls.greet = <span style="color:#c678dd;">lambda</span> self: <span style="color:#e5c07b;">"hello"</span>
+
+<span style="color:#5c6370;"># OR: use a decorator</span>
+<span style="color:#c678dd;">def</span> add_greet(cls):
+    cls.greet = <span style="color:#c678dd;">lambda</span> self: <span style="color:#e5c07b;">"hello"</span>
+    <span style="color:#c678dd;">return</span> cls</code></pre>
+</div>
+
+<p><strong>何时真正需要 metaclass / When You Actually Need It:</strong></p>
+<ul><li>框架级别的类注册（Django Models, SQLAlchemy）</li><li>需要在类创建时（非实例化时）修改类结构</li><li>跨继承链的 API 强制约束（如 ABC）</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://docs.python.org/3/reference/datamodel.html#metaclasses">Python Data Model — Metaclasses</a></li><li><a href="https://realpython.com/python-metaclasses/">Understanding Python Metaclasses</a></li><li><a href="https://github.com/django/django/blob/main/django/db/models/base.py">Django ORM Source — ModelBase metaclass</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>普通类是"蓝图"，用来造对象。元类是"造蓝图的工厂"——它控制蓝图本身是怎么被创建的。Django 的 <code>Model</code> 就用了元类：当你写 <code>class User(Model): name = CharField()</code> 时，元类自动扫描所有字段、创建数据库映射，你什么都不用手动做。</p>
+
+<p>A regular class is a "blueprint" for making objects. A metaclass is a "factory for blueprints" — it controls how the blueprint itself is created. Django's <code>Model</code> uses a metaclass: when you write <code>class User(Model): name = CharField()</code>, the metaclass auto-scans all fields and creates DB mappings. You do nothing manually.</p>
 
       </div>
     </div>

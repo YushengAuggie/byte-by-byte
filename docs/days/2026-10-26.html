@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-10-26</span>
     <h1>Monday, October 26, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1116,6 +1116,165 @@ return dp[11] → True</div>
 <h2>🧒 ELI5</h2>
 
 <p>想象一群人要一起决定去哪家餐厅吃饭，每个人都有偏好，有人很强势。Staff Engineer 不是说"我要去这家"，而是：先搞清楚大家真正在乎什么（口味？价格？距离？），然后找到一个满足大多数核心需求的选择，让最强烈的反对者变成支持者，最后写下来让所有人投票确认。这就是技术方向转型。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <p>🎨 <strong>前端 / Frontend (Python Craft Synthesis)</strong></p>
+<p><em>Day 142 · Expert Synthesis — Python 性能调优全景</em></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在优化一个处理 100K 并发用户的 Python 后端服务。老板说延迟从 50ms 爬到了 800ms。你怎么系统性地找到并修复瓶颈？</p>
+
+<p>You're optimizing a Python backend serving 100K concurrent users. Latency jumped from 50ms to 800ms. How do you systematically diagnose and fix it?</p>
+
+<hr/>
+
+<h2>诊断流程 / Diagnosis Flow</h2>
+
+<div class="diagram-block">高延迟
+  │
+  ├── CPU 绑定？ → cProfile / py-spy
+  ├── I/O 阻塞？ → asyncio + 连接池
+  ├── 内存泄漏？ → memory_profiler / tracemalloc
+  └── GIL 竞争？ → 换 multiprocessing 或 C 扩展</div>
+
+<hr/>
+
+<h2>工具箱 / Full Toolkit (覆盖已学 50 个话题的精华)</h2>
+
+<h3>1. 性能剖析 (Day 97 综合)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# cpu profiling — 找热点函数&#10;import cProfile, pstats, io&#10;&#10;pr = cProfile.Profile()&#10;pr.enable()&#10;your_function()&#10;pr.disable()&#10;&#10;s = io.StringIO()&#10;ps = pstats.Stats(pr, stream=s).sort_stats('cumulative')&#10;ps.print_stats(20)  # top 20 hotspots&#10;print(s.getvalue())">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># cpu profiling — 找热点函数</span>
+<span style="color:#c678dd;">import</span> cProfile, pstats, io
+
+pr = cProfile.Profile()
+pr.enable()
+your_function()
+pr.disable()
+
+s = io.StringIO()
+ps = pstats.Stats(pr, stream=s).sort_stats(<span style="color:#e5c07b;">'cumulative'</span>)
+ps.print_stats(<span style="color:#56b6c2;">20</span>)  <span style="color:#5c6370;"># top 20 hotspots</span>
+print(s.getvalue())</code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# line-level profiling — 找热点行&#10;pip install line_profiler&#10;kernprof -l -v your_script.py">Copy</button>
+  <pre><code class="language-bash"><span style="color:#5c6370;"># line-level profiling — 找热点行</span>
+<span style="color:#98c379;">pip</span> install line_profiler
+<span style="color:#98c379;">kernprof</span> <span style="color:#56b6c2;">-l</span> <span style="color:#56b6c2;">-v</span> your_script.py</code></pre>
+</div>
+
+<h3>2. 异步 I/O 优化 (Day 48/49 综合)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;&#10;# 错误：串行请求&#10;# for url in urls:&#10;#     result = requests.get(url)  # blocks GIL!&#10;&#10;# 正确：并发请求&#10;async def fetch_all(urls: list[str]) -&gt; list[dict]:&#10;    async with aiohttp.ClientSession() as session:&#10;        tasks = [fetch_one(session, url) for url in urls]&#10;        return await asyncio.gather(*tasks)  # concurrent, not parallel&#10;&#10;async def fetch_one(session, url):&#10;    async with session.get(url) as r:&#10;        return await r.json()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+
+<span style="color:#5c6370;"># 错误：串行请求</span>
+<span style="color:#5c6370;"># for url in urls:</span>
+<span style="color:#5c6370;">#     result = requests.get(url)  # blocks GIL!</span>
+
+<span style="color:#5c6370;"># 正确：并发请求</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_all(urls: list[str]) -&gt; list[dict]:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession() <span style="color:#c678dd;">as</span> session:
+        tasks = [fetch_one(session, url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> asyncio.gather(*tasks)  <span style="color:#5c6370;"># concurrent, not parallel</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_one(session, url):
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> r:
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> r.json()</code></pre>
+</div>
+
+<h3>3. 连接池 (Day 78 综合)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# SQLAlchemy connection pooling&#10;from sqlalchemy.ext.asyncio import create_async_engine&#10;&#10;engine = create_async_engine(&#10;    &quot;postgresql+asyncpg://...&quot;,&#10;    pool_size=20,          # steady-state connections&#10;    max_overflow=10,       # burst capacity&#10;    pool_timeout=30,       # wait before raising PoolTimeoutError&#10;    pool_recycle=1800,     # recycle connections every 30min&#10;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># SQLAlchemy connection pooling</span>
+<span style="color:#c678dd;">from</span> sqlalchemy.ext.asyncio <span style="color:#c678dd;">import</span> create_async_engine
+
+engine = create_async_engine(
+    <span style="color:#e5c07b;">"postgresql+asyncpg://..."</span>,
+    pool_size=<span style="color:#56b6c2;">20</span>,          <span style="color:#5c6370;"># steady-state connections</span>
+    max_overflow=<span style="color:#56b6c2;">10</span>,       <span style="color:#5c6370;"># burst capacity</span>
+    pool_timeout=<span style="color:#56b6c2;">30</span>,       <span style="color:#5c6370;"># wait before raising PoolTimeoutError</span>
+    pool_recycle=<span style="color:#56b6c2;">1800</span>,     <span style="color:#5c6370;"># recycle connections every 30min</span>
+)</code></pre>
+</div>
+
+<h3>4. 缓存策略 (Day 101 综合)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from functools import lru_cache&#10;import redis.asyncio as aioredis&#10;&#10;# L1: in-process LRU (microseconds)&#10;@lru_cache(maxsize=1024)&#10;def get_config(key: str) -&gt; str:&#10;    ...&#10;&#10;# L2: Redis (&lt; 1ms on same datacenter)&#10;redis_client = aioredis.from_url(&quot;redis://localhost&quot;)&#10;&#10;async def get_user(user_id: int) -&gt; dict:&#10;    cache_key = f&quot;user:{user_id}&quot;&#10;    cached = await redis_client.get(cache_key)&#10;    if cached:&#10;        return json.loads(cached)&#10;    &#10;    user = await db.fetch_user(user_id)  # L3: DB&#10;    await redis_client.setex(cache_key, 300, json.dumps(user))&#10;    return user">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+<span style="color:#c678dd;">import</span> redis.asyncio <span style="color:#c678dd;">as</span> aioredis
+
+<span style="color:#5c6370;"># L1: in-process LRU (microseconds)</span>
+@lru_cache(maxsize=<span style="color:#56b6c2;">1024</span>)
+<span style="color:#c678dd;">def</span> get_config(key: str) -&gt; str:
+    ...
+
+<span style="color:#5c6370;"># L2: Redis (&lt; 1ms on same datacenter)</span>
+redis_client = aioredis.from_url(<span style="color:#e5c07b;">"redis://localhost"</span>)
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> get_user(user_id: int) -&gt; dict:
+    cache_key = f<span style="color:#e5c07b;">"user:{user_id}"</span>
+    cached = <span style="color:#c678dd;">await</span> redis_client.get(cache_key)
+    <span style="color:#c678dd;">if</span> cached:
+        <span style="color:#c678dd;">return</span> json.loads(cached)
+    
+    user = <span style="color:#c678dd;">await</span> db.fetch_user(user_id)  <span style="color:#5c6370;"># L3: DB</span>
+    <span style="color:#c678dd;">await</span> redis_client.setex(cache_key, <span style="color:#56b6c2;">300</span>, json.dumps(user))
+    <span style="color:#c678dd;">return</span> user</code></pre>
+</div>
+
+<h3>5. GIL 绕过 (Day 54 综合)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from concurrent.futures import ProcessPoolExecutor&#10;import numpy as np&#10;&#10;# CPU-bound: use multiprocessing to bypass GIL&#10;def cpu_heavy(data: list[float]) -&gt; float:&#10;    arr = np.array(data)&#10;    return float(np.fft.fft(arr).real.sum())&#10;&#10;with ProcessPoolExecutor(max_workers=8) as pool:&#10;    results = list(pool.map(cpu_heavy, chunks))">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ProcessPoolExecutor
+<span style="color:#c678dd;">import</span> numpy <span style="color:#c678dd;">as</span> np
+
+<span style="color:#5c6370;"># CPU-bound: use multiprocessing to bypass GIL</span>
+<span style="color:#c678dd;">def</span> cpu_heavy(data: list[float]) -&gt; float:
+    arr = np.array(data)
+    <span style="color:#c678dd;">return</span> float(np.fft.fft(arr).real.sum())
+
+<span style="color:#c678dd;">with</span> ProcessPoolExecutor(max_workers=<span style="color:#56b6c2;">8</span>) <span style="color:#c678dd;">as</span> pool:
+    results = list(pool.map(cpu_heavy, chunks))</code></pre>
+</div>
+
+<hr/>
+
+<h2>性能清单 / Production Checklist</h2>
+
+<table><thead><tr><th>问题</th><th>工具</th><th>修复</th></tr></thead><tbody><tr><td>函数太慢</td><td>cProfile</td><td>算法优化/缓存</td></tr><tr><td>I/O 阻塞</td><td>asyncio profiler</td><td>async + 连接池</td></tr><tr><td>内存泄漏</td><td>tracemalloc</td><td>清理引用/生成器</td></tr><tr><td>CPU 密集</td><td>py-spy</td><td>ProcessPool/Cython</td></tr><tr><td>DB 慢查询</td><td>EXPLAIN ANALYZE</td><td>索引/查询优化</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li>https://docs.python.org/3/library/profile.html — cProfile docs</li><li>https://github.com/benfred/py-spy — py-spy sampling profiler</li><li>https://docs.sqlalchemy.org/en/20/core/pooling.html — Connection pooling</li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>Python 慢了就像汽车发动机有问题。先插诊断仪（profiler）看哪里卡，可能是某个零件太热（CPU），可能是燃油管堵了（I/O），可能是内存漏油了（leak）。找到问题才能修，不要瞎猜乱换零件。</p>
 
       </div>
     </div>

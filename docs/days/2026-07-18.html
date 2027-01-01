@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-18</span>
     <h1>Saturday, July 18, 2026</h1>
     <div class="page-header-meta">
-      <span>5 sections</span>
+      <span>6 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a>
     </div>
   </div>
 </div>
@@ -911,6 +911,75 @@ footer {
 <ol><li>You talk about <em>influencing without authority</em> (cross-team impact)</li><li>You show <em>proactive problem discovery</em> (not just firefighting)</li><li>You discuss <em>building systems</em> not just solving instances (runbook, postmortem process)</li><li>You mention <em>mentoring/multiplying</em> others as part of your impact</li><li>You're honest about failure — and what the failure taught the org</li></ol>
 
 <p><strong>Saturday reflection prompt:</strong> Think of your most recent engineering decision. Can you narrate it using STAR+? What was the systemic change it drove?</p>
+
+<p>See the Saturday Deep Dive (./2026-07-18-deepdive.md) for today's main content.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Integration Testing: testcontainers (Week 9, Day 37)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Integration Testing: testcontainers (Week 9, Day 37)</h1>
+
+<blockquote><strong>Saturday — Deep Dive day.</strong> This is a brief reference; full Python Craft content resumes Monday.</blockquote>
+
+<h2>Topic: Integration Testing — testcontainers, Real DB Tests</h2>
+
+<p>Unit tests mock everything. Integration tests use <em>real</em> services — Postgres, Redis, Kafka — spun up via Docker containers.</p>
+
+<h3>testcontainers-python basics</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install testcontainers[postgres]&#10;from testcontainers.postgres import PostgresContainer&#10;import psycopg2&#10;&#10;def test_user_repository():&#10;    with PostgresContainer(&quot;postgres:15&quot;) as pg:&#10;        conn = psycopg2.connect(pg.get_connection_url())&#10;        cur = conn.cursor()&#10;        &#10;        # Run your actual schema migrations&#10;        cur.execute(&quot;CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT)&quot;)&#10;        conn.commit()&#10;        &#10;        # Test your real repository layer&#10;        cur.execute(&quot;INSERT INTO users (name) VALUES (%s) RETURNING id&quot;, (&quot;Alice&quot;,))&#10;        user_id = cur.fetchone()[0]&#10;        conn.commit()&#10;        &#10;        cur.execute(&quot;SELECT name FROM users WHERE id = %s&quot;, (user_id,))&#10;        result = cur.fetchone()&#10;        assert result[0] == &quot;Alice&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install testcontainers[postgres]</span>
+<span style="color:#c678dd;">from</span> testcontainers.postgres <span style="color:#c678dd;">import</span> PostgresContainer
+<span style="color:#c678dd;">import</span> psycopg2
+
+<span style="color:#c678dd;">def</span> test_user_repository():
+    <span style="color:#c678dd;">with</span> PostgresContainer(<span style="color:#e5c07b;">"postgres:15"</span>) <span style="color:#c678dd;">as</span> pg:
+        conn = psycopg2.connect(pg.get_connection_url())
+        cur = conn.cursor()
+        
+        <span style="color:#5c6370;"># Run your actual schema migrations</span>
+        cur.execute(<span style="color:#e5c07b;">"CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT)"</span>)
+        conn.commit()
+        
+        <span style="color:#5c6370;"># Test your real repository layer</span>
+        cur.execute(<span style="color:#e5c07b;">"INSERT INTO users (name) VALUES (%s) RETURNING id"</span>, (<span style="color:#e5c07b;">"Alice"</span>,))
+        user_id = cur.fetchone()[<span style="color:#56b6c2;">0</span>]
+        conn.commit()
+        
+        cur.execute(<span style="color:#e5c07b;">"SELECT name FROM users WHERE id = %s"</span>, (user_id,))
+        result = cur.fetchone()
+        <span style="color:#c678dd;">assert</span> result[<span style="color:#56b6c2;">0</span>] == <span style="color:#e5c07b;">"Alice"</span></code></pre>
+</div>
+
+<h3>Key principle: Test at the right level</h3>
+
+<table><thead><tr><th>Layer</th><th>Mock?</th><th>Test with?</th></tr></thead><tbody><tr><td>Unit (pure logic)</td><td>Yes</td><td>pytest + unittest.mock</td></tr><tr><td>Service (DB I/O)</td><td><strong>No</strong></td><td>testcontainers</td></tr><tr><td>API (HTTP layer)</td><td>No</td><td>FastAPI TestClient</td></tr><tr><td>E2E</td><td>No</td><td>Real staging env</td></tr></tbody></table>
+
+<h3>With pytest fixtures</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import pytest&#10;from testcontainers.postgres import PostgresContainer&#10;&#10;@pytest.fixture(scope=&quot;session&quot;)&#10;def pg_container():&#10;    with PostgresContainer(&quot;postgres:15&quot;) as pg:&#10;        yield pg  # reuse same container for all tests in session&#10;        # container auto-stops after all tests finish">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> pytest
+<span style="color:#c678dd;">from</span> testcontainers.postgres <span style="color:#c678dd;">import</span> PostgresContainer
+
+@pytest.fixture(scope=<span style="color:#e5c07b;">"session"</span>)
+<span style="color:#c678dd;">def</span> pg_container():
+    <span style="color:#c678dd;">with</span> PostgresContainer(<span style="color:#e5c07b;">"postgres:15"</span>) <span style="color:#c678dd;">as</span> pg:
+        <span style="color:#c678dd;">yield</span> pg  <span style="color:#5c6370;"># reuse same container for all tests in session</span>
+        <span style="color:#5c6370;"># container auto-stops after all tests finish</span></code></pre>
+</div>
+
+<p><strong>Key insight:</strong> <code>scope="session"</code> means one container for all tests — fast. <code>scope="function"</code> means one per test — isolated but slow.</p>
 
 <p>See the Saturday Deep Dive (./2026-07-18-deepdive.md) for today's main content.</p>
 

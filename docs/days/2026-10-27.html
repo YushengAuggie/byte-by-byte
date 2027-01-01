@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-10-27</span>
     <h1>Tuesday, October 27, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1112,6 +1112,159 @@ r3 [ 1,  3,  6]</code></pre>
 
 <h2>🧒 ELI5</h2>
 <p>就像家里下水道堵了，你不能停水一个月大修，但可以每周修一段管道。先告诉大家"不修就越来越慢"，然后边住边修，才是成年人的方法。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 143 | Expert Synthesis: Python Memory Model De...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 143 | Expert Synthesis: Python Memory Model Deep Dive</h1>
+
+<p><strong>Python 内存模型与对象生命周期 — 从引用计数到 GC</strong></p>
+<p><strong>Python Memory Model &amp; Object Lifecycle — From Refcount to GC</strong></p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在做一个长跑 Python 服务（Celery worker / FastAPI），上线几小时后内存稳步上涨。你打开 <code>top</code>，发现 RSS 只增不减。<strong>内存泄漏，还是正常的？</strong></p>
+
+<p>You deploy a long-running Python service. Hours later, memory steadily climbs. Is it a leak — or just Python being Python?</p>
+
+<hr/>
+
+<h2>Python 内存的三层模型 / Three-Layer Model</h2>
+
+<div class="diagram-block">Layer 1: Python 对象层 (PyObject)
+  └─ 每个对象有 ob_refcnt (引用计数)
+  └─ refcnt = 0 → 立即释放
+
+Layer 2: Python 内存分配器 (pymalloc)
+  └─ 小对象 (≤512B) → pymalloc arena
+  └─ 大对象 → malloc → OS
+
+Layer 3: OS 层
+  └─ Python 向 OS 申请内存 → 可能不归还
+  └─ RSS 上涨不代表泄漏！</div>
+
+<p><strong>关键洞察</strong>：Python 释放了对象，但 pymalloc arena 不一定还给 OS。RSS 上升 ≠ 内存泄漏。</p>
+
+<hr/>
+
+<h2>引用计数 + 循环 GC / Refcount + Cyclic GC</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;import sys&#10;&#10;# 引用计数示例&#10;a = [1, 2, 3]&#10;print(sys.getrefcount(a))  # 2 (a + getrefcount 临时引用)&#10;&#10;b = a&#10;print(sys.getrefcount(a))  # 3&#10;&#10;del b&#10;print(sys.getrefcount(a))  # 2&#10;&#10;# 循环引用 — refcount 永不归零&#10;class Node:&#10;    def __init__(self):&#10;        self.next = None&#10;&#10;n1 = Node()&#10;n2 = Node()&#10;n1.next = n2&#10;n2.next = n1  # 循环引用！&#10;del n1, n2    # refcount 仍 &gt; 0，靠 GC 清理&#10;&#10;# 手动触发 GC&#10;gc.collect()  # 清理循环引用&#10;print(gc.get_count())  # (gen0, gen1, gen2) 各代计数">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+<span style="color:#c678dd;">import</span> sys
+
+<span style="color:#5c6370;"># 引用计数示例</span>
+a = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 2 (a + getrefcount 临时引用)</span>
+
+b = a
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 3</span>
+
+<span style="color:#c678dd;">del</span> b
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 2</span>
+
+<span style="color:#5c6370;"># 循环引用 — refcount 永不归零</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.next = <span style="color:#c678dd;">None</span>
+
+n1 = Node()
+n2 = Node()
+n1.next = n2
+n2.next = n1  <span style="color:#5c6370;"># 循环引用！</span>
+<span style="color:#c678dd;">del</span> n1, n2    <span style="color:#5c6370;"># refcount 仍 &gt; 0，靠 GC 清理</span>
+
+<span style="color:#5c6370;"># 手动触发 GC</span>
+gc.collect()  <span style="color:#5c6370;"># 清理循环引用</span>
+print(gc.get_count())  <span style="color:#5c6370;"># (gen0, gen1, gen2) 各代计数</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>内存泄漏的真实原因 / Real Causes of Memory Leaks</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 常见泄漏 1: 全局缓存无上限&#10;_cache = {}&#10;def get_user(user_id):&#10;    if user_id not in _cache:&#10;        _cache[user_id] = fetch_from_db(user_id)  # 永远增长！&#10;    return _cache[user_id]&#10;&#10;# ✅ 修复: 使用 LRU Cache&#10;from functools import lru_cache&#10;@lru_cache(maxsize=1000)&#10;def get_user(user_id):&#10;    return fetch_from_db(user_id)&#10;&#10;# ❌ 常见泄漏 2: 未关闭的资源&#10;def bad():&#10;    f = open(&quot;large_file.txt&quot;)&#10;    data = f.read()&#10;    # f 没关，但文件描述符泄漏&#10;    return data&#10;&#10;# ✅ 修复: context manager&#10;def good():&#10;    with open(&quot;large_file.txt&quot;) as f:&#10;        return f.read()&#10;&#10;# ❌ 常见泄漏 3: 线程局部变量&#10;import threading&#10;local = threading.local()&#10;def handler():&#10;    local.big_object = [0] * 10_000_000  # 每个线程都持有，不清理">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 常见泄漏 1: 全局缓存无上限</span>
+_cache = {}
+<span style="color:#c678dd;">def</span> get_user(user_id):
+    <span style="color:#c678dd;">if</span> user_id <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> _cache:
+        _cache[user_id] = fetch_from_db(user_id)  <span style="color:#5c6370;"># 永远增长！</span>
+    <span style="color:#c678dd;">return</span> _cache[user_id]
+
+<span style="color:#5c6370;"># ✅ 修复: 使用 LRU Cache</span>
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+@lru_cache(maxsize=<span style="color:#56b6c2;">1000</span>)
+<span style="color:#c678dd;">def</span> get_user(user_id):
+    <span style="color:#c678dd;">return</span> fetch_from_db(user_id)
+
+<span style="color:#5c6370;"># ❌ 常见泄漏 2: 未关闭的资源</span>
+<span style="color:#c678dd;">def</span> bad():
+    f = open(<span style="color:#e5c07b;">"large_file.txt"</span>)
+    data = f.read()
+    <span style="color:#5c6370;"># f 没关，但文件描述符泄漏</span>
+    <span style="color:#c678dd;">return</span> data
+
+<span style="color:#5c6370;"># ✅ 修复: context manager</span>
+<span style="color:#c678dd;">def</span> good():
+    <span style="color:#c678dd;">with</span> open(<span style="color:#e5c07b;">"large_file.txt"</span>) <span style="color:#c678dd;">as</span> f:
+        <span style="color:#c678dd;">return</span> f.read()
+
+<span style="color:#5c6370;"># ❌ 常见泄漏 3: 线程局部变量</span>
+<span style="color:#c678dd;">import</span> threading
+local = threading.local()
+<span style="color:#c678dd;">def</span> handler():
+    local.big_object = [<span style="color:#56b6c2;">0</span>] * 10_000_000  <span style="color:#5c6370;"># 每个线程都持有，不清理</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>诊断工具 / Diagnostic Tools</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# tracemalloc — 追踪内存分配来源&#10;import tracemalloc&#10;&#10;tracemalloc.start()&#10;# ... 运行你的代码 ...&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:3]:&#10;    print(stat)&#10;&#10;# objgraph — 可视化对象引用&#10;# pip install objgraph&#10;import objgraph&#10;objgraph.show_growth(limit=5)       # 增长最快的对象类型&#10;objgraph.show_backrefs(some_obj)    # 谁引用了这个对象">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># tracemalloc — 追踪内存分配来源</span>
+<span style="color:#c678dd;">import</span> tracemalloc
+
+tracemalloc.start()
+<span style="color:#5c6370;"># ... 运行你的代码 ...</span>
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">3</span>]:
+    print(stat)
+
+<span style="color:#5c6370;"># objgraph — 可视化对象引用</span>
+<span style="color:#5c6370;"># pip install objgraph</span>
+<span style="color:#c678dd;">import</span> objgraph
+objgraph.show_growth(limit=<span style="color:#56b6c2;">5</span>)       <span style="color:#5c6370;"># 增长最快的对象类型</span>
+objgraph.show_backrefs(some_obj)    <span style="color:#5c6370;"># 谁引用了这个对象</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>Senior 级别总结 / Senior Takeaways</h2>
+
+<table><thead><tr><th>现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>RSS 缓慢增长</td><td>pymalloc 持有 arena</td><td>正常，用 <code>MALLOC_TRIM_THRESHOLD_</code> 调优</td></tr><tr><td>RSS 持续增长</td><td>真正的对象泄漏</td><td>tracemalloc + objgraph 定位</td></tr><tr><td>CPU GC pause</td><td>循环引用太多</td><td>减少循环引用，用 weakref</td></tr><tr><td>多进程内存高</td><td>每个进程有独立堆</td><td>用 copy-on-write 友好的数据结构</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/gc.html">Python Docs: gc module</a></li><li><a href="https://docs.python.org/3/library/tracemalloc.html">Python Docs: tracemalloc</a></li><li><a href="https://realpython.com/python-memory-management/">Real Python: Memory Management in Python</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 就像一个仓库工人，用完的箱子（对象）他会数有多少人还要用。没人要了就扔掉。但有时候两个箱子互相说"我要等你"，死锁了 — GC 是专门来解决这种死锁的清洁工。</p>
 
       </div>
     </div>

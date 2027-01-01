@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-02</span>
     <h1>Tuesday, June 2, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1183,6 +1183,188 @@ Answer: 3  (path: 4 → 2 → 1 → 3)</div>
 <p>就像用信用卡买东西——你可以先用，但要知道要还，还要付利息。"快速上线"就是刷卡，你得知道刷了多少、什么时候还、利息是多少。不能当作没有账单。</p>
 
 <p><em>It's like using a credit card — you can buy now, but you need to know what you owe and have a plan to pay it back. "Ship fast" is swiping the card. Just don't pretend the bill doesn't exist.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 10 (Week 3)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 10 (Week 3)</h1>
+<p><strong>Observer Pattern — Event Systems</strong></p>
+<div class="diagram-block">*2026-06-02 | Expert Phase | Design Patterns*</div>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在构建一个监控系统：某个指标超过阈值，需要同时触发 Slack 通知、PagerDuty 报警、写入日志。如果用 if-else 硬编码，每加一个新的通知渠道都要改核心代码——这违反了开闭原则。</p>
+
+<p><em>You're building a monitoring system: when a metric exceeds a threshold, you need to trigger Slack, PagerDuty, and logging simultaneously. If you hard-code if-else, every new channel requires touching core logic — violating Open/Closed Principle.</em></p>
+
+<hr/>
+
+<h2>Observer Pattern 核心思路 / Core Idea</h2>
+
+<p><strong>发布者（Subject）</strong> 不知道谁在监听；<strong>订阅者（Observer）</strong> 不需要知道其他订阅者存在。解耦！</p>
+
+<div class="diagram-block">Subject → notify() → [Observer1, Observer2, Observer3]
+          (broadcasts)</div>
+
+<hr/>
+
+<h2>Python 实现 / Implementation</h2>
+
+<h3>方式 1：经典面向对象 / Classic OOP</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;from typing import Any&#10;&#10;class Observer(ABC):&#10;    @abstractmethod&#10;    def update(self, event: str, data: Any) -&gt; None:&#10;        pass&#10;&#10;class EventBus:&#10;    &quot;&quot;&quot;Simple synchronous event bus.&quot;&quot;&quot;&#10;    &#10;    def __init__(self):&#10;        self._listeners: dict[str, list[Observer]] = {}&#10;    &#10;    def subscribe(self, event: str, observer: Observer) -&gt; None:&#10;        self._listeners.setdefault(event, []).append(observer)&#10;    &#10;    def unsubscribe(self, event: str, observer: Observer) -&gt; None:&#10;        self._listeners.get(event, []).remove(observer)&#10;    &#10;    def publish(self, event: str, data: Any = None) -&gt; None:&#10;        for observer in self._listeners.get(event, []):&#10;            observer.update(event, data)&#10;&#10;# Concrete observers&#10;class SlackNotifier(Observer):&#10;    def update(self, event: str, data: Any) -&gt; None:&#10;        print(f&quot;[Slack] 🔔 {event}: {data}&quot;)&#10;&#10;class PagerDutyNotifier(Observer):&#10;    def update(self, event: str, data: Any) -&gt; None:&#10;        print(f&quot;[PagerDuty] 🚨 ALERT {event}: {data}&quot;)&#10;&#10;class AuditLogger(Observer):&#10;    def update(self, event: str, data: Any) -&gt; None:&#10;        print(f&quot;[Log] {event} | {data}&quot;)&#10;&#10;# Usage&#10;bus = EventBus()&#10;bus.subscribe(&quot;metric.threshold.exceeded&quot;, SlackNotifier())&#10;bus.subscribe(&quot;metric.threshold.exceeded&quot;, PagerDutyNotifier())&#10;bus.subscribe(&quot;metric.threshold.exceeded&quot;, AuditLogger())&#10;&#10;bus.publish(&quot;metric.threshold.exceeded&quot;, {&quot;metric&quot;: &quot;cpu&quot;, &quot;value&quot;: 95, &quot;threshold&quot;: 90})&#10;# [Slack] 🔔 metric.threshold.exceeded: {'metric': 'cpu', ...}&#10;# [PagerDuty] 🚨 ALERT ...&#10;# [Log] ...">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Any
+
+<span style="color:#c678dd;">class</span> Observer(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> update(self, event: str, data: Any) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">pass</span>
+
+<span style="color:#c678dd;">class</span> EventBus:
+    <span style="color:#e5c07b;">"""Simple synchronous event bus."""</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._listeners: dict[str, list[Observer]] = {}
+    
+    <span style="color:#c678dd;">def</span> subscribe(self, event: str, observer: Observer) -&gt; <span style="color:#c678dd;">None</span>:
+        self._listeners.setdefault(event, []).append(observer)
+    
+    <span style="color:#c678dd;">def</span> unsubscribe(self, event: str, observer: Observer) -&gt; <span style="color:#c678dd;">None</span>:
+        self._listeners.get(event, []).remove(observer)
+    
+    <span style="color:#c678dd;">def</span> publish(self, event: str, data: Any = <span style="color:#c678dd;">None</span>) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">for</span> observer <span style="color:#c678dd;">in</span> self._listeners.get(event, []):
+            observer.update(event, data)
+
+<span style="color:#5c6370;"># Concrete observers</span>
+<span style="color:#c678dd;">class</span> SlackNotifier(Observer):
+    <span style="color:#c678dd;">def</span> update(self, event: str, data: Any) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"[Slack] 🔔 {event}: {data}"</span>)
+
+<span style="color:#c678dd;">class</span> PagerDutyNotifier(Observer):
+    <span style="color:#c678dd;">def</span> update(self, event: str, data: Any) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"[PagerDuty] 🚨 ALERT {event}: {data}"</span>)
+
+<span style="color:#c678dd;">class</span> AuditLogger(Observer):
+    <span style="color:#c678dd;">def</span> update(self, event: str, data: Any) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"[Log] {event} | {data}"</span>)
+
+<span style="color:#5c6370;"># Usage</span>
+bus = EventBus()
+bus.subscribe(<span style="color:#e5c07b;">"metric.threshold.exceeded"</span>, SlackNotifier())
+bus.subscribe(<span style="color:#e5c07b;">"metric.threshold.exceeded"</span>, PagerDutyNotifier())
+bus.subscribe(<span style="color:#e5c07b;">"metric.threshold.exceeded"</span>, AuditLogger())
+
+bus.publish(<span style="color:#e5c07b;">"metric.threshold.exceeded"</span>, {<span style="color:#e5c07b;">"metric"</span>: <span style="color:#e5c07b;">"cpu"</span>, <span style="color:#e5c07b;">"value"</span>: <span style="color:#56b6c2;">95</span>, <span style="color:#e5c07b;">"threshold"</span>: <span style="color:#56b6c2;">90</span>})
+<span style="color:#5c6370;"># [Slack] 🔔 metric.threshold.exceeded: {'metric': 'cpu', ...}</span>
+<span style="color:#5c6370;"># [PagerDuty] 🚨 ALERT ...</span>
+<span style="color:#5c6370;"># [Log] ...</span></code></pre>
+</div>
+
+<h3>方式 2：函数式 / Functional (更 Pythonic)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from collections import defaultdict&#10;from typing import Callable&#10;&#10;class EventEmitter:&#10;    def __init__(self):&#10;        self._handlers: dict[str, list[Callable]] = defaultdict(list)&#10;    &#10;    def on(self, event: str, handler: Callable) -&gt; None:&#10;        self._handlers[event].append(handler)&#10;    &#10;    def off(self, event: str, handler: Callable) -&gt; None:&#10;        self._handlers[event].remove(handler)&#10;    &#10;    def emit(self, event: str, **kwargs) -&gt; None:&#10;        for handler in self._handlers[event]:&#10;            handler(**kwargs)&#10;&#10;# Cleaner usage with plain functions&#10;emitter = EventEmitter()&#10;&#10;# Register handlers&#10;def send_welcome_email(user_id: str, email: str):&#10;    print(f&quot;Sending welcome email to {email}&quot;)&#10;&#10;emitter.on(&quot;user.signup&quot;, send_welcome_email)  # emitter.on(event, handler)&#10;&#10;def track_analytics(user_id: str, **kwargs):&#10;    print(f&quot;Tracking signup for {user_id}&quot;)&#10;&#10;emitter.on(&quot;user.signup&quot;, track_analytics)&#10;emitter.emit(&quot;user.signup&quot;, user_id=&quot;u123&quot;, email=&quot;alice@example.com&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> collections <span style="color:#c678dd;">import</span> defaultdict
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Callable
+
+<span style="color:#c678dd;">class</span> EventEmitter:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._handlers: dict[str, list[Callable]] = defaultdict(list)
+    
+    <span style="color:#c678dd;">def</span> on(self, event: str, handler: Callable) -&gt; <span style="color:#c678dd;">None</span>:
+        self._handlers[event].append(handler)
+    
+    <span style="color:#c678dd;">def</span> off(self, event: str, handler: Callable) -&gt; <span style="color:#c678dd;">None</span>:
+        self._handlers[event].remove(handler)
+    
+    <span style="color:#c678dd;">def</span> emit(self, event: str, **kwargs) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">for</span> handler <span style="color:#c678dd;">in</span> self._handlers[event]:
+            handler(**kwargs)
+
+<span style="color:#5c6370;"># Cleaner usage with plain functions</span>
+emitter = EventEmitter()
+
+<span style="color:#5c6370;"># Register handlers</span>
+<span style="color:#c678dd;">def</span> send_welcome_email(user_id: str, email: str):
+    print(f<span style="color:#e5c07b;">"Sending welcome email to {email}"</span>)
+
+emitter.on(<span style="color:#e5c07b;">"user.signup"</span>, send_welcome_email)  <span style="color:#5c6370;"># emitter.on(event, handler)</span>
+
+<span style="color:#c678dd;">def</span> track_analytics(user_id: str, **kwargs):
+    print(f<span style="color:#e5c07b;">"Tracking signup for {user_id}"</span>)
+
+emitter.on(<span style="color:#e5c07b;">"user.signup"</span>, track_analytics)
+emitter.emit(<span style="color:#e5c07b;">"user.signup"</span>, user_id=<span style="color:#e5c07b;">"u123"</span>, email=<span style="color:#e5c07b;">"alice@example.com"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ 常见坑 / Common Mistakes</h2>
+
+<p><strong>❌ 忘记取消订阅导致内存泄漏</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Bad: widget subscribes but never unsubscribes&#10;class Widget:&#10;    def __init__(self, bus):&#10;        bus.subscribe(&quot;resize&quot;, self)  # Widget can't be GC'd!&#10;&#10;# Good: implement __del__ or use weakref&#10;import weakref&#10;&#10;class WeakEventBus:&#10;    def subscribe(self, event, observer):&#10;        self._listeners.setdefault(event, []).append(weakref.ref(observer))">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Bad: widget subscribes but never unsubscribes</span>
+<span style="color:#c678dd;">class</span> Widget:
+    <span style="color:#c678dd;">def</span> __init__(self, bus):
+        bus.subscribe(<span style="color:#e5c07b;">"resize"</span>, self)  <span style="color:#5c6370;"># Widget can't be GC'd!</span>
+
+<span style="color:#5c6370;"># Good: implement __del__ or use weakref</span>
+<span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#c678dd;">class</span> WeakEventBus:
+    <span style="color:#c678dd;">def</span> subscribe(self, event, observer):
+        self._listeners.setdefault(event, []).append(weakref.ref(observer))</code></pre>
+</div>
+
+<p><strong>❌ Observer 抛异常导致后续 Observer 不执行</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Good: wrap each handler&#10;def publish(self, event, data):&#10;    for observer in self._listeners.get(event, []):&#10;        try:&#10;            observer.update(event, data)&#10;        except Exception as e:&#10;            logging.error(f&quot;Observer {observer} failed: {e}&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Good: wrap each handler</span>
+<span style="color:#c678dd;">def</span> publish(self, event, data):
+    <span style="color:#c678dd;">for</span> observer <span style="color:#c678dd;">in</span> self._listeners.get(event, []):
+        <span style="color:#c678dd;">try</span>:
+            observer.update(event, data)
+        <span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+            logging.error(f<span style="color:#e5c07b;">"Observer {observer} failed: {e}"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>与 Strategy Pattern 的区别 / vs Strategy</h2>
+
+<ul><li><strong>Strategy</strong>：封装<strong>算法</strong>，一次只用一个（换引擎）</li><li><strong>Observer</strong>：封装<strong>反应</strong>，一次触发多个（广播）</li></ul>
+
+<hr/>
+
+<h2>实战场景 / Real-World Usage</h2>
+
+<table><thead><tr><th>场景</th><th>框架实现</th></tr></thead><tbody><tr><td>Django signals</td><td><code>post_save.connect(handler, sender=MyModel)</code></td></tr><tr><td>Vue 3 reactive</td><td><code>watch(() =&gt; state.count, handler)</code></td></tr><tr><td>Python logging</td><td><code>logger.addHandler(handler)</code></td></tr><tr><td>Node.js EventEmitter</td><td><code>emitter.on('data', callback)</code></td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://refactoring.guru/design-patterns/observer/python/example">Observer Pattern — Refactoring Guru</a></li><li><a href="https://docs.djangoproject.com/en/5.0/topics/signals/">Django Signals Docs</a></li><li><a href="https://python-patterns.guide/gang-of-four/observer/">Python Design Patterns — Brandon Rhodes</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>观察者模式就像订报纸：你跟报社说"每天送报给我"，报社不用知道你是谁，有新报纸了就送；你也不用每天去问"今天有报纸吗？"。新增或取消订阅互不影响。</p>
+
+<p><em>Observer is like subscribing to a newspaper: you tell the publisher "deliver to me daily," the publisher doesn't need to know you personally, and every new subscriber just gets added to the list. Everyone gets notified automatically, no polling needed.</em></p>
 
       </div>
     </div>

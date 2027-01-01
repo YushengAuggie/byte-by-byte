@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-11</span>
     <h1>Saturday, July 11, 2026</h1>
     <div class="page-header-meta">
-      <span>5 sections</span>
+      <span>6 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a>
     </div>
   </div>
 </div>
@@ -938,6 +938,166 @@ footer {
 <p>在工程中，"回溯"不是失败，是信息积累后的理性决策。好的工程师把它框架为"我们学到了 X，因此现在能做出更好的决定"，而不是"我们浪费了 6 周"。</p>
 
 <p><em>Saturday deep dive: today's deep dive archive covers backtracking algorithms from Subsets to N-Queens.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 88 · Feature Flags: Simple Implementation to L...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 88 · Feature Flags: Simple Implementation to LaunchDarkly</h1>
+
+<p><strong>分类 / Category:</strong> Practical Patterns — Week 8</p>
+
+<hr/>
+
+<h2>什么是 Feature Flag / What Are Feature Flags</h2>
+
+<p>Feature flags (also called feature toggles) let you deploy code to production but control whether it's enabled for users. This decouples <strong>deployment</strong> from <strong>release</strong>.</p>
+
+<p><strong>核心用途 / Core Uses:</strong></p>
+<ul><li>A/B testing</li><li>Canary releases (10% → 50% → 100%)</li><li>Kill switches for problematic features</li><li>Dark launches (collect data before enabling)</li></ul>
+
+<hr/>
+
+<h2>Level 1: 最简实现 / Simplest Implementation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Simple dict-based feature flags&#10;FEATURE_FLAGS = {&#10;    &quot;new_checkout_flow&quot;: True,&#10;    &quot;ai_recommendations&quot;: False,&#10;    &quot;dark_mode&quot;: True,&#10;}&#10;&#10;def is_enabled(flag_name: str) -&gt; bool:&#10;    return FEATURE_FLAGS.get(flag_name, False)&#10;&#10;# Usage&#10;if is_enabled(&quot;new_checkout_flow&quot;):&#10;    return new_checkout()&#10;else:&#10;    return old_checkout()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Simple dict-based feature flags</span>
+FEATURE_FLAGS = {
+    <span style="color:#e5c07b;">"new_checkout_flow"</span>: <span style="color:#c678dd;">True</span>,
+    <span style="color:#e5c07b;">"ai_recommendations"</span>: <span style="color:#c678dd;">False</span>,
+    <span style="color:#e5c07b;">"dark_mode"</span>: <span style="color:#c678dd;">True</span>,
+}
+
+<span style="color:#c678dd;">def</span> is_enabled(flag_name: str) -&gt; bool:
+    <span style="color:#c678dd;">return</span> FEATURE_FLAGS.get(flag_name, <span style="color:#c678dd;">False</span>)
+
+<span style="color:#5c6370;"># Usage</span>
+<span style="color:#c678dd;">if</span> is_enabled(<span style="color:#e5c07b;">"new_checkout_flow"</span>):
+    <span style="color:#c678dd;">return</span> new_checkout()
+<span style="color:#c678dd;">else</span>:
+    <span style="color:#c678dd;">return</span> old_checkout()</code></pre>
+</div>
+
+<p><strong>问题 / Problems:</strong> Can't change at runtime without redeployment. No per-user targeting.</p>
+
+<hr/>
+
+<h2>Level 2: 带环境变量的配置 / Env-var Based</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import os&#10;&#10;def is_enabled(flag_name: str, default: bool = False) -&gt; bool:&#10;    # Check env var: FEATURE_AI_RECOMMENDATIONS=true&#10;    env_key = f&quot;FEATURE_{flag_name.upper()}&quot;&#10;    value = os.environ.get(env_key, &quot;&quot;).lower()&#10;    if value in (&quot;1&quot;, &quot;true&quot;, &quot;yes&quot;):&#10;        return True&#10;    if value in (&quot;0&quot;, &quot;false&quot;, &quot;no&quot;):&#10;        return False&#10;    return default">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> os
+
+<span style="color:#c678dd;">def</span> is_enabled(flag_name: str, default: bool = <span style="color:#c678dd;">False</span>) -&gt; bool:
+    <span style="color:#5c6370;"># Check env var: FEATURE_AI_RECOMMENDATIONS=true</span>
+    env_key = f<span style="color:#e5c07b;">"FEATURE_{flag_name.upper()}"</span>
+    value = os.environ.get(env_key, <span style="color:#e5c07b;">""</span>).lower()
+    <span style="color:#c678dd;">if</span> value <span style="color:#c678dd;">in</span> (<span style="color:#e5c07b;">"1"</span>, <span style="color:#e5c07b;">"true"</span>, <span style="color:#e5c07b;">"yes"</span>):
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>
+    <span style="color:#c678dd;">if</span> value <span style="color:#c678dd;">in</span> (<span style="color:#e5c07b;">"0"</span>, <span style="color:#e5c07b;">"false"</span>, <span style="color:#e5c07b;">"no"</span>):
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>
+    <span style="color:#c678dd;">return</span> default</code></pre>
+</div>
+
+<p><strong>改进：</strong> Can change per-environment without code changes.</p>
+
+<hr/>
+
+<h2>Level 3: 基于百分比的 Rollout / Percentage Rollout</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import hashlib&#10;&#10;def is_enabled_for_user(flag_name: str, user_id: str, rollout_pct: float) -&gt; bool:&#10;    &quot;&quot;&quot;Deterministic: same user always gets same result.&quot;&quot;&quot;&#10;    # Hash user_id + flag_name for consistent assignment&#10;    hash_input = f&quot;{flag_name}:{user_id}&quot;.encode()&#10;    hash_value = int(hashlib.md5(hash_input).hexdigest(), 16)&#10;    user_bucket = (hash_value % 100) / 100.0  # 0.0 to 0.99...&#10;    return user_bucket &lt; rollout_pct&#10;&#10;# 10% rollout&#10;if is_enabled_for_user(&quot;new_search&quot;, user.id, 0.10):&#10;    return new_search(query)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> hashlib
+
+<span style="color:#c678dd;">def</span> is_enabled_for_user(flag_name: str, user_id: str, rollout_pct: float) -&gt; bool:
+    <span style="color:#e5c07b;">"""Deterministic: same user always gets same result."""</span>
+    <span style="color:#5c6370;"># Hash user_id + flag_name for consistent assignment</span>
+    hash_input = f<span style="color:#e5c07b;">"{flag_name}:{user_id}"</span>.encode()
+    hash_value = int(hashlib.md5(hash_input).hexdigest(), <span style="color:#56b6c2;">16</span>)
+    user_bucket = (hash_value % <span style="color:#56b6c2;">100</span>) / <span style="color:#56b6c2;">100.0</span>  <span style="color:#5c6370;"># 0.0 to 0.99...</span>
+    <span style="color:#c678dd;">return</span> user_bucket &lt; rollout_pct
+
+<span style="color:#5c6370;"># 10% rollout</span>
+<span style="color:#c678dd;">if</span> is_enabled_for_user(<span style="color:#e5c07b;">"new_search"</span>, user.id, <span style="color:#56b6c2;">0.10</span>):
+    <span style="color:#c678dd;">return</span> new_search(query)</code></pre>
+</div>
+
+<p><strong>关键：</strong> Hash-based bucketing ensures the same user always lands in the same bucket (no flickering).</p>
+
+<hr/>
+
+<h2>Level 4: LaunchDarkly / Production SDK Pattern</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import ldclient&#10;from ldclient.config import Config&#10;&#10;ldclient.set_config(Config(&quot;sdk-key-here&quot;))&#10;client = ldclient.get()&#10;&#10;def is_enabled(flag_key: str, user_context: dict, default: bool = False) -&gt; bool:&#10;    &quot;&quot;&quot;&#10;    user_context = {&#10;        &quot;kind&quot;: &quot;user&quot;,&#10;        &quot;key&quot;: &quot;user-123&quot;,           # required&#10;        &quot;email&quot;: &quot;user@example.com&quot;,&#10;        &quot;plan&quot;: &quot;enterprise&quot;,&#10;        &quot;country&quot;: &quot;US&quot;&#10;    }&#10;    &quot;&quot;&quot;&#10;    return client.variation(flag_key, user_context, default)&#10;&#10;# Target by attribute: enterprise users get new feature&#10;# No code change needed — configure in LaunchDarkly UI">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> ldclient
+<span style="color:#c678dd;">from</span> ldclient.config <span style="color:#c678dd;">import</span> Config
+
+ldclient.set_config(Config(<span style="color:#e5c07b;">"sdk-key-here"</span>))
+client = ldclient.get()
+
+<span style="color:#c678dd;">def</span> is_enabled(flag_key: str, user_context: dict, default: bool = <span style="color:#c678dd;">False</span>) -&gt; bool:
+    <span style="color:#e5c07b;">"""
+    user_context = {
+        "kind": "user",
+        "key": "user-123",           # required
+        "email": "user@example.com",
+        "plan": "enterprise",
+        "country": "US"
+    }
+    """</span>
+    <span style="color:#c678dd;">return</span> client.variation(flag_key, user_context, default)
+
+<span style="color:#5c6370;"># Target by attribute: enterprise users get new feature</span>
+<span style="color:#5c6370;"># No code change needed — configure in LaunchDarkly UI</span></code></pre>
+</div>
+
+<p><strong>LaunchDarkly 的优势 / LaunchDarkly Advantages:</strong></p>
+<ul><li>Streaming updates (flag changes apply in &lt;100ms without restart)</li><li>Targeting rules (by email, plan, country, custom attributes)</li><li>Percentage rollouts with consistent bucketing</li><li>Audit log of every flag change</li><li>Scheduled rollouts</li></ul>
+
+<hr/>
+
+<h2>实际设计考虑 / Production Considerations</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 1. Cache flags locally to avoid latency&#10;# LaunchDarkly SDK does this automatically&#10;&#10;# 2. Default to OFF for new features&#10;# If the flag system is down, features should fail closed&#10;&#10;# 3. Clean up old flags (flag debt is real!)&#10;# A flag that's been at 100% for 3 months should become default behavior&#10;&#10;# 4. Use structured logging to track flag evaluations&#10;import structlog&#10;log = structlog.get_logger()&#10;&#10;def is_enabled(flag: str, user_id: str) -&gt; bool:&#10;    result = _evaluate_flag(flag, user_id)&#10;    log.info(&quot;feature_flag_evaluated&quot;, flag=flag, user_id=user_id, result=result)&#10;    return result">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 1. Cache flags locally to avoid latency</span>
+<span style="color:#5c6370;"># LaunchDarkly SDK does this automatically</span>
+
+<span style="color:#5c6370;"># 2. Default to OFF for new features</span>
+<span style="color:#5c6370;"># If the flag system is down, features should fail closed</span>
+
+<span style="color:#5c6370;"># 3. Clean up old flags (flag debt is real!)</span>
+<span style="color:#5c6370;"># A flag that's been at 100% for 3 months should become default behavior</span>
+
+<span style="color:#5c6370;"># 4. Use structured logging to track flag evaluations</span>
+<span style="color:#c678dd;">import</span> structlog
+log = structlog.get_logger()
+
+<span style="color:#c678dd;">def</span> is_enabled(flag: str, user_id: str) -&gt; bool:
+    result = _evaluate_flag(flag, user_id)
+    log.info(<span style="color:#e5c07b;">"feature_flag_evaluated"</span>, flag=flag, user_id=user_id, result=result)
+    <span style="color:#c678dd;">return</span> result</code></pre>
+</div>
+
+<hr/>
+
+<h2>面试要点 / Interview Points</h2>
+
+<p><strong>Q: How do you avoid "flag debt"?</strong></p>
+<blockquote>Set a TTL when creating flags. When a rollout hits 100% and stays there for a sprint, the flag goes on the cleanup backlog. Old flags = dead code that still runs.</blockquote>
+
+<p><strong>Q: How do you test code with feature flags?</strong></p>
+<blockquote>Three approaches: (1) inject flag evaluator as dependency, mock in tests; (2) use test environments with flags always ON/OFF; (3) use LaunchDarkly's test data source.</blockquote>
 
       </div>
     </div>

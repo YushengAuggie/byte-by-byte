@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-29</span>
     <h1>Monday, June 29, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1129,6 +1129,159 @@ search(".ad"):
 <p>这道题不是问"你有没有招过人"，而是问"你有没有把团队做得更好"。最好的答案是：我不只做了一件事，我<strong>建了一套系统</strong>，让这件事以后可以更顺畅地重复发生。</p>
 
 <p>This isn't "did you hire people" — it's "did you make the team better?" Best answers show: I built a <em>system</em> so this improvement keeps happening without me.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 77</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 77</h1>
+<h2>Context Managers — <code><strong>enter</strong></code>/<code><strong>exit</strong></code>, contextlib</h2>
+
+<blockquote>⏱️ 阅读时间约 2 分钟 / ~2 min read | 分类 / Category: Python Internals</blockquote>
+
+<hr/>
+
+<h3>🎬 场景导入 / Real Scenario</h3>
+
+<div class="diagram-block">你在写一个数据库批量写入服务，需要：打开连接 → 开事务 → 写数据 → 提交/回滚 → 关连接。任何一步出错都要保证资源被释放。如果没有 context manager，这是一堆 try/finally。有了它，一行 `with` 搞定。</div>
+
+<div class="diagram-block">You're writing a DB batch write service: open conn → begin txn → write → commit/rollback → close. Any failure must clean up. Without context managers: nested try/finally. With them: one clean `with`.</div>
+
+<hr/>
+
+<h3>🔍 <code>with</code> 语句背后发生了什么 / What <code>with</code> Actually Does</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="with open(&quot;file.txt&quot;) as f:&#10;    data = f.read()&#10;&#10;# Python 展开成 / Python expands this to:&#10;mgr = open(&quot;file.txt&quot;)&#10;f = mgr.__enter__()        # setup: returns the &quot;as&quot; value&#10;try:&#10;    data = f.read()&#10;except Exception as e:&#10;    if not mgr.__exit__(type(e), e, e.__traceback__):&#10;        raise              # if __exit__ returns False, re-raise&#10;else:&#10;    mgr.__exit__(None, None, None)  # no exception path">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">with</span> open(<span style="color:#e5c07b;">"file.txt"</span>) <span style="color:#c678dd;">as</span> f:
+    data = f.read()
+
+<span style="color:#5c6370;"># Python 展开成 / Python expands this to:</span>
+mgr = open(<span style="color:#e5c07b;">"file.txt"</span>)
+f = mgr.__enter__()        <span style="color:#5c6370;"># setup: returns the "as" value</span>
+<span style="color:#c678dd;">try</span>:
+    data = f.read()
+<span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+    <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> mgr.__exit__(type(e), e, e.__traceback__):
+        <span style="color:#c678dd;">raise</span>              <span style="color:#5c6370;"># if __exit__ returns False, re-raise</span>
+<span style="color:#c678dd;">else</span>:
+    mgr.__exit__(<span style="color:#c678dd;">None</span>, <span style="color:#c678dd;">None</span>, <span style="color:#c678dd;">None</span>)  <span style="color:#5c6370;"># no exception path</span></code></pre>
+</div>
+
+<p><strong><code><strong>exit</strong></code> 签名 / signature:</strong> <code>(exc_type, exc_val, exc_tb)</code></p>
+<ul><li>返回 <code>True</code> → 吞掉异常（suppress）</li><li>返回 <code>False</code>/<code>None</code> → 让异常继续传播</li></ul>
+
+<hr/>
+
+<h3>💻 三种写法 / Three Ways to Write Context Managers</h3>
+
+<p><strong>方式 1：类 / Class-based</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class Timer:&#10;    def __enter__(self):&#10;        import time&#10;        self.start = time.perf_counter()&#10;        return self  # &quot;as&quot; value&#10;&#10;    def __exit__(self, exc_type, exc_val, exc_tb):&#10;        elapsed = time.perf_counter() - self.start&#10;        print(f&quot;Elapsed: {elapsed:.3f}s&quot;)&#10;        return False  # don't suppress exceptions&#10;&#10;with Timer() as t:&#10;    expensive_operation()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> Timer:
+    <span style="color:#c678dd;">def</span> __enter__(self):
+        <span style="color:#c678dd;">import</span> time
+        self.start = time.perf_counter()
+        <span style="color:#c678dd;">return</span> self  <span style="color:#5c6370;"># "as" value</span>
+
+    <span style="color:#c678dd;">def</span> __exit__(self, exc_type, exc_val, exc_tb):
+        elapsed = time.perf_counter() - self.start
+        print(f<span style="color:#e5c07b;">"Elapsed: {elapsed:.3f}s"</span>)
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>  <span style="color:#5c6370;"># don't suppress exceptions</span>
+
+<span style="color:#c678dd;">with</span> Timer() <span style="color:#c678dd;">as</span> t:
+    expensive_operation()</code></pre>
+</div>
+
+<p><strong>方式 2：<code>@contextmanager</code> — 最简洁 / Cleanest</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from contextlib import contextmanager&#10;&#10;@contextmanager&#10;def db_transaction(conn):&#10;    try:&#10;        yield conn        # everything before yield = __enter__&#10;        conn.commit()     # success path&#10;    except Exception:&#10;        conn.rollback()   # failure path&#10;        raise&#10;    finally:&#10;        conn.close()      # always runs = __exit__&#10;&#10;with db_transaction(get_conn()) as conn:&#10;    conn.execute(&quot;INSERT ...&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> contextlib <span style="color:#c678dd;">import</span> contextmanager
+
+@contextmanager
+<span style="color:#c678dd;">def</span> db_transaction(conn):
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#c678dd;">yield</span> conn        <span style="color:#5c6370;"># everything before yield = __enter__</span>
+        conn.commit()     <span style="color:#5c6370;"># success path</span>
+    <span style="color:#c678dd;">except</span> Exception:
+        conn.rollback()   <span style="color:#5c6370;"># failure path</span>
+        <span style="color:#c678dd;">raise</span>
+    <span style="color:#c678dd;">finally</span>:
+        conn.close()      <span style="color:#5c6370;"># always runs = __exit__</span>
+
+<span style="color:#c678dd;">with</span> db_transaction(get_conn()) <span style="color:#c678dd;">as</span> conn:
+    conn.execute(<span style="color:#e5c07b;">"INSERT ..."</span>)</code></pre>
+</div>
+
+<p><strong>方式 3：<code>contextlib.suppress</code> — 吞异常 / Suppress exceptions</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from contextlib import suppress&#10;&#10;with suppress(FileNotFoundError):&#10;    os.remove(&quot;temp.txt&quot;)   # silently skip if file doesn't exist&#10;# equivalent to try/except FileNotFoundError: pass — but cleaner">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> contextlib <span style="color:#c678dd;">import</span> suppress
+
+<span style="color:#c678dd;">with</span> suppress(FileNotFoundError):
+    os.remove(<span style="color:#e5c07b;">"temp.txt"</span>)   <span style="color:#5c6370;"># silently skip if file doesn't exist</span>
+<span style="color:#5c6370;"># equivalent to try/except FileNotFoundError: pass — but cleaner</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ 常见错误 / Common Mistakes</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ WRONG: forgetting yield in @contextmanager&#10;@contextmanager&#10;def bad_mgr():&#10;    setup()&#10;    # forgot yield! → GeneratorExit, cleanup never runs&#10;&#10;# ✅ RIGHT: always yield exactly once&#10;@contextmanager&#10;def good_mgr():&#10;    setup()&#10;    try:&#10;        yield&#10;    finally:&#10;        cleanup()&#10;&#10;# ❌ WRONG: __exit__ returns True accidentally&#10;def __exit__(self, *args):&#10;    self.cleanup()&#10;    return True  # silently swallows ALL exceptions — hard to debug!&#10;&#10;# ✅ RIGHT: only suppress specific exceptions you intend to&#10;def __exit__(self, exc_type, *args):&#10;    self.cleanup()&#10;    return exc_type is KeyboardInterrupt  # only suppress Ctrl+C">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ WRONG: forgetting yield in @contextmanager</span>
+@contextmanager
+<span style="color:#c678dd;">def</span> bad_mgr():
+    setup()
+    <span style="color:#5c6370;"># forgot yield! → GeneratorExit, cleanup never runs</span>
+
+<span style="color:#5c6370;"># ✅ RIGHT: always yield exactly once</span>
+@contextmanager
+<span style="color:#c678dd;">def</span> good_mgr():
+    setup()
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#c678dd;">yield</span>
+    <span style="color:#c678dd;">finally</span>:
+        cleanup()
+
+<span style="color:#5c6370;"># ❌ WRONG: __exit__ returns True accidentally</span>
+<span style="color:#c678dd;">def</span> __exit__(self, *args):
+    self.cleanup()
+    <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>  <span style="color:#5c6370;"># silently swallows ALL exceptions — hard to debug!</span>
+
+<span style="color:#5c6370;"># ✅ RIGHT: only suppress specific exceptions you intend to</span>
+<span style="color:#c678dd;">def</span> __exit__(self, exc_type, *args):
+    self.cleanup()
+    <span style="color:#c678dd;">return</span> exc_type <span style="color:#c678dd;">is</span> KeyboardInterrupt  <span style="color:#5c6370;"># only suppress Ctrl+C</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🤔 用 / 不用 / When to Use vs Not Use</h3>
+
+<table><thead><tr><th>用 / Use</th><th>不用 / Skip</th></tr></thead><tbody><tr><td>资源获取/释放（文件、锁、DB、网络）</td><td>简单函数，不需要清理</td></tr><tr><td>需要 setup + guaranteed teardown</td><td>用 <code>try/finally</code> 一次就够</td></tr><tr><td>多处复用同一个 setup/teardown</td><td>只用一次的一次性代码</td></tr><tr><td>测试中 mock/patch</td><td>-</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://docs.python.org/3/library/contextlib.html">Python docs: contextlib</a></li><li><a href="https://realpython.com/python-with-statement/">Real Python: Context Managers</a></li><li><a href="https://peps.python.org/pep-0343/">PEP 343 — The "with" Statement</a></li></ul>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p><code>with</code> 语句就像"用完归位"的承诺：不管中间出了什么事，最后一定会做清理。就像借了图书馆的书，不管你读没读完，到期了自动还——你不需要记得"哦我要还书"。</p>
+
+<p><code>with</code> is a "put it back when done" promise: no matter what happens inside, cleanup always runs. Like a library book return — automatic, unconditional, no matter what.</p>
 
       </div>
     </div>

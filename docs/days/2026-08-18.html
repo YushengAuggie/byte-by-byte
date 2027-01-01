@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-18</span>
     <h1>Tuesday, August 18, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1096,6 +1096,142 @@ len(visited)=5 == n=5 → True ✅</div>
 
 <h2>🧒 ELI5</h2>
 <p>就像新同学搭的积木城堡有点歪，你不能直接推倒，而是笑着说"我们一起让它更稳固吧"，然后帮他一起加固。这样城堡变好了，友谊也在。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 50: Cryptography Basics — Hashing, Signing, bc...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 50: Cryptography Basics — Hashing, Signing, bcrypt</h1>
+
+<p><em>Category: Security &amp; Production | Week 12</em></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在做一个 SaaS 平台，需要：</p>
+<ol><li>安全存储用户密码</li><li>给 API webhook 请求做签名验证</li><li>生成文件校验和</li></ol>
+
+<p>这三个需求，三种不同的加密原语。</p>
+
+<hr/>
+
+<h2>三类操作，三种工具</h2>
+
+<div class="diagram-block">┌────────────┬──────────────┬─────────────────────────────┐
+│ 需求        │ 工具         │ 特点                        │
+├────────────┼──────────────┼─────────────────────────────┤
+│ 密码存储    │ bcrypt       │ 慢哈希，有 salt，抗暴力破解  │
+│ HMAC 签名  │ hmac + sha256│ 验证消息来源，防篡改         │
+│ 数据校验和  │ hashlib      │ 快速，不可逆，不加盐         │
+└────────────┴──────────────┴─────────────────────────────┘</div>
+
+<hr/>
+
+<h2>代码示例</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install bcrypt&#10;import bcrypt&#10;import hashlib&#10;import hmac&#10;import secrets&#10;&#10;# ============================================&#10;# 1. Password hashing with bcrypt&#10;# ============================================&#10;def hash_password(password: str) -&gt; bytes:&#10;    salt = bcrypt.gensalt(rounds=12)  # higher = slower = safer&#10;    return bcrypt.hashpw(password.encode(), salt)&#10;&#10;def verify_password(password: str, hashed: bytes) -&gt; bool:&#10;    return bcrypt.checkpw(password.encode(), hashed)&#10;&#10;# Usage&#10;hashed = hash_password(&quot;my_secret_pass&quot;)&#10;print(verify_password(&quot;my_secret_pass&quot;, hashed))   # True&#10;print(verify_password(&quot;wrong_pass&quot;, hashed))        # False&#10;&#10;# ============================================&#10;# 2. HMAC signature (webhook verification)&#10;# ============================================&#10;SECRET_KEY = b&quot;super-secret-webhook-key&quot;&#10;&#10;def sign_payload(payload: bytes) -&gt; str:&#10;    sig = hmac.new(SECRET_KEY, payload, hashlib.sha256)&#10;    return sig.hexdigest()&#10;&#10;def verify_signature(payload: bytes, signature: str) -&gt; bool:&#10;    expected = sign_payload(payload)&#10;    # Use compare_digest to prevent timing attacks!&#10;    return hmac.compare_digest(expected, signature)&#10;&#10;# Usage — mimics how Stripe/GitHub verify webhooks&#10;body = b'{&quot;event&quot;: &quot;payment.success&quot;, &quot;amount&quot;: 100}'&#10;sig = sign_payload(body)&#10;print(verify_signature(body, sig))  # True&#10;&#10;# ============================================&#10;# 3. File checksum (integrity verification)&#10;# ============================================&#10;def sha256_file(filepath: str) -&gt; str:&#10;    h = hashlib.sha256()&#10;    with open(filepath, &quot;rb&quot;) as f:&#10;        for chunk in iter(lambda: f.read(8192), b&quot;&quot;):&#10;            h.update(chunk)&#10;    return h.hexdigest()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install bcrypt</span>
+<span style="color:#c678dd;">import</span> bcrypt
+<span style="color:#c678dd;">import</span> hashlib
+<span style="color:#c678dd;">import</span> hmac
+<span style="color:#c678dd;">import</span> secrets
+
+<span style="color:#5c6370;"># ============================================</span>
+<span style="color:#5c6370;"># 1. Password hashing with bcrypt</span>
+<span style="color:#5c6370;"># ============================================</span>
+<span style="color:#c678dd;">def</span> hash_password(password: str) -&gt; bytes:
+    salt = bcrypt.gensalt(rounds=<span style="color:#56b6c2;">12</span>)  <span style="color:#5c6370;"># higher = slower = safer</span>
+    <span style="color:#c678dd;">return</span> bcrypt.hashpw(password.encode(), salt)
+
+<span style="color:#c678dd;">def</span> verify_password(password: str, hashed: bytes) -&gt; bool:
+    <span style="color:#c678dd;">return</span> bcrypt.checkpw(password.encode(), hashed)
+
+<span style="color:#5c6370;"># Usage</span>
+hashed = hash_password(<span style="color:#e5c07b;">"my_secret_pass"</span>)
+print(verify_password(<span style="color:#e5c07b;">"my_secret_pass"</span>, hashed))   <span style="color:#5c6370;"># True</span>
+print(verify_password(<span style="color:#e5c07b;">"wrong_pass"</span>, hashed))        <span style="color:#5c6370;"># False</span>
+
+<span style="color:#5c6370;"># ============================================</span>
+<span style="color:#5c6370;"># 2. HMAC signature (webhook verification)</span>
+<span style="color:#5c6370;"># ============================================</span>
+SECRET_KEY = b<span style="color:#e5c07b;">"super-secret-webhook-key"</span>
+
+<span style="color:#c678dd;">def</span> sign_payload(payload: bytes) -&gt; str:
+    sig = hmac.new(SECRET_KEY, payload, hashlib.sha256)
+    <span style="color:#c678dd;">return</span> sig.hexdigest()
+
+<span style="color:#c678dd;">def</span> verify_signature(payload: bytes, signature: str) -&gt; bool:
+    expected = sign_payload(payload)
+    <span style="color:#5c6370;"># Use compare_digest to prevent timing attacks!</span>
+    <span style="color:#c678dd;">return</span> hmac.compare_digest(expected, signature)
+
+<span style="color:#5c6370;"># Usage — mimics how Stripe/GitHub verify webhooks</span>
+body = b<span style="color:#e5c07b;">'{"event": "payment.success", "amount": 100}'</span>
+sig = sign_payload(body)
+print(verify_signature(body, sig))  <span style="color:#5c6370;"># True</span>
+
+<span style="color:#5c6370;"># ============================================</span>
+<span style="color:#5c6370;"># 3. File checksum (integrity verification)</span>
+<span style="color:#5c6370;"># ============================================</span>
+<span style="color:#c678dd;">def</span> sha256_file(filepath: str) -&gt; str:
+    h = hashlib.sha256()
+    <span style="color:#c678dd;">with</span> open(filepath, <span style="color:#e5c07b;">"rb"</span>) <span style="color:#c678dd;">as</span> f:
+        <span style="color:#c678dd;">for</span> chunk <span style="color:#c678dd;">in</span> iter(<span style="color:#c678dd;">lambda</span>: f.read(<span style="color:#56b6c2;">8192</span>), b<span style="color:#e5c07b;">""</span>):
+            h.update(chunk)
+    <span style="color:#c678dd;">return</span> h.hexdigest()</code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<p>❌ <code>hashlib.md5(password)</code> 存密码 → MD5 无盐，彩虹表秒破  </p>
+<p>❌ 自己写签名比较 <code>sig1 == sig2</code> → 时序攻击漏洞  </p>
+<p>❌ <code>bcrypt.gensalt(rounds=4)</code> → 太快，不安全  </p>
+<p>✅ 密码用 bcrypt/argon2，签名用 HMAC，校验用 SHA-256  </p>
+<p>✅ 签名比较必须用 <code>hmac.compare_digest()</code></p>
+
+<hr/>
+
+<h2>猜猜输出什么？</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import hashlib&#10;print(hashlib.sha256(b&quot;hello&quot;).hexdigest() == &#10;      hashlib.sha256(b&quot;hello&quot;).hexdigest())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> hashlib
+print(hashlib.sha256(b<span style="color:#e5c07b;">"hello"</span>).hexdigest() == 
+      hashlib.sha256(b<span style="color:#e5c07b;">"hello"</span>).hexdigest())</code></pre>
+</div>
+
+<p><strong>A)</strong> False（每次不同）  </p>
+<p><strong>B)</strong> True（确定性哈希）✅  </p>
+<p><strong>C)</strong> Error  </p>
+<p><strong>D)</strong> 取决于系统</p>
+
+<p>→ 答案：<strong>B</strong>。哈希是确定性的——相同输入永远输出相同摘要。这是文件校验和的基础。</p>
+
+<hr/>
+
+<h2>When to use / When NOT to use</h2>
+
+<table><thead><tr><th>场景</th><th>用什么</th></tr></thead><tbody><tr><td>用户密码存储</td><td>bcrypt / argon2</td></tr><tr><td>JWT / Webhook 签名</td><td>HMAC-SHA256</td></tr><tr><td>文件完整性 / Git commit hash</td><td>SHA-256</td></tr><tr><td>数字证书 / TLS</td><td>RSA / ECDSA (asymmetric)</td></tr><tr><td><strong>不要用</strong></td><td>MD5、SHA-1 用于安全场景</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/hmac.html</li><li>https://pypi.org/project/bcrypt/</li><li>https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>哈希就像榨果汁——苹果→果汁是单向的，你不能从果汁还原苹果。bcrypt 是"特别慢的榨汁机"——慢是故意的，让黑客暴力猜密码要等几百年。HMAC 是给果汁加了只有你和收件人知道的"秘密香料"，别人改了果汁，香料就对不上。</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-29</span>
     <h1>Friday, May 29, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1119,6 +1119,144 @@ COMBINE = swap(left, right) → 把返回结果互换赋给 node</div>
 <p>就像告诉朋友他踢球时总是把球传错方向：不是说"你踢球太烂了"，而是"刚才第 3 分钟那次传球，我站在你右边没有防守，但球传给了左边有人防守的队友，我们因此失去了一次进攻机会。下次可以先看看我的位置吗？"</p>
 
 <p><em>Like telling a friend they keep making the wrong pass: not "you're bad at soccer," but "in minute 3, I was open on the right with no defender, but you passed left into coverage, and we lost the ball. Next time, check my position first?"</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 8</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 8</h1>
+<h2>GIL 深度剖析 / GIL Deep Dive — Why It Exists, When It Matters</h2>
+
+<hr/>
+
+<h3>🤔 GIL 是什么 / What Is the GIL?</h3>
+
+<p>GIL（Global Interpreter Lock）是 CPython 的一把全局锁，保证<strong>同一时刻只有一个线程在执行 Python 字节码</strong>。</p>
+
+<p>这不是 bug，这是设计决策 —— 为了简化内存管理（CPython 用引用计数），避免引用计数更新出现竞态条件。</p>
+
+<p><em>The GIL is a mutex in CPython that ensures only one thread executes Python bytecode at a time. Not a bug — a design choice to simplify memory management via reference counting.</em></p>
+
+<hr/>
+
+<h3>🔬 为什么存在 / Why It Exists</h3>
+
+<p>CPython 的对象用<strong>引用计数</strong>管理内存：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;x = [1, 2, 3]&#10;y = x            # refcount of the list = 2&#10;print(sys.getrefcount(x))  # 3 (getrefcount itself adds 1)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+y = x            <span style="color:#5c6370;"># refcount of the list = 2</span>
+print(sys.getrefcount(x))  <span style="color:#5c6370;"># 3 (getrefcount itself adds 1)</span></code></pre>
+</div>
+
+<p>如果没有 GIL，两个线程同时修改同一对象的引用计数，会出现竞态：</p>
+<ul><li>Thread A 读到 refcount = 1</li><li>Thread B 读到 refcount = 1</li><li>两者各自写 refcount = 2（应该是 3！）</li><li>→ 内存泄漏或 double-free</li></ul>
+
+<p>GIL 用一把锁解决了所有此类问题，代价是<strong>多线程无法真正并行执行 CPU 任务</strong>。</p>
+
+<p><em>Without GIL, two threads modifying the same object's refcount simultaneously would cause races: memory leaks or double-frees. GIL solves this with one lock, at the cost of true CPU parallelism.</em></p>
+
+<hr/>
+
+<h3>⚡ 什么时候 GIL 重要 / When Does It Matter?</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading&#10;import time&#10;&#10;# CPU-bound: GIL hurts (threads don't help)&#10;def count_up(n):&#10;    while n &gt; 0:&#10;        n -= 1  # pure Python bytecode — GIL held the whole time&#10;&#10;# I/O-bound: GIL released during I/O (threads help!)&#10;def fetch_url(url):&#10;    import urllib.request&#10;    urllib.request.urlopen(url)  # GIL released while waiting for network">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#5c6370;"># CPU-bound: GIL hurts (threads don't help)</span>
+<span style="color:#c678dd;">def</span> count_up(n):
+    <span style="color:#c678dd;">while</span> n &gt; <span style="color:#56b6c2;">0</span>:
+        n -= <span style="color:#56b6c2;">1</span>  <span style="color:#5c6370;"># pure Python bytecode — GIL held the whole time</span>
+
+<span style="color:#5c6370;"># I/O-bound: GIL released during I/O (threads help!)</span>
+<span style="color:#c678dd;">def</span> fetch_url(url):
+    <span style="color:#c678dd;">import</span> urllib.request
+    urllib.request.urlopen(url)  <span style="color:#5c6370;"># GIL released while waiting for network</span></code></pre>
+</div>
+
+<p><strong>规律 / Rule:</strong></p>
+
+<table><thead><tr><th>任务类型</th><th>线程（threading）</th><th>进程（multiprocessing）</th></tr></thead><tbody><tr><td>CPU 密集</td><td>❌ 无加速（GIL 阻塞）</td><td>✅ 真并行</td></tr><tr><td>I/O 密集</td><td>✅ 有效（GIL 在 I/O 时释放）</td><td>✅ 也有效但重</td></tr><tr><td>混合</td><td>⚠️ 视情况</td><td>✅ 一般更好</td></tr></tbody></table>
+
+<hr/>
+
+<h3>🧪 实验验证 / Benchmark</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading&#10;import multiprocessing&#10;import time&#10;&#10;def cpu_task(n=50_000_000):&#10;    &quot;&quot;&quot;CPU-bound: count down from n&quot;&quot;&quot;&#10;    while n &gt; 0:&#10;        n -= 1&#10;&#10;# --- Single-threaded baseline ---&#10;start = time.time()&#10;cpu_task()&#10;cpu_task()&#10;print(f&quot;Single: {time.time() - start:.2f}s&quot;)&#10;&#10;# --- Two threads (expect NO speedup due to GIL) ---&#10;start = time.time()&#10;t1 = threading.Thread(target=cpu_task)&#10;t2 = threading.Thread(target=cpu_task)&#10;t1.start(); t2.start()&#10;t1.join(); t2.join()&#10;print(f&quot;Threads: {time.time() - start:.2f}s&quot;)  # ≈ same or SLOWER&#10;&#10;# --- Two processes (expect ~2x speedup) ---&#10;start = time.time()&#10;p1 = multiprocessing.Process(target=cpu_task)&#10;p2 = multiprocessing.Process(target=cpu_task)&#10;p1.start(); p2.start()&#10;p1.join(); p2.join()&#10;print(f&quot;Processes: {time.time() - start:.2f}s&quot;)  # ≈ 2x faster">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> multiprocessing
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">def</span> cpu_task(n=50_000_000):
+    <span style="color:#e5c07b;">"""CPU-bound: count down from n"""</span>
+    <span style="color:#c678dd;">while</span> n &gt; <span style="color:#56b6c2;">0</span>:
+        n -= <span style="color:#56b6c2;">1</span>
+
+<span style="color:#5c6370;"># --- Single-threaded baseline ---</span>
+start = time.time()
+cpu_task()
+cpu_task()
+print(f<span style="color:#e5c07b;">"Single: {time.time() - start:.2f}s"</span>)
+
+<span style="color:#5c6370;"># --- Two threads (expect NO speedup due to GIL) ---</span>
+start = time.time()
+t1 = threading.Thread(target=cpu_task)
+t2 = threading.Thread(target=cpu_task)
+t1.start(); t2.start()
+t1.join(); t2.join()
+print(f<span style="color:#e5c07b;">"Threads: {time.time() - start:.2f}s"</span>)  <span style="color:#5c6370;"># ≈ same or SLOWER</span>
+
+<span style="color:#5c6370;"># --- Two processes (expect ~2x speedup) ---</span>
+start = time.time()
+p1 = multiprocessing.Process(target=cpu_task)
+p2 = multiprocessing.Process(target=cpu_task)
+p1.start(); p2.start()
+p1.join(); p2.join()
+print(f<span style="color:#e5c07b;">"Processes: {time.time() - start:.2f}s"</span>)  <span style="color:#5c6370;"># ≈ 2x faster</span></code></pre>
+</div>
+
+<div class="diagram-block">典型输出：Single: 3.2s | Threads: 3.4s | Processes: 1.7s</div>
+
+<hr/>
+
+<h3>🚀 GIL 的未来 / The Future</h3>
+
+<ul><li><strong>Python 3.12+</strong>: 引入了 <code>sys.flags.nogil</code> 实验性编译选项（<a href="https://peps.python.org/pep-0703/">PEP 703</a>）</li><li><strong>Python 3.13</strong>: <code>--disable-gil</code> 构建选项进入 beta，允许真正的多线程并行</li><li>代价：单线程性能下降约 10-15%（因为需要细粒度锁替代 GIL）</li></ul>
+
+<p><em>Python 3.13 ships with experimental <code>--disable-gil</code> build flag (PEP 703). True threading parallelism at the cost of ~10-15% single-thread perf.</em></p>
+
+<hr/>
+
+<h3>💡 实战建议 / Practical Advice</h3>
+
+<ol><li><strong>CPU 密集 → 用 <code>multiprocessing</code> 或 C 扩展（numpy/pandas 的底层在 GIL 外运行）</strong></li><li><strong>I/O 密集 → 用 <code>threading</code> 或 <code>asyncio</code>（两者都绕过 GIL 的限制）</strong></li><li><strong>不要为了绕 GIL 过度工程</strong> — 大多数 web 服务是 I/O 密集，threading/asyncio 够用</li><li><strong>Cython/Numba/PyPy</strong> 可以在特定场景彻底规避 GIL</li></ol>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://peps.python.org/pep-0703/">PEP 703 — Making the GIL Optional</a></li><li><a href="https://docs.python.org/3/library/threading.html">Python docs: threading — GIL notes</a></li><li><a href="https://realpython.com/python-gil/">Real Python: Python's GIL Explained</a></li></ul>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>想象一个厨房只有一把刀，不管有多少厨师，每次只能一个人用刀。切菜（CPU 计算）时只能排队，但等食材送来（I/O 等待）时，这个厨师可以把刀放下，让别人用。</p>
+
+<p><em>Imagine a kitchen with only one knife. No matter how many chefs, only one can use the knife at a time. For chopping (CPU work), they queue. But while waiting for ingredients (I/O), the chef puts the knife down so others can use it.</em></p>
 
       </div>
     </div>

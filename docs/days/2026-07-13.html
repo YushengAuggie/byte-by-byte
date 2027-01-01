@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-13</span>
     <h1>Monday, July 13, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1125,6 +1125,178 @@ Client → API Gateway → Read Service
 <p>想象你是学校里最会数学的人。你可以自己解100道题，也可以花时间教10个同学，让他们每人解10道题——结果一样，但你的时间更有价值了。Staff 工程师选的往往是"教"，而不是"自己全解"。</p>
 
 <p><em>Imagine you're the best math student. You could solve 100 problems yourself, or spend time teaching 10 classmates — each then solves 10. Same output, but your time is more leveraged. Staff engineers often choose "teach" over "do it all myself."</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 89: Mocking — unittest.mock, When to Mock vs Not</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 89: Mocking — unittest.mock, When to Mock vs Not</h1>
+
+<h2>🐍 Python Craft — Week 9: Testing</h2>
+<p><strong>Mocking — unittest.mock, When to Mock vs Not</strong></p>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在写一个服务，它调用外部 Stripe API 来处理支付。你怎么测试？真的发起请求太慢、有副作用、还要钱。这就是 Mock 的用武之地。</p>
+
+<p><em>You're writing a service that calls the Stripe API for payments. How do you test it? Real requests are slow, have side effects, and cost money. That's where mocking comes in.</em></p>
+
+<hr/>
+
+<h3>核心概念 / Core Concepts</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from unittest.mock import Mock, MagicMock, patch, call">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> unittest.mock <span style="color:#c678dd;">import</span> Mock, MagicMock, patch, call</code></pre>
+</div>
+
+<p><strong>Mock vs MagicMock:</strong></p>
+<ul><li><code>Mock</code>: 普通 mock，不支持魔术方法 (<code><strong>len</strong></code>, <code><strong>iter</strong></code> 等)</li><li><code>MagicMock</code>: 支持所有魔术方法，是更安全的默认选择</li></ul>
+
+<hr/>
+
+<h3>三种使用方式 / Three Usage Patterns</h3>
+
+<p>#### 1. <code>patch</code> as decorator — 最常用 / Most Common</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import stripe&#10;from unittest.mock import patch&#10;&#10;class PaymentService:&#10;    def charge(self, amount: int, token: str) -&gt; dict:&#10;        charge = stripe.Charge.create(amount=amount, currency=&quot;usd&quot;, source=token)&#10;        return {&quot;id&quot;: charge.id, &quot;status&quot;: charge.status}&#10;&#10;# Test: patch replaces stripe.Charge.create for the duration of the test&#10;@patch(&quot;stripe.Charge.create&quot;)&#10;def test_charge_success(mock_create):&#10;    # Arrange: configure what the fake returns&#10;    mock_create.return_value = Mock(id=&quot;ch_123&quot;, status=&quot;succeeded&quot;)&#10;&#10;    # Act&#10;    service = PaymentService()&#10;    result = service.charge(1000, &quot;tok_visa&quot;)&#10;&#10;    # Assert behavior&#10;    assert result == {&quot;id&quot;: &quot;ch_123&quot;, &quot;status&quot;: &quot;succeeded&quot;}&#10;&#10;    # Assert the mock was called correctly&#10;    mock_create.assert_called_once_with(amount=1000, currency=&quot;usd&quot;, source=&quot;tok_visa&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> stripe
+<span style="color:#c678dd;">from</span> unittest.mock <span style="color:#c678dd;">import</span> patch
+
+<span style="color:#c678dd;">class</span> PaymentService:
+    <span style="color:#c678dd;">def</span> charge(self, amount: int, token: str) -&gt; dict:
+        charge = stripe.Charge.create(amount=amount, currency=<span style="color:#e5c07b;">"usd"</span>, source=token)
+        <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"id"</span>: charge.id, <span style="color:#e5c07b;">"status"</span>: charge.status}
+
+<span style="color:#5c6370;"># Test: patch replaces stripe.Charge.create for the duration of the test</span>
+@patch(<span style="color:#e5c07b;">"stripe.Charge.create"</span>)
+<span style="color:#c678dd;">def</span> test_charge_success(mock_create):
+    <span style="color:#5c6370;"># Arrange: configure what the fake returns</span>
+    mock_create.return_value = Mock(id=<span style="color:#e5c07b;">"ch_123"</span>, status=<span style="color:#e5c07b;">"succeeded"</span>)
+
+    <span style="color:#5c6370;"># Act</span>
+    service = PaymentService()
+    result = service.charge(<span style="color:#56b6c2;">1000</span>, <span style="color:#e5c07b;">"tok_visa"</span>)
+
+    <span style="color:#5c6370;"># Assert behavior</span>
+    <span style="color:#c678dd;">assert</span> result == {<span style="color:#e5c07b;">"id"</span>: <span style="color:#e5c07b;">"ch_123"</span>, <span style="color:#e5c07b;">"status"</span>: <span style="color:#e5c07b;">"succeeded"</span>}
+
+    <span style="color:#5c6370;"># Assert the mock was called correctly</span>
+    mock_create.assert_called_once_with(amount=<span style="color:#56b6c2;">1000</span>, currency=<span style="color:#e5c07b;">"usd"</span>, source=<span style="color:#e5c07b;">"tok_visa"</span>)</code></pre>
+</div>
+
+<p>#### 2. <code>patch</code> as context manager — 精确控制范围</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def test_charge_api_error():&#10;    with patch(&quot;stripe.Charge.create&quot;) as mock_create:&#10;        mock_create.side_effect = stripe.error.CardError(&quot;Declined&quot;, &quot;card_declined&quot;, 402)&#10;&#10;        service = PaymentService()&#10;        with pytest.raises(stripe.error.CardError):&#10;            service.charge(1000, &quot;tok_declined&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> test_charge_api_error():
+    <span style="color:#c678dd;">with</span> patch(<span style="color:#e5c07b;">"stripe.Charge.create"</span>) <span style="color:#c678dd;">as</span> mock_create:
+        mock_create.side_effect = stripe.error.CardError(<span style="color:#e5c07b;">"Declined"</span>, <span style="color:#e5c07b;">"card_declined"</span>, <span style="color:#56b6c2;">402</span>)
+
+        service = PaymentService()
+        <span style="color:#c678dd;">with</span> pytest.raises(stripe.error.CardError):
+            service.charge(<span style="color:#56b6c2;">1000</span>, <span style="color:#e5c07b;">"tok_declined"</span>)</code></pre>
+</div>
+
+<p>#### 3. 直接创建 Mock — 用于依赖注入</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def test_charge_with_injected_client():&#10;    mock_stripe = MagicMock()&#10;    mock_stripe.Charge.create.return_value = Mock(id=&quot;ch_456&quot;, status=&quot;succeeded&quot;)&#10;&#10;    service = PaymentService(stripe_client=mock_stripe)  # DI-friendly design&#10;    result = service.charge(500, &quot;tok_visa&quot;)&#10;    assert result[&quot;status&quot;] == &quot;succeeded&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> test_charge_with_injected_client():
+    mock_stripe = MagicMock()
+    mock_stripe.Charge.create.return_value = Mock(id=<span style="color:#e5c07b;">"ch_456"</span>, status=<span style="color:#e5c07b;">"succeeded"</span>)
+
+    service = PaymentService(stripe_client=mock_stripe)  <span style="color:#5c6370;"># DI-friendly design</span>
+    result = service.charge(<span style="color:#56b6c2;">500</span>, <span style="color:#e5c07b;">"tok_visa"</span>)
+    <span style="color:#c678dd;">assert</span> result[<span style="color:#e5c07b;">"status"</span>] == <span style="color:#e5c07b;">"succeeded"</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>常用 Mock 配置 / Common Mock Configurations</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="m = MagicMock()&#10;&#10;# Return values&#10;m.method.return_value = &quot;hello&quot;&#10;m.method.side_effect = [1, 2, 3]        # returns 1, then 2, then 3&#10;m.method.side_effect = ValueError(&quot;!&quot;)  # raises on call&#10;&#10;# Verify calls&#10;m.method.assert_called_once()&#10;m.method.assert_called_with(42, key=&quot;val&quot;)&#10;m.method.call_count  # how many times called&#10;m.method.call_args_list  # all calls: [call(1), call(2), ...]&#10;&#10;# Reset&#10;m.reset_mock()">Copy</button>
+  <pre><code class="language-python">m = MagicMock()
+
+<span style="color:#5c6370;"># Return values</span>
+m.method.return_value = <span style="color:#e5c07b;">"hello"</span>
+m.method.side_effect = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]        <span style="color:#5c6370;"># returns 1, then 2, then 3</span>
+m.method.side_effect = ValueError(<span style="color:#e5c07b;">"!"</span>)  <span style="color:#5c6370;"># raises on call</span>
+
+<span style="color:#5c6370;"># Verify calls</span>
+m.method.assert_called_once()
+m.method.assert_called_with(<span style="color:#56b6c2;">42</span>, key=<span style="color:#e5c07b;">"val"</span>)
+m.method.call_count  <span style="color:#5c6370;"># how many times called</span>
+m.method.call_args_list  <span style="color:#5c6370;"># all calls: [call(1), call(2), ...]</span>
+
+<span style="color:#5c6370;"># Reset</span>
+m.reset_mock()</code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ 什么时候不该 Mock / When NOT to Mock</h3>
+
+<p>这是最重要的判断力 / This is the most important judgment call:</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 别 Mock 你自己的代码逻辑&#10;# Don't mock your own business logic — that defeats the purpose&#10;@patch(&quot;myapp.services.calculate_total&quot;)  # DON'T mock this&#10;def test_order():&#10;    ...  # You're now testing nothing real&#10;&#10;# ✅ Mock 外部边界&#10;# DO mock external boundaries:&#10;# - HTTP calls (requests, httpx, aiohttp)&#10;# - Database (when doing unit tests, not integration tests)&#10;# - Time: datetime.now(), time.time()&#10;# - File system (for unit tests; use tmp_path for integration)&#10;# - External services (Stripe, SendGrid, AWS S3)&#10;# - Random/UUID generation">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 别 Mock 你自己的代码逻辑</span>
+<span style="color:#5c6370;"># Don't mock your own business logic — that defeats the purpose</span>
+@patch(<span style="color:#e5c07b;">"myapp.services.calculate_total"</span>)  <span style="color:#5c6370;"># DON'T mock this</span>
+<span style="color:#c678dd;">def</span> test_order():
+    ...  <span style="color:#5c6370;"># You're now testing nothing real</span>
+
+<span style="color:#5c6370;"># ✅ Mock 外部边界</span>
+<span style="color:#5c6370;"># DO mock external boundaries:</span>
+<span style="color:#5c6370;"># - HTTP calls (requests, httpx, aiohttp)</span>
+<span style="color:#5c6370;"># - Database (when doing unit tests, not integration tests)</span>
+<span style="color:#5c6370;"># - Time: datetime.now(), time.time()</span>
+<span style="color:#5c6370;"># - File system (for unit tests; use tmp_path for integration)</span>
+<span style="color:#5c6370;"># - External services (Stripe, SendGrid, AWS S3)</span>
+<span style="color:#5c6370;"># - Random/UUID generation</span></code></pre>
+</div>
+
+<p><strong>规则 / Rule of Thumb:</strong></p>
+
+<table><thead><tr><th>Mock ✅</th><th>不要 Mock ❌</th></tr></thead><tbody><tr><td>外部 HTTP 调用</td><td>你自己写的纯函数</td></tr><tr><td>数据库（单元测试）</td><td>框架内部逻辑</td></tr><tr><td><code>datetime.now()</code></td><td>简单的数据转换</td></tr><tr><td>第三方 SDK</td><td>你想测的核心算法</td></tr><tr><td>文件/网络 IO</td><td>ORM 查询（用 integration test）</td></tr></tbody></table>
+
+<hr/>
+
+<h3>高级技巧 / Advanced: Spy with <code>wraps</code></h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import json&#10;&#10;# wraps: call the real function but also track calls&#10;with patch(&quot;json.dumps&quot;, wraps=json.dumps) as mock_dumps:&#10;    result = json.dumps({&quot;key&quot;: &quot;value&quot;})&#10;    assert result == '{&quot;key&quot;: &quot;value&quot;}'  # real behavior preserved&#10;    mock_dumps.assert_called_once()       # but we can inspect calls">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> json
+
+<span style="color:#5c6370;"># wraps: call the real function but also track calls</span>
+<span style="color:#c678dd;">with</span> patch(<span style="color:#e5c07b;">"json.dumps"</span>, wraps=json.dumps) <span style="color:#c678dd;">as</span> mock_dumps:
+    result = json.dumps({<span style="color:#e5c07b;">"key"</span>: <span style="color:#e5c07b;">"value"</span>})
+    <span style="color:#c678dd;">assert</span> result == <span style="color:#e5c07b;">'{"key": "value"}'</span>  <span style="color:#5c6370;"># real behavior preserved</span>
+    mock_dumps.assert_called_once()       <span style="color:#5c6370;"># but we can inspect calls</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://docs.python.org/3/library/unittest.mock.html">unittest.mock Official Docs</a></li><li><a href="https://pythontest.com/pytest-book/">Python Testing with pytest — Brian Okken</a></li><li><a href="https://www.obeythetestinggoat.com/">Stop Over-Mocking — Harry Percival</a></li><li><a href="https://pytest-mock.readthedocs.io/">pytest-mock plugin</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>Mock 就像是拍电影时用的道具。真正的飞机太贵，所以他们用模型飞机。测试时真正的数据库太慢，所以我们用"假数据库"——它长得像数据库，但只是个演员。</p>
+
+<p><em>Mocking is like movie props. A real airplane is expensive, so they use a model. In tests, a real database is slow, so we use a "fake database" — it looks like a database but it's just an actor.</em></p>
 
       </div>
     </div>

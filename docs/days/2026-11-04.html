@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-04</span>
     <h1>Wednesday, November 4, 2026</h1>
     <div class="page-header-meta">
-      <span>5 sections</span>
+      <span>6 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1131,6 +1131,177 @@ Base case: dp[i][0] = 1 (凑出 0 元只有一种方法：什么都不选)</div>
 
 <h2>🧒 ELI5</h2>
 <p>想象你是新来的大厨，餐厅出菜很慢，老板叫你在 6 个月内把等待时间缩短 4 倍，而且不能停业。你不能随便乱改菜谱——先去厨房站一天，看哪个环节最慢（观测），再先解决最大的卡点（优先级），改的时候先在一张桌子试，没问题再推全厅（灰度）。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 147</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 147</h1>
+
+<p><strong>综合深化：Python 性能分析与优化决策树</strong></p>
+<p><strong>Synthesis: Python Performance Profiling &amp; Optimization Decision Tree</strong></p>
+
+<p><em>综合日 — Expert Level | 跨越 asyncio、GIL、生成器、缓存等历史主题</em></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你收到报警：某个 Python 微服务 p99 突然升到 3 秒，CPU 长期打满。作为 Staff，你不能随便乱改——先诊断，再手术。</p>
+
+<hr/>
+
+<h2>诊断流程 / Diagnosis Flow</h2>
+
+<div class="diagram-block">High Latency / High CPU?
+        │
+        ▼
+  ① cProfile 找热点函数
+        │
+   CPU 密集？──────────► ② 检查 GIL (Day 54)
+        │                    ├─ IO 密集 → asyncio / threads
+        │                    └─ CPU 密集 → multiprocessing / C extension
+        │
+   内存暴涨？──────────► ③ memory_profiler + tracemalloc
+        │                    ├─ 大列表 → 改生成器 (Day 98)
+        │                    └─ 循环引用 → weakref / 手动 GC
+        │
+   DB / 外部 IO 慢？──► ④ 检查 N+1 (connection pooling, Day 78)
+                             └─ 检查是否用了 lru_cache (Day 101)</div>
+
+<hr/>
+
+<h2>实战示例：用 cProfile + line_profiler 找热点 / Finding Hotspots</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ─── Step 1: cProfile — find which FUNCTIONS are slow ───&#10;import cProfile&#10;import pstats&#10;&#10;with cProfile.Profile() as pr:&#10;    result = slow_function()&#10;&#10;stats = pstats.Stats(pr)&#10;stats.sort_stats(&quot;cumulative&quot;)&#10;stats.print_stats(10)  # top 10 slowest&#10;&#10;# Output example:&#10;# ncalls  tottime  percall  cumtime  percall  filename:lineno(function)&#10;# 100000    2.100    0.000    2.100    0.000  models.py:42(get_user)&#10;# ← N+1 query pattern: 100000 calls to get_user!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ─── Step 1: cProfile — find which FUNCTIONS are slow ───</span>
+<span style="color:#c678dd;">import</span> cProfile
+<span style="color:#c678dd;">import</span> pstats
+
+<span style="color:#c678dd;">with</span> cProfile.Profile() <span style="color:#c678dd;">as</span> pr:
+    result = slow_function()
+
+stats = pstats.Stats(pr)
+stats.sort_stats(<span style="color:#e5c07b;">"cumulative"</span>)
+stats.print_stats(<span style="color:#56b6c2;">10</span>)  <span style="color:#5c6370;"># top 10 slowest</span>
+
+<span style="color:#5c6370;"># Output example:</span>
+<span style="color:#5c6370;"># ncalls  tottime  percall  cumtime  percall  filename:lineno(function)</span>
+<span style="color:#5c6370;"># 100000    2.100    0.000    2.100    0.000  models.py:42(get_user)</span>
+<span style="color:#5c6370;"># ← N+1 query pattern: 100000 calls to get_user!</span></code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ─── Step 2: line_profiler — find which LINES are slow ───&#10;# pip install line_profiler&#10;&#10;@profile  # decorator added by kernprof&#10;def process_users(user_ids: list[int]):&#10;    results = []&#10;    for uid in user_ids:&#10;        user = db.get(uid)          # ← line 5: 95% time here (N+1!)&#10;        results.append(user.name)&#10;    return results&#10;&#10;# Run: kernprof -l -v script.py&#10;# Timer unit: 1e-06 s&#10;# Line 5:  950000 µs  95.0%  ← obvious N+1">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ─── Step 2: line_profiler — find which LINES are slow ───</span>
+<span style="color:#5c6370;"># pip install line_profiler</span>
+
+@profile  <span style="color:#5c6370;"># decorator added by kernprof</span>
+<span style="color:#c678dd;">def</span> process_users(user_ids: list[int]):
+    results = []
+    <span style="color:#c678dd;">for</span> uid <span style="color:#c678dd;">in</span> user_ids:
+        user = db.get(uid)          <span style="color:#5c6370;"># ← line 5: 95% time here (N+1!)</span>
+        results.append(user.name)
+    <span style="color:#c678dd;">return</span> results
+
+<span style="color:#5c6370;"># Run: kernprof -l -v script.py</span>
+<span style="color:#5c6370;"># Timer unit: 1e-06 s</span>
+<span style="color:#5c6370;"># Line 5:  950000 µs  95.0%  ← obvious N+1</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>修复模式对照 / Fix Patterns</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Before: N+1 query&#10;def get_names_slow(user_ids):&#10;    return [db.get_user(uid).name for uid in user_ids]  # 100K DB calls&#10;&#10;# ✅ After: batch fetch&#10;def get_names_fast(user_ids):&#10;    users = db.get_users_bulk(user_ids)  # 1 DB call&#10;    return [u.name for u in users]&#10;&#10;# ─────────────────────────────────────────────────────────&#10;&#10;# ❌ Before: redundant computation in hot loop&#10;def compute_all(items):&#10;    for item in items:&#10;        threshold = expensive_config_load()  # called 10K times!&#10;        if item &gt; threshold:&#10;            process(item)&#10;&#10;# ✅ After: hoist out of loop + cache&#10;threshold = expensive_config_load()  # once&#10;for item in items:&#10;    if item &gt; threshold:&#10;        process(item)&#10;&#10;# ─────────────────────────────────────────────────────────&#10;&#10;# ❌ Before: materializing large list&#10;def get_all_events():&#10;    return [parse(line) for line in open(&quot;huge.log&quot;)]  # 10GB in RAM&#10;&#10;# ✅ After: generator (Day 98)&#10;def get_all_events():&#10;    for line in open(&quot;huge.log&quot;):&#10;        yield parse(line)  # constant memory">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Before: N+1 query</span>
+<span style="color:#c678dd;">def</span> get_names_slow(user_ids):
+    <span style="color:#c678dd;">return</span> [db.get_user(uid).name <span style="color:#c678dd;">for</span> uid <span style="color:#c678dd;">in</span> user_ids]  <span style="color:#5c6370;"># 100K DB calls</span>
+
+<span style="color:#5c6370;"># ✅ After: batch fetch</span>
+<span style="color:#c678dd;">def</span> get_names_fast(user_ids):
+    users = db.get_users_bulk(user_ids)  <span style="color:#5c6370;"># 1 DB call</span>
+    <span style="color:#c678dd;">return</span> [u.name <span style="color:#c678dd;">for</span> u <span style="color:#c678dd;">in</span> users]
+
+<span style="color:#5c6370;"># ─────────────────────────────────────────────────────────</span>
+
+<span style="color:#5c6370;"># ❌ Before: redundant computation in hot loop</span>
+<span style="color:#c678dd;">def</span> compute_all(items):
+    <span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+        threshold = expensive_config_load()  <span style="color:#5c6370;"># called 10K times!</span>
+        <span style="color:#c678dd;">if</span> item &gt; threshold:
+            process(item)
+
+<span style="color:#5c6370;"># ✅ After: hoist out of loop + cache</span>
+threshold = expensive_config_load()  <span style="color:#5c6370;"># once</span>
+<span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+    <span style="color:#c678dd;">if</span> item &gt; threshold:
+        process(item)
+
+<span style="color:#5c6370;"># ─────────────────────────────────────────────────────────</span>
+
+<span style="color:#5c6370;"># ❌ Before: materializing large list</span>
+<span style="color:#c678dd;">def</span> get_all_events():
+    <span style="color:#c678dd;">return</span> [parse(line) <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> open(<span style="color:#e5c07b;">"huge.log"</span>)]  <span style="color:#5c6370;"># 10GB in RAM</span>
+
+<span style="color:#5c6370;"># ✅ After: generator (Day 98)</span>
+<span style="color:#c678dd;">def</span> get_all_events():
+    <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> open(<span style="color:#e5c07b;">"huge.log"</span>):
+        <span style="color:#c678dd;">yield</span> parse(line)  <span style="color:#5c6370;"># constant memory</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>跨主题决策树 / Cross-Topic Decision Tree</h2>
+
+<div class="diagram-block">问题类型              历史主题              解法方向
+─────────────────────────────────────────────────────────
+IO 并发太低     →  asyncio (Day 48)    →  async/await + gather
+CPU 被 GIL 卡   →  GIL (Day 54)        →  multiprocessing
+大数据集内存    →  generators (Day 98)  →  yield, itertools
+重复计算        →  lru_cache (Day 101)  →  @cache, Redis
+外部服务调用慢  →  Retry (Day 79)       →  tenacity + circuit breaker
+N+1 DB 查询     →  Connection Pool (Day 78) → bulk fetch + eager load</div>
+
+<hr/>
+
+<h2>一个容易忽略的性能陷阱 / Hidden Trap</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Python 3.11+ 的 tracemalloc — 找内存泄漏&#10;import tracemalloc&#10;&#10;tracemalloc.start()&#10;&#10;# ... run your code ...&#10;&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:5]:&#10;    print(stat)&#10;&#10;# Output: path/to/file.py:42: size=84.3 MiB, count=1000000&#10;# ← 某行创建了100万个对象没释放">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Python 3.11+ 的 tracemalloc — 找内存泄漏</span>
+<span style="color:#c678dd;">import</span> tracemalloc
+
+tracemalloc.start()
+
+<span style="color:#5c6370;"># ... run your code ...</span>
+
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">5</span>]:
+    print(stat)
+
+<span style="color:#5c6370;"># Output: path/to/file.py:42: size=84.3 MiB, count=1000000</span>
+<span style="color:#5c6370;"># ← 某行创建了100万个对象没释放</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/profile.html</li><li>https://github.com/pyutils/line_profiler</li><li>https://docs.python.org/3/library/tracemalloc.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>代码跑慢就像厨房出菜慢：先看哪个厨师最忙（cProfile），再看他每个动作花多久（line_profiler），然后看看是不是一直重复拿同一个调料（N+1/缓存问题），还是锅太小装不下食材（内存不足）。找到根因再动手，别随便换厨房。</p>
 
       </div>
     </div>

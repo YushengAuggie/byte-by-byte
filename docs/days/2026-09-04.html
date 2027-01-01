@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-04</span>
     <h1>Friday, September 4, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1131,6 +1131,190 @@ n=4 → 5 ways: [1,1,1,1], [1,1,2], [1,2,1], [2,1,1], [2,2]</div>
 <ul><li>https://staffeng.com/guides/staff-projects — Will Larson on leading Staff-level projects</li><li>https://www.amazon.science/blog/how-amazon-incorporates-ai-into-its-search-experience — Amazon hybrid search</li><li>https://martinfowler.com/articles/patterns-of-distributed-systems/two-phase-commit.html — 渐进式迁移思想</li></ul>
 
 <p>🧒 <strong>ELI5:</strong> 老板说"把房子重建成玻璃的，6 个月"。聪明工程师说："先换一个窗户，看看效果和成本，然后决定是否继续。"</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft 合成 / Python Craft Synthesis — Day 126</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft 合成 / Python Craft Synthesis — Day 126</h1>
+
+<p>🐍 <strong>Python Craft 合成 / Python Craft Synthesis</strong></p>
+<p><strong>第 126 天 · Expert 阶段 · 内存与对象系统深度合成</strong></p>
+
+<hr/>
+
+<h2>Python 对象内存全景——<strong>slots</strong>、weakref、对象布局</h2>
+<h2>Python Object Memory: <strong>slots</strong>, weakref, and Layout Deep Dive</h2>
+
+<p>你在做一个 dashboard，需要在内存中维持 100 万个 DataPoint 对象。Python 的默认对象有多重？怎么让它们变轻？</p>
+
+<p><em>You're building a dashboard that holds 1 million DataPoint objects in memory. How heavy is a default Python object? How do you make it lighter?</em></p>
+
+<hr/>
+
+<h3>Python 对象的默认内存布局 / Default Object Layout</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;class DataPoint:&#10;    def __init__(self, x, y, value):&#10;        self.x = x&#10;        self.y = y&#10;        self.value = value&#10;&#10;p = DataPoint(1.0, 2.0, 3.14)&#10;print(sys.getsizeof(p))          # ~48 bytes (object shell)&#10;print(sys.getsizeof(p.__dict__)) # ~232 bytes (the real cost!)&#10;# Total: ~280 bytes per instance">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> DataPoint:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y, value):
+        self.x = x
+        self.y = y
+        self.value = value
+
+p = DataPoint(<span style="color:#56b6c2;">1.0</span>, <span style="color:#56b6c2;">2.0</span>, <span style="color:#56b6c2;">3.14</span>)
+print(sys.getsizeof(p))          <span style="color:#5c6370;"># ~48 bytes (object shell)</span>
+print(sys.getsizeof(p.__dict__)) <span style="color:#5c6370;"># ~232 bytes (the real cost!)</span>
+<span style="color:#5c6370;"># Total: ~280 bytes per instance</span></code></pre>
+</div>
+
+<p><strong>为什么 <code><strong>dict</strong></code> 这么重？</strong></p>
+<p>每个实例的 <code><strong>dict</strong></code> 是一个完整的 Python dict：初始分配 8 个槽位，每个槽位 24 bytes。即使你只存 3 个属性，也要为未来的动态属性预留空间。</p>
+
+<hr/>
+
+<h3><code><strong>slots</strong></code> — 消除 <code><strong>dict</strong></code></h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class DataPointSlots:&#10;    __slots__ = ('x', 'y', 'value')  # declare allowed attributes&#10;    &#10;    def __init__(self, x, y, value):&#10;        self.x = x&#10;        self.y = y&#10;        self.value = value&#10;&#10;p2 = DataPointSlots(1.0, 2.0, 3.14)&#10;print(sys.getsizeof(p2))  # ~72 bytes — no __dict__!&#10;# hasattr(p2, '__dict__')  → False&#10;# p2.new_attr = 42         → AttributeError!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> DataPointSlots:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>, <span style="color:#e5c07b;">'value'</span>)  <span style="color:#5c6370;"># declare allowed attributes</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self, x, y, value):
+        self.x = x
+        self.y = y
+        self.value = value
+
+p2 = DataPointSlots(<span style="color:#56b6c2;">1.0</span>, <span style="color:#56b6c2;">2.0</span>, <span style="color:#56b6c2;">3.14</span>)
+print(sys.getsizeof(p2))  <span style="color:#5c6370;"># ~72 bytes — no __dict__!</span>
+<span style="color:#5c6370;"># hasattr(p2, '__dict__')  → False</span>
+<span style="color:#5c6370;"># p2.new_attr = 42         → AttributeError!</span></code></pre>
+</div>
+
+<p><strong>内存对比 (1,000,000 个对象):</strong></p>
+<table><thead><tr><th>方式</th><th>单对象大小</th><th>100万对象总内存</th></tr></thead><tbody><tr><td>普通 class</td><td>~280 bytes</td><td>~267 MB</td></tr><tr><td><code><strong>slots</strong></code></td><td>~72 bytes</td><td>~69 MB</td></tr><tr><td><strong>节省</strong></td><td>—</td><td><strong>~74%</strong></td></tr></tbody></table>
+
+<hr/>
+
+<h3>weakref — 引用不阻止垃圾回收</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;import gc&#10;&#10;class Cache:&#10;    pass&#10;&#10;obj = Cache()&#10;weak = weakref.ref(obj)   # weak reference — doesn't increment refcount&#10;&#10;print(weak())             # &lt;__main__.Cache object&gt;&#10;del obj&#10;gc.collect()&#10;print(weak())             # None — object was collected!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+<span style="color:#c678dd;">import</span> gc
+
+<span style="color:#c678dd;">class</span> Cache:
+    <span style="color:#c678dd;">pass</span>
+
+obj = Cache()
+weak = weakref.ref(obj)   <span style="color:#5c6370;"># weak reference — doesn't increment refcount</span>
+
+print(weak())             <span style="color:#5c6370;"># &lt;__main__.Cache object&gt;</span>
+<span style="color:#c678dd;">del</span> obj
+gc.collect()
+print(weak())             <span style="color:#5c6370;"># None — object was collected!</span></code></pre>
+</div>
+
+<p><strong>适用场景：</strong></p>
+<ul><li>观察者模式：listener 持有 weak ref，防止因订阅而泄漏对象</li><li>缓存：<code>weakref.WeakValueDictionary</code> — 值被删除时 key 自动消失</li><li>双向引用：父对象持强引用子对象，子对象用 weakref 指回父对象，打破循环</li></ul>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from weakref import WeakValueDictionary&#10;&#10;# Cache that doesn't prevent GC&#10;cache: WeakValueDictionary[str, Cache] = WeakValueDictionary()&#10;obj = Cache()&#10;cache['key'] = obj&#10;print(dict(cache))   # {'key': &lt;Cache&gt;}&#10;del obj&#10;print(dict(cache))   # {} — auto-cleaned!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> weakref <span style="color:#c678dd;">import</span> WeakValueDictionary
+
+<span style="color:#5c6370;"># Cache that doesn't prevent GC</span>
+cache: WeakValueDictionary[str, Cache] = WeakValueDictionary()
+obj = Cache()
+cache[<span style="color:#e5c07b;">'key'</span>] = obj
+print(dict(cache))   <span style="color:#5c6370;"># {'key': &lt;Cache&gt;}</span>
+<span style="color:#c678dd;">del</span> obj
+print(dict(cache))   <span style="color:#5c6370;"># {} — auto-cleaned!</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>综合应用：高性能对象池</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;from typing import Optional&#10;&#10;class PooledObject:&#10;    __slots__ = ('_id', '_data', '__weakref__')  # __weakref__ needed for weakref support!&#10;    &#10;    def __init__(self, id: int):&#10;        self._id = id&#10;        self._data: dict = {}&#10;    &#10;    @property&#10;    def id(self) -&gt; int:&#10;        return self._id&#10;&#10;class ObjectPool:&#10;    def __init__(self, max_size: int = 1000):&#10;        self._pool: weakref.WeakValueDictionary[int, PooledObject] = weakref.WeakValueDictionary()&#10;        self._max = max_size&#10;    &#10;    def get(self, id: int) -&gt; Optional[PooledObject]:&#10;        return self._pool.get(id)&#10;    &#10;    def register(self, obj: PooledObject) -&gt; None:&#10;        self._pool[obj.id] = obj  # GC can reclaim when no strong refs remain">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Optional
+
+<span style="color:#c678dd;">class</span> PooledObject:
+    __slots__ = (<span style="color:#e5c07b;">'_id'</span>, <span style="color:#e5c07b;">'_data'</span>, <span style="color:#e5c07b;">'__weakref__'</span>)  <span style="color:#5c6370;"># __weakref__ needed for weakref support!</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self, id: int):
+        self._id = id
+        self._data: dict = {}
+    
+    @property
+    <span style="color:#c678dd;">def</span> id(self) -&gt; int:
+        <span style="color:#c678dd;">return</span> self._id
+
+<span style="color:#c678dd;">class</span> ObjectPool:
+    <span style="color:#c678dd;">def</span> __init__(self, max_size: int = <span style="color:#56b6c2;">1000</span>):
+        self._pool: weakref.WeakValueDictionary[int, PooledObject] = weakref.WeakValueDictionary()
+        self._max = max_size
+    
+    <span style="color:#c678dd;">def</span> get(self, id: int) -&gt; Optional[PooledObject]:
+        <span style="color:#c678dd;">return</span> self._pool.get(id)
+    
+    <span style="color:#c678dd;">def</span> register(self, obj: PooledObject) -&gt; <span style="color:#c678dd;">None</span>:
+        self._pool[obj.id] = obj  <span style="color:#5c6370;"># GC can reclaim when no strong refs remain</span></code></pre>
+</div>
+
+<p>注意：<code><strong>slots</strong></code> + <code>weakref</code> 需要显式把 <code>'<strong>weakref</strong>'</code> 加入 <code><strong>slots</strong></code>，否则 <code>weakref.ref()</code> 会报错。</p>
+
+<hr/>
+
+<h3>猜猜输出什么？/ Quiz</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class A:&#10;    __slots__ = ('x',)&#10;&#10;class B(A):&#10;    pass  # No __slots__ defined!&#10;&#10;b = B()&#10;b.x = 1&#10;b.y = 2   # What happens?&#10;print(hasattr(b, '__dict__'))">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> A:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>,)
+
+<span style="color:#c678dd;">class</span> B(A):
+    <span style="color:#c678dd;">pass</span>  <span style="color:#5c6370;"># No __slots__ defined!</span>
+
+b = B()
+b.x = <span style="color:#56b6c2;">1</span>
+b.y = <span style="color:#56b6c2;">2</span>   <span style="color:#5c6370;"># What happens?</span>
+print(hasattr(b, <span style="color:#e5c07b;">'__dict__'</span>))</code></pre>
+</div>
+
+<p><strong>A)</strong> AttributeError on <code>b.y</code></p>
+<p><strong>B)</strong> Works fine, b has both <code><strong>slots</strong></code> x and <code><strong>dict</strong></code></p>
+<p><strong>C)</strong> Works fine, but <code><strong>dict</strong></code> is empty</p>
+<p><strong>D)</strong> Works fine, but x is not accessible</p>
+
+<p><strong>答案 / Answer: B</strong> — 子类没定义 <code><strong>slots</strong></code> 时，继承会重新引入 <code><strong>dict</strong></code>。只有整个继承链都定义 <code><strong>slots</strong></code> 才能完全消除 <code><strong>dict</strong></code>。</p>
+
+<hr/>
+
+<h3>整合三个概念 / Synthesis</h3>
+
+<table><thead><tr><th>技术</th><th>核心用途</th><th>成本</th></tr></thead><tbody><tr><td><code><strong>slots</strong></code></td><td>减少每实例内存，固化 API</td><td>失去动态属性，weakref 需要显式声明</td></tr><tr><td><code>weakref</code></td><td>打破循环引用，实现 ephemeral cache</td><td>不能用于内置类型（int, str 等）</td></tr><tr><td><code><strong>dict</strong></code></td><td>灵活性，动态属性</td><td>每实例 ~200+ bytes overhead</td></tr></tbody></table>
+
+<p><strong>黄金原则：</strong></p>
+<ul><li>高频创建的值对象（DataPoint, Event, Record）→ 用 <code><strong>slots</strong></code></li><li>观察者、缓存、双向关联 → 考虑 <code>weakref</code></li><li>灵活配置对象、原型阶段 → 默认 <code><strong>dict</strong></code> 即可</li></ul>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<ul><li>https://docs.python.org/3/reference/datamodel.html#slots — 官方 <strong>slots</strong> 文档</li><li>https://docs.python.org/3/library/weakref.html — weakref 模块文档</li><li>https://realpython.com/python-slots/ — Real Python: <strong>slots</strong> 详解</li></ul>
+
+<p>🧒 <strong>ELI5:</strong> 默认 Python 对象像带很多抽屉的柜子（<strong>dict</strong>）。<code><strong>slots</strong></code> 说"我只需要 3 个固定格子"，省掉了柜子框架。<code>weakref</code> 是"便利贴"——别人看到对象，但你把便利贴扔掉后对象还是会消失。</p>
 
       </div>
     </div>

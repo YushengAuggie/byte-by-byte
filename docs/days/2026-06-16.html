@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-16</span>
     <h1>Tuesday, June 16, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1207,6 +1207,204 @@ key = f<span style="color:#e5c07b;">"rate_limit:user:{user_id}:api_key:{api_key}
 <p><em>就像篮球明星选择传球还是自己投：高手知道什么时候自己投（赢关键球），什么时候传给队友（培养团队，赢整个赛季）。</em></p>
 
 <p><em>Like a basketball star choosing to shoot vs. pass: great players know when to take the shot themselves (win the crucial moment) and when to pass (develop the team, win the season).</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python 实战 / Python Craft — Day 67</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python 实战 / Python Craft — Day 67</h1>
+<p><strong>主题 / Topic:</strong> Repository Pattern — Clean Data Access Layer</p>
+<p><strong>类型 / Category:</strong> Design Patterns (Week 5)</p>
+<p><strong>预计阅读 / Read time:</strong> ~2 min</p>
+
+<hr/>
+
+<h2>🐍 Python Craft</h2>
+
+<p><strong>Repository Pattern — 干净的数据访问层 / Clean Data Access Layer</strong></p>
+
+<hr/>
+
+<h3>🎯 场景 / Scenario</h3>
+
+<p>你在构建一个用户服务。刚开始用 SQLite 测试，后来要切换到 PostgreSQL，再后来要加 Redis 缓存层。每次切换都要改业务逻辑代码？<strong>不行。</strong></p>
+
+<p>Repository Pattern 的目标：<strong>业务逻辑完全不知道数据从哪来。</strong></p>
+
+<p><em>You're building a user service — started with SQLite for tests, now migrating to PostgreSQL, then adding a Redis cache layer. Rewriting business logic every time? Nope. The Repository Pattern's goal: business logic has zero knowledge of where data comes from.</em></p>
+
+<hr/>
+
+<h3>🧠 核心概念 / Core Concept</h3>
+
+<div class="diagram-block">业务逻辑 Business Logic
+      ↕
+  Repository Interface  ← 定义契约 / Defines contract
+      ↕
+  Repository Implementation
+      ↕
+  Database / Cache / API  ← 细节隐藏在这里 / Details hidden here</div>
+
+<hr/>
+
+<h3>🐍 实现 / Implementation</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;from dataclasses import dataclass&#10;from typing import Optional, List&#10;import sqlite3&#10;&#10;# Domain model — pure Python, no DB dependency&#10;@dataclass&#10;class User:&#10;    id: int&#10;    name: str&#10;    email: str&#10;&#10;# Repository interface — the contract&#10;class UserRepository(ABC):&#10;    @abstractmethod&#10;    def get_by_id(self, user_id: int) -&gt; Optional[User]:&#10;        ...&#10;&#10;    @abstractmethod&#10;    def save(self, user: User) -&gt; User:&#10;        ...&#10;&#10;    @abstractmethod&#10;    def find_by_email(self, email: str) -&gt; Optional[User]:&#10;        ...&#10;&#10;# SQLite implementation&#10;class SQLiteUserRepository(UserRepository):&#10;    def __init__(self, db_path: str):&#10;        self.conn = sqlite3.connect(db_path)&#10;        self._create_table()&#10;&#10;    def _create_table(self):&#10;        self.conn.execute(&#10;            &quot;CREATE TABLE IF NOT EXISTS users &quot;&#10;            &quot;(id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE)&quot;&#10;        )&#10;&#10;    def get_by_id(self, user_id: int) -&gt; Optional[User]:&#10;        row = self.conn.execute(&#10;            &quot;SELECT id, name, email FROM users WHERE id=?&quot;, (user_id,)&#10;        ).fetchone()&#10;        return User(*row) if row else None&#10;&#10;    def save(self, user: User) -&gt; User:&#10;        self.conn.execute(&#10;            &quot;INSERT OR REPLACE INTO users VALUES (?,?,?)&quot;,&#10;            (user.id, user.name, user.email)&#10;        )&#10;        self.conn.commit()&#10;        return user&#10;&#10;    def find_by_email(self, email: str) -&gt; Optional[User]:&#10;        row = self.conn.execute(&#10;            &quot;SELECT id, name, email FROM users WHERE email=?&quot;, (email,)&#10;        ).fetchone()&#10;        return User(*row) if row else None&#10;&#10;# In-memory implementation — perfect for tests!&#10;class InMemoryUserRepository(UserRepository):&#10;    def __init__(self):&#10;        self._store: dict[int, User] = {}&#10;&#10;    def get_by_id(self, user_id: int) -&gt; Optional[User]:&#10;        return self._store.get(user_id)&#10;&#10;    def save(self, user: User) -&gt; User:&#10;        self._store[user.id] = user&#10;        return user&#10;&#10;    def find_by_email(self, email: str) -&gt; Optional[User]:&#10;        return next(&#10;            (u for u in self._store.values() if u.email == email),&#10;            None&#10;        )&#10;&#10;# Business logic — zero database knowledge&#10;class UserService:&#10;    def __init__(self, repo: UserRepository):&#10;        self.repo = repo  # dependency injected!&#10;&#10;    def register(self, user_id: int, name: str, email: str) -&gt; User:&#10;        if self.repo.find_by_email(email):&#10;            raise ValueError(f&quot;Email {email} already registered&quot;)&#10;        user = User(id=user_id, name=name, email=email)&#10;        return self.repo.save(user)&#10;&#10;# --- Usage ---&#10;# Production&#10;prod_repo = SQLiteUserRepository(&quot;users.db&quot;)&#10;service = UserService(prod_repo)&#10;&#10;# Tests — no DB, fast, isolated&#10;test_repo = InMemoryUserRepository()&#10;test_service = UserService(test_repo)&#10;u = test_service.register(1, &quot;Alice&quot;, &quot;alice@example.com&quot;)&#10;assert u.name == &quot;Alice&quot;&#10;print(&quot;✅ Test passed!&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Optional, List
+<span style="color:#c678dd;">import</span> sqlite3
+
+<span style="color:#5c6370;"># Domain model — pure Python, no DB dependency</span>
+@dataclass
+<span style="color:#c678dd;">class</span> User:
+    id: int
+    name: str
+    email: str
+
+<span style="color:#5c6370;"># Repository interface — the contract</span>
+<span style="color:#c678dd;">class</span> UserRepository(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> get_by_id(self, user_id: int) -&gt; Optional[User]:
+        ...
+
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> save(self, user: User) -&gt; User:
+        ...
+
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> find_by_email(self, email: str) -&gt; Optional[User]:
+        ...
+
+<span style="color:#5c6370;"># SQLite implementation</span>
+<span style="color:#c678dd;">class</span> SQLiteUserRepository(UserRepository):
+    <span style="color:#c678dd;">def</span> __init__(self, db_path: str):
+        self.conn = sqlite3.connect(db_path)
+        self._create_table()
+
+    <span style="color:#c678dd;">def</span> _create_table(self):
+        self.conn.execute(
+            <span style="color:#e5c07b;">"CREATE TABLE IF NOT EXISTS users "</span>
+            <span style="color:#e5c07b;">"(id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE)"</span>
+        )
+
+    <span style="color:#c678dd;">def</span> get_by_id(self, user_id: int) -&gt; Optional[User]:
+        row = self.conn.execute(
+            <span style="color:#e5c07b;">"SELECT id, name, email FROM users WHERE id=?"</span>, (user_id,)
+        ).fetchone()
+        <span style="color:#c678dd;">return</span> User(*row) <span style="color:#c678dd;">if</span> row <span style="color:#c678dd;">else</span> <span style="color:#c678dd;">None</span>
+
+    <span style="color:#c678dd;">def</span> save(self, user: User) -&gt; User:
+        self.conn.execute(
+            <span style="color:#e5c07b;">"INSERT OR REPLACE INTO users VALUES (?,?,?)"</span>,
+            (user.id, user.name, user.email)
+        )
+        self.conn.commit()
+        <span style="color:#c678dd;">return</span> user
+
+    <span style="color:#c678dd;">def</span> find_by_email(self, email: str) -&gt; Optional[User]:
+        row = self.conn.execute(
+            <span style="color:#e5c07b;">"SELECT id, name, email FROM users WHERE email=?"</span>, (email,)
+        ).fetchone()
+        <span style="color:#c678dd;">return</span> User(*row) <span style="color:#c678dd;">if</span> row <span style="color:#c678dd;">else</span> <span style="color:#c678dd;">None</span>
+
+<span style="color:#5c6370;"># In-memory implementation — perfect for tests!</span>
+<span style="color:#c678dd;">class</span> InMemoryUserRepository(UserRepository):
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._store: dict[int, User] = {}
+
+    <span style="color:#c678dd;">def</span> get_by_id(self, user_id: int) -&gt; Optional[User]:
+        <span style="color:#c678dd;">return</span> self._store.get(user_id)
+
+    <span style="color:#c678dd;">def</span> save(self, user: User) -&gt; User:
+        self._store[user.id] = user
+        <span style="color:#c678dd;">return</span> user
+
+    <span style="color:#c678dd;">def</span> find_by_email(self, email: str) -&gt; Optional[User]:
+        <span style="color:#c678dd;">return</span> next(
+            (u <span style="color:#c678dd;">for</span> u <span style="color:#c678dd;">in</span> self._store.values() <span style="color:#c678dd;">if</span> u.email == email),
+            <span style="color:#c678dd;">None</span>
+        )
+
+<span style="color:#5c6370;"># Business logic — zero database knowledge</span>
+<span style="color:#c678dd;">class</span> UserService:
+    <span style="color:#c678dd;">def</span> __init__(self, repo: UserRepository):
+        self.repo = repo  <span style="color:#5c6370;"># dependency injected!</span>
+
+    <span style="color:#c678dd;">def</span> register(self, user_id: int, name: str, email: str) -&gt; User:
+        <span style="color:#c678dd;">if</span> self.repo.find_by_email(email):
+            <span style="color:#c678dd;">raise</span> ValueError(f<span style="color:#e5c07b;">"Email {email} already registered"</span>)
+        user = User(id=user_id, name=name, email=email)
+        <span style="color:#c678dd;">return</span> self.repo.save(user)
+
+<span style="color:#5c6370;"># --- Usage ---</span>
+<span style="color:#5c6370;"># Production</span>
+prod_repo = SQLiteUserRepository(<span style="color:#e5c07b;">"users.db"</span>)
+service = UserService(prod_repo)
+
+<span style="color:#5c6370;"># Tests — no DB, fast, isolated</span>
+test_repo = InMemoryUserRepository()
+test_service = UserService(test_repo)
+u = test_service.register(<span style="color:#56b6c2;">1</span>, <span style="color:#e5c07b;">"Alice"</span>, <span style="color:#e5c07b;">"alice@example.com"</span>)
+<span style="color:#c678dd;">assert</span> u.name == <span style="color:#e5c07b;">"Alice"</span>
+print(<span style="color:#e5c07b;">"✅ Test passed!"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ vs ✅</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Anti-pattern: business logic touches DB directly&#10;def register_user(user_id, name, email):&#10;    conn = sqlite3.connect(&quot;users.db&quot;)  # DB detail in business logic!&#10;    existing = conn.execute(&quot;SELECT * FROM users WHERE email=?&quot;, (email,)).fetchone()&#10;    if existing:&#10;        raise ValueError(&quot;Email taken&quot;)&#10;    conn.execute(&quot;INSERT INTO users VALUES (?,?,?)&quot;, (user_id, name, email))&#10;    conn.commit()&#10;&#10;# ✅ Repository: business logic is DB-agnostic&#10;def register_user(user_id, name, email, repo: UserRepository):&#10;    if repo.find_by_email(email):&#10;        raise ValueError(&quot;Email taken&quot;)&#10;    return repo.save(User(id=user_id, name=name, email=email))&#10;    # Test with InMemoryUserRepository, ship with PostgreSQLUserRepository">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Anti-pattern: business logic touches DB directly</span>
+<span style="color:#c678dd;">def</span> register_user(user_id, name, email):
+    conn = sqlite3.connect(<span style="color:#e5c07b;">"users.db"</span>)  <span style="color:#5c6370;"># DB detail in business logic!</span>
+    existing = conn.execute(<span style="color:#e5c07b;">"SELECT * FROM users WHERE email=?"</span>, (email,)).fetchone()
+    <span style="color:#c678dd;">if</span> existing:
+        <span style="color:#c678dd;">raise</span> ValueError(<span style="color:#e5c07b;">"Email taken"</span>)
+    conn.execute(<span style="color:#e5c07b;">"INSERT INTO users VALUES (?,?,?)"</span>, (user_id, name, email))
+    conn.commit()
+
+<span style="color:#5c6370;"># ✅ Repository: business logic is DB-agnostic</span>
+<span style="color:#c678dd;">def</span> register_user(user_id, name, email, repo: UserRepository):
+    <span style="color:#c678dd;">if</span> repo.find_by_email(email):
+        <span style="color:#c678dd;">raise</span> ValueError(<span style="color:#e5c07b;">"Email taken"</span>)
+    <span style="color:#c678dd;">return</span> repo.save(User(id=user_id, name=name, email=email))
+    <span style="color:#5c6370;"># Test with InMemoryUserRepository, ship with PostgreSQLUserRepository</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🔄 何时用 / When to Use</h3>
+
+<p><strong>✅ 用 Repository Pattern 当：</strong></p>
+<ul><li>需要测试业务逻辑，不想真正连 DB</li><li>可能切换数据库（SQLite → PostgreSQL）</li><li>需要多数据源（DB + Cache + API）</li></ul>
+
+<p><strong>❌ 别过度使用：</strong></p>
+<ul><li>小型脚本 / 一次性工具</li><li>只有一层逻辑，直接 ORM 就够了</li></ul>
+
+<hr/>
+
+<h3>📚 参考资料 / References</h3>
+
+<ol><li><a href="https://martinfowler.com/eaaCatalog/repository.html">Repository Pattern — Martin Fowler PoEAA</a></li><li><a href="https://python-patterns.guide/">Python Design Patterns — Repository</a></li><li><a href="https://www.cosmicpython.com/book/chapter_02_repository.html">Architecture Patterns with Python — Cosmic Python</a></li></ol>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p><em>Repository 就像外卖 App：你只管点餐，不管食物从哪家厨房来、怎么送到。换了配送商，你的点餐体验不变。</em></p>
+
+<p><em>Repository is like a food delivery app: you just place orders, not caring which kitchen or courier. Swap the delivery service, your ordering experience stays the same.</em></p>
 
       </div>
     </div>

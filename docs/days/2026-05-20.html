@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-20</span>
     <h1>Wednesday, May 20, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1233,6 +1233,224 @@ Result: New Node(1) → Node(2) → Node(3) ✓</div>
 <p>想象你的学校项目组快失败了。聪明的做法不是自己把所有作业都做了，而是：先搞清楚<strong>为什么</strong>大家不配合（也许有人觉得自己的意见没被听），然后找到让所有人都愿意合作的方法，最后建立一个让下次不再出问题的规则。这就是 Senior 工程师和 Junior 工程师的区别。</p>
 
 <p>Imagine your school group project is failing. The smart move isn't to do everyone's work yourself — it's to figure out <em>why</em> people aren't cooperating, fix the relationships, and then fix the process. That's the difference between a Senior and Junior engineer.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 2</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 2</h1>
+
+<p><strong>主题 / Topic:</strong> multiprocessing — Pool, Process, Shared Memory</p>
+<p><strong>类别 / Category:</strong> 并发与并行 / Concurrency &amp; Parallelism</p>
+<p><strong>阶段 / Phase:</strong> Mastery</p>
+
+<hr/>
+
+<h2>为什么你需要 multiprocessing？/ Why Do You Need multiprocessing?</h2>
+
+<p>上一节我们学了 <code>threading</code>，它有一个大问题：<strong>GIL（全局解释器锁）</strong>。</p>
+<p>Python 的 GIL 确保同一时刻只有一个线程执行 Python 字节码，这意味着多线程<strong>无法真正并行执行 CPU 密集型任务</strong>。</p>
+
+<p><strong>解决方案：multiprocessing</strong> — 每个进程有独立的 Python 解释器和内存空间，绕过 GIL，实现真正的 CPU 并行。</p>
+
+<p>Last session: <code>threading</code> has a big problem — the <strong>GIL</strong> (Global Interpreter Lock). Python ensures only one thread executes Python bytecode at a time, meaning threads <em>cannot truly parallelize CPU-bound work</em>. <strong>Solution: multiprocessing</strong> — each process has its own interpreter and memory, bypassing the GIL for real CPU parallelism.</p>
+
+<div class="diagram-block">threading: Thread1 ─┐
+                    ├── GIL ──► Only 1 runs at a time (I/O-bound OK)
+           Thread2 ─┘
+
+multiprocessing: Process1 ──► CPU Core 1 ┐
+                 Process2 ──► CPU Core 2 ├── True parallelism
+                 Process3 ──► CPU Core 3 ┘</div>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你有 1000 张图片需要调整大小，每张需要 200ms CPU 时间。单线程需要 200 秒。用 4 核 multiprocessing Pool，约 50 秒。</p>
+
+<p>1000 images to resize, 200ms CPU each. Single-threaded: 200 seconds. 4-core Pool: ~50 seconds.</p>
+
+<hr/>
+
+<h2>Process — 最基本的方式 / Basic: Process</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from multiprocessing import Process&#10;import os&#10;&#10;def worker(task_id):&#10;    print(f&quot;Task {task_id} running in PID {os.getpid()}&quot;)&#10;    # CPU-intensive work here&#10;    result = sum(i * i for i in range(10_000_000))&#10;    print(f&quot;Task {task_id} done: {result}&quot;)&#10;&#10;if __name__ == &quot;__main__&quot;:  # REQUIRED on Windows/macOS!&#10;    processes = []&#10;    for i in range(4):&#10;        p = Process(target=worker, args=(i,))&#10;        processes.append(p)&#10;        p.start()&#10;    &#10;    for p in processes:&#10;        p.join()  # wait for all to finish&#10;    &#10;    print(&quot;All done!&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> multiprocessing <span style="color:#c678dd;">import</span> Process
+<span style="color:#c678dd;">import</span> os
+
+<span style="color:#c678dd;">def</span> worker(task_id):
+    print(f<span style="color:#e5c07b;">"Task {task_id} running in PID {os.getpid()}"</span>)
+    <span style="color:#5c6370;"># CPU-intensive work here</span>
+    result = sum(i * i <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(10_000_000))
+    print(f<span style="color:#e5c07b;">"Task {task_id} done: {result}"</span>)
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:  <span style="color:#5c6370;"># REQUIRED on Windows/macOS!</span>
+    processes = []
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">4</span>):
+        p = Process(target=worker, args=(i,))
+        processes.append(p)
+        p.start()
+    
+    <span style="color:#c678dd;">for</span> p <span style="color:#c678dd;">in</span> processes:
+        p.join()  <span style="color:#5c6370;"># wait for all to finish</span>
+    
+    print(<span style="color:#e5c07b;">"All done!"</span>)</code></pre>
+</div>
+
+<p>⚠️ <strong><code>if <strong>name</strong> == "<strong>main</strong>":</code></strong> 在 macOS/Windows 上是必须的，否则 spawn 新进程时会无限递归。</p>
+
+<hr/>
+
+<h2>Pool — 推荐方式 / Recommended: Pool</h2>
+
+<p>Pool 管理一个工作进程池，自动分配任务。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from multiprocessing import Pool&#10;import time&#10;&#10;def cpu_bound_task(n):&#10;    &quot;&quot;&quot;Simulate CPU-intensive work&quot;&quot;&quot;&#10;    return sum(i * i for i in range(n))&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    numbers = [1_000_000, 2_000_000, 3_000_000, 4_000_000]&#10;    &#10;    # map: blocking, returns results in order&#10;    with Pool(processes=4) as pool:&#10;        results = pool.map(cpu_bound_task, numbers)&#10;    print(f&quot;map results: {results}&quot;)&#10;    &#10;    # imap: lazy iterator, memory-efficient for large inputs&#10;    with Pool(processes=4) as pool:&#10;        for result in pool.imap(cpu_bound_task, numbers):&#10;            print(f&quot;Got: {result}&quot;)&#10;    &#10;    # map_async: non-blocking&#10;    with Pool(processes=4) as pool:&#10;        async_result = pool.map_async(cpu_bound_task, numbers)&#10;        # do other work...&#10;        results = async_result.get(timeout=30)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> multiprocessing <span style="color:#c678dd;">import</span> Pool
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">def</span> cpu_bound_task(n):
+    <span style="color:#e5c07b;">"""Simulate CPU-intensive work"""</span>
+    <span style="color:#c678dd;">return</span> sum(i * i <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n))
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    numbers = [1_000_000, 2_000_000, 3_000_000, 4_000_000]
+    
+    <span style="color:#5c6370;"># map: blocking, returns results in order</span>
+    <span style="color:#c678dd;">with</span> Pool(processes=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> pool:
+        results = pool.map(cpu_bound_task, numbers)
+    print(f<span style="color:#e5c07b;">"map results: {results}"</span>)
+    
+    <span style="color:#5c6370;"># imap: lazy iterator, memory-efficient for large inputs</span>
+    <span style="color:#c678dd;">with</span> Pool(processes=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> pool:
+        <span style="color:#c678dd;">for</span> result <span style="color:#c678dd;">in</span> pool.imap(cpu_bound_task, numbers):
+            print(f<span style="color:#e5c07b;">"Got: {result}"</span>)
+    
+    <span style="color:#5c6370;"># map_async: non-blocking</span>
+    <span style="color:#c678dd;">with</span> Pool(processes=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> pool:
+        async_result = pool.map_async(cpu_bound_task, numbers)
+        <span style="color:#5c6370;"># do other work...</span>
+        results = async_result.get(timeout=<span style="color:#56b6c2;">30</span>)</code></pre>
+</div>
+
+<p><strong>Pool API 速查 / Quick Reference:</strong></p>
+<table><thead><tr><th>方法</th><th>特点</th></tr></thead><tbody><tr><td><code>pool.map(f, iterable)</code></td><td>阻塞，结果有序</td></tr><tr><td><code>pool.imap(f, iterable)</code></td><td>懒惰迭代，省内存</td></tr><tr><td><code>pool.starmap(f, [(a,b), ...])</code></td><td>多参数版 map</td></tr><tr><td><code>pool.map_async(f, iterable)</code></td><td>非阻塞，返回 AsyncResult</td></tr><tr><td><code>pool.apply(f, args)</code></td><td>单任务，阻塞</td></tr></tbody></table>
+
+<hr/>
+
+<h2>Shared Memory — 进程间共享数据 / Shared Memory</h2>
+
+<p>进程间不共享内存！需要显式共享。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from multiprocessing import Process, Value, Array, Manager&#10;import ctypes&#10;&#10;def increment(counter, lock_needed=False):&#10;    for _ in range(100):&#10;        counter.value += 1  # NOT thread-safe without lock!&#10;&#10;def safe_increment(counter, lock):&#10;    for _ in range(100):&#10;        with lock:&#10;            counter.value += 1&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    # Value: single shared value&#10;    counter = Value(ctypes.c_int, 0)  # c_int type, initial value 0&#10;    &#10;    # Array: shared array&#10;    shared_arr = Array(ctypes.c_double, [1.0, 2.0, 3.0])&#10;    &#10;    # Manager: more flexible but slower (uses socket communication)&#10;    with Manager() as manager:&#10;        shared_dict = manager.dict()&#10;        shared_list = manager.list()&#10;        &#10;        def worker(d, l, key):&#10;            d[key] = key * 2&#10;            l.append(key)&#10;        &#10;        procs = [Process(target=worker, args=(shared_dict, shared_list, i)) for i in range(5)]&#10;        for p in procs: p.start()&#10;        for p in procs: p.join()&#10;        print(dict(shared_dict))  # {0: 0, 1: 2, 2: 4, 3: 6, 4: 8}">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> multiprocessing <span style="color:#c678dd;">import</span> Process, Value, Array, Manager
+<span style="color:#c678dd;">import</span> ctypes
+
+<span style="color:#c678dd;">def</span> increment(counter, lock_needed=<span style="color:#c678dd;">False</span>):
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">100</span>):
+        counter.value += <span style="color:#56b6c2;">1</span>  <span style="color:#5c6370;"># NOT thread-safe without lock!</span>
+
+<span style="color:#c678dd;">def</span> safe_increment(counter, lock):
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">100</span>):
+        <span style="color:#c678dd;">with</span> lock:
+            counter.value += <span style="color:#56b6c2;">1</span>
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    <span style="color:#5c6370;"># Value: single shared value</span>
+    counter = Value(ctypes.c_int, <span style="color:#56b6c2;">0</span>)  <span style="color:#5c6370;"># c_int type, initial value 0</span>
+    
+    <span style="color:#5c6370;"># Array: shared array</span>
+    shared_arr = Array(ctypes.c_double, [<span style="color:#56b6c2;">1.0</span>, <span style="color:#56b6c2;">2.0</span>, <span style="color:#56b6c2;">3.0</span>])
+    
+    <span style="color:#5c6370;"># Manager: more flexible but slower (uses socket communication)</span>
+    <span style="color:#c678dd;">with</span> Manager() <span style="color:#c678dd;">as</span> manager:
+        shared_dict = manager.dict()
+        shared_list = manager.list()
+        
+        <span style="color:#c678dd;">def</span> worker(d, l, key):
+            d[key] = key * <span style="color:#56b6c2;">2</span>
+            l.append(key)
+        
+        procs = [Process(target=worker, args=(shared_dict, shared_list, i)) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">5</span>)]
+        <span style="color:#c678dd;">for</span> p <span style="color:#c678dd;">in</span> procs: p.start()
+        <span style="color:#c678dd;">for</span> p <span style="color:#c678dd;">in</span> procs: p.join()
+        print(dict(shared_dict))  <span style="color:#5c6370;"># {0: 0, 1: 2, 2: 4, 3: 6, 4: 8}</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>threading vs multiprocessing 选择指南 / When to Use What</h2>
+
+<div class="diagram-block">任务类型                    推荐
+──────────────────────────────────────────────
+I/O 密集（网络请求、文件）  → threading 或 asyncio
+CPU 密集（计算、图像处理）  → multiprocessing
+混合任务                    → ProcessPool + ThreadPool
+简单并发                    → concurrent.futures (统一 API)</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# concurrent.futures — 统一接口，推荐！/ Unified interface, recommended!&#10;from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor&#10;&#10;def task(n): return n * n&#10;&#10;# CPU-bound: ProcessPoolExecutor&#10;with ProcessPoolExecutor(max_workers=4) as executor:&#10;    futures = [executor.submit(task, i) for i in range(10)]&#10;    results = [f.result() for f in futures]&#10;&#10;# I/O-bound: ThreadPoolExecutor  &#10;with ThreadPoolExecutor(max_workers=10) as executor:&#10;    results = list(executor.map(task, range(10)))">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># concurrent.futures — 统一接口，推荐！/ Unified interface, recommended!</span>
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ProcessPoolExecutor, ThreadPoolExecutor
+
+<span style="color:#c678dd;">def</span> task(n): <span style="color:#c678dd;">return</span> n * n
+
+<span style="color:#5c6370;"># CPU-bound: ProcessPoolExecutor</span>
+<span style="color:#c678dd;">with</span> ProcessPoolExecutor(max_workers=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> executor:
+    futures = [executor.submit(task, i) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">10</span>)]
+    results = [f.result() <span style="color:#c678dd;">for</span> f <span style="color:#c678dd;">in</span> futures]
+
+<span style="color:#5c6370;"># I/O-bound: ThreadPoolExecutor  </span>
+<span style="color:#c678dd;">with</span> ThreadPoolExecutor(max_workers=<span style="color:#56b6c2;">10</span>) <span style="color:#c678dd;">as</span> executor:
+    results = list(executor.map(task, range(<span style="color:#56b6c2;">10</span>)))</code></pre>
+</div>
+
+<hr/>
+
+<h2>常见陷阱 / Common Pitfalls</h2>
+
+<p>❌ <strong>忘记 <code>if <strong>name</strong> == "<strong>main</strong>":</code></strong> — 进程 spawn 时会 import 主模块，导致无限循环创建进程。</p>
+
+<p>❌ <strong>共享大量数据</strong> — 进程间通信（pickle 序列化）有开销。数据量大时用 <code>shared_memory</code>（Python 3.8+）或 <code>numpy</code> + <code>mmap</code>。</p>
+
+<p>❌ <strong>在 lambda 或局部函数上用 Pool</strong> — Pool 用 pickle 序列化函数，lambda 不可序列化。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Wrong&#10;pool.map(lambda x: x*2, [1,2,3])  # PicklingError!&#10;&#10;# ✅ Correct&#10;def double(x): return x * 2&#10;pool.map(double, [1,2,3])">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Wrong</span>
+pool.map(<span style="color:#c678dd;">lambda</span> x: x*<span style="color:#56b6c2;">2</span>, [<span style="color:#56b6c2;">1</span>,<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">3</span>])  <span style="color:#5c6370;"># PicklingError!</span>
+
+<span style="color:#5c6370;"># ✅ Correct</span>
+<span style="color:#c678dd;">def</span> double(x): <span style="color:#c678dd;">return</span> x * <span style="color:#56b6c2;">2</span>
+pool.map(double, [<span style="color:#56b6c2;">1</span>,<span style="color:#56b6c2;">2</span>,<span style="color:#56b6c2;">3</span>])</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 参考资料 / References</h2>
+
+<ol><li><a href="https://docs.python.org/3/library/multiprocessing.html">Python multiprocessing 官方文档</a></li><li><a href="https://realpython.com/python-concurrency/">Python Concurrency: threading vs multiprocessing vs asyncio — Real Python</a></li><li><a href="https://docs.python.org/3/library/concurrent.futures.html">concurrent.futures — Higher-level interface</a></li></ol>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>想象你要解 1000 道数学题。</p>
+<ul><li><strong>单线程</strong>：你一道一道解，200 分钟。</li><li><strong>threading</strong>：你和朋友们在同一张桌子用同一支笔轮流写（GIL），一样慢。</li><li><strong>multiprocessing</strong>：你的 4 个朋友各自拿一张独立的桌子和笔，同时解，50 分钟！</li></ul>
+
+<p>Imagine solving 1000 math problems. Single-threaded: you do them one by one, 200 min. Threading: you and friends share one pen at one table (GIL) — still slow. Multiprocessing: 4 friends each have their own table and pen, working truly in parallel — 50 min!</p>
 
       </div>
     </div>

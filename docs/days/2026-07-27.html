@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-27</span>
     <h1>Monday, July 27, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1259,6 +1259,245 @@ Answer: 3 islands</code></pre>
 <p><strong>If your friend is about to do something dangerous:</strong>  </p>
 <p>"You can't do that!" → they get defensive  </p>
 <p>"I'm worried this might hurt you — can we try this instead?" → they actually listen</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 101</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 101</h1>
+<p><strong>Caching Patterns — lru_cache, Redis, Memoization · Day 41</strong></p>
+
+<hr/>
+
+<h2>🎨 Python Craft — 缓存模式 / Caching Patterns — lru_cache, Redis, Memoization</h2>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在做一个 dashboard，需要频繁计算用户权限矩阵（每次查询都要 JOIN 5 张表，耗时 200ms）。请求量增加后，你的 DB CPU 飙到 90%。</p>
+
+<p>You're building a dashboard. Computing the permission matrix requires 5-table JOINs (200ms each). As traffic scales, your DB CPU hits 90%.</p>
+
+<p><strong>解法：缓存。但缓存哪一层？怎么缓存？</strong>  </p>
+<p><strong>Solution: Cache. But which layer, and how?</strong></p>
+
+<hr/>
+
+<h3>三层缓存策略 / Three-Layer Caching Strategy</h3>
+
+<div class="diagram-block">Layer 1: In-Process (lru_cache)     ← 最快, 进程内, 重启丢失
+Layer 2: Local Cache (dict + TTL)   ← 简单自制, 无并发保护
+Layer 3: Distributed (Redis)        ← 跨进程/实例, 持久化可选</div>
+
+<hr/>
+
+<h3>Layer 1: functools.lru_cache</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from functools import lru_cache&#10;import time&#10;&#10;# Pure functions only — no side effects, no mutable args&#10;@lru_cache(maxsize=128)&#10;def get_permissions(user_id: int, role: str) -&gt; frozenset:&#10;    &quot;&quot;&quot;Cache up to 128 unique (user_id, role) combos&quot;&quot;&quot;&#10;    # Simulated expensive DB call&#10;    time.sleep(0.2)&#10;    return frozenset([&quot;read&quot;, &quot;write&quot;] if role == &quot;admin&quot; else [&quot;read&quot;])&#10;&#10;# First call: 200ms&#10;perms = get_permissions(42, &quot;admin&quot;)&#10;&#10;# Second call: ~0ms (cache hit!)&#10;perms = get_permissions(42, &quot;admin&quot;)&#10;&#10;# Check cache stats&#10;print(get_permissions.cache_info())&#10;# CacheInfo(hits=1, misses=1, maxsize=128, currsize=1)&#10;&#10;# Manual cache clear (e.g., after role change)&#10;get_permissions.cache_clear()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#5c6370;"># Pure functions only — no side effects, no mutable args</span>
+@lru_cache(maxsize=<span style="color:#56b6c2;">128</span>)
+<span style="color:#c678dd;">def</span> get_permissions(user_id: int, role: str) -&gt; frozenset:
+    <span style="color:#e5c07b;">"""Cache up to 128 unique (user_id, role) combos"""</span>
+    <span style="color:#5c6370;"># Simulated expensive DB call</span>
+    time.sleep(<span style="color:#56b6c2;">0.2</span>)
+    <span style="color:#c678dd;">return</span> frozenset([<span style="color:#e5c07b;">"read"</span>, <span style="color:#e5c07b;">"write"</span>] <span style="color:#c678dd;">if</span> role == <span style="color:#e5c07b;">"admin"</span> <span style="color:#c678dd;">else</span> [<span style="color:#e5c07b;">"read"</span>])
+
+<span style="color:#5c6370;"># First call: 200ms</span>
+perms = get_permissions(<span style="color:#56b6c2;">42</span>, <span style="color:#e5c07b;">"admin"</span>)
+
+<span style="color:#5c6370;"># Second call: ~0ms (cache hit!)</span>
+perms = get_permissions(<span style="color:#56b6c2;">42</span>, <span style="color:#e5c07b;">"admin"</span>)
+
+<span style="color:#5c6370;"># Check cache stats</span>
+print(get_permissions.cache_info())
+<span style="color:#5c6370;"># CacheInfo(hits=1, misses=1, maxsize=128, currsize=1)</span>
+
+<span style="color:#5c6370;"># Manual cache clear (e.g., after role change)</span>
+get_permissions.cache_clear()</code></pre>
+</div>
+
+<p><strong>⚠️ lru_cache 的限制 / Limitations:</strong></p>
+<ul><li>参数必须是 hashable（不能传 list, dict）</li><li>无 TTL（永不过期，除非 maxsize 满了 LRU 淘汰）</li><li>进程级别，多进程/多实例不共享</li></ul>
+
+<hr/>
+
+<h3>Layer 1.5: cache_with_ttl (手动实现)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;from functools import wraps&#10;&#10;def ttl_cache(ttl_seconds=60):&#10;    &quot;&quot;&quot;Decorator: in-memory cache with TTL&quot;&quot;&quot;&#10;    def decorator(func):&#10;        cache = {}&#10;        &#10;        @wraps(func)&#10;        def wrapper(*args):&#10;            key = args&#10;            now = time.monotonic()&#10;            &#10;            if key in cache:&#10;                result, expires_at = cache[key]&#10;                if now &lt; expires_at:&#10;                    return result  # Cache hit&#10;            &#10;            result = func(*args)&#10;            cache[key] = (result, now + ttl_seconds)&#10;            return result&#10;        &#10;        wrapper.cache_clear = lambda: cache.clear()&#10;        return wrapper&#10;    return decorator&#10;&#10;@ttl_cache(ttl_seconds=300)  # 5-minute TTL&#10;def get_user_profile(user_id: int) -&gt; dict:&#10;    return {&quot;id&quot;: user_id, &quot;name&quot;: &quot;Alice&quot;}  # Expensive DB call">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> wraps
+
+<span style="color:#c678dd;">def</span> ttl_cache(ttl_seconds=<span style="color:#56b6c2;">60</span>):
+    <span style="color:#e5c07b;">"""Decorator: in-memory cache with TTL"""</span>
+    <span style="color:#c678dd;">def</span> decorator(func):
+        cache = {}
+        
+        @wraps(func)
+        <span style="color:#c678dd;">def</span> wrapper(*args):
+            key = args
+            now = time.monotonic()
+            
+            <span style="color:#c678dd;">if</span> key <span style="color:#c678dd;">in</span> cache:
+                result, expires_at = cache[key]
+                <span style="color:#c678dd;">if</span> now &lt; expires_at:
+                    <span style="color:#c678dd;">return</span> result  <span style="color:#5c6370;"># Cache hit</span>
+            
+            result = func(*args)
+            cache[key] = (result, now + ttl_seconds)
+            <span style="color:#c678dd;">return</span> result
+        
+        wrapper.cache_clear = <span style="color:#c678dd;">lambda</span>: cache.clear()
+        <span style="color:#c678dd;">return</span> wrapper
+    <span style="color:#c678dd;">return</span> decorator
+
+@ttl_cache(ttl_seconds=<span style="color:#56b6c2;">300</span>)  <span style="color:#5c6370;"># 5-minute TTL</span>
+<span style="color:#c678dd;">def</span> get_user_profile(user_id: int) -&gt; dict:
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"id"</span>: user_id, <span style="color:#e5c07b;">"name"</span>: <span style="color:#e5c07b;">"Alice"</span>}  <span style="color:#5c6370;"># Expensive DB call</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>Layer 3: Redis 缓存 (分布式)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import redis&#10;import json&#10;import hashlib&#10;from functools import wraps&#10;&#10;r = redis.Redis(host='localhost', port=6379, decode_responses=True)&#10;&#10;def redis_cache(ttl=300, prefix=&quot;cache&quot;):&#10;    &quot;&quot;&quot;Redis-backed cache decorator&quot;&quot;&quot;&#10;    def decorator(func):&#10;        @wraps(func)&#10;        def wrapper(*args, **kwargs):&#10;            # Build cache key&#10;            key_data = f&quot;{prefix}:{func.__name__}:{args}:{sorted(kwargs.items())}&quot;&#10;            cache_key = hashlib.md5(key_data.encode()).hexdigest()[:16]&#10;            full_key = f&quot;{prefix}:{func.__name__}:{cache_key}&quot;&#10;            &#10;            # Try cache first&#10;            cached = r.get(full_key)&#10;            if cached:&#10;                return json.loads(cached)&#10;            &#10;            # Miss: compute + store&#10;            result = func(*args, **kwargs)&#10;            r.setex(full_key, ttl, json.dumps(result))&#10;            return result&#10;        &#10;        return wrapper&#10;    return decorator&#10;&#10;@redis_cache(ttl=300, prefix=&quot;permissions&quot;)&#10;def get_user_permissions(user_id: int) -&gt; list:&#10;    # Shared across ALL instances — scales horizontally!&#10;    return [&quot;read&quot;, &quot;write&quot;]  # Expensive computation">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> redis
+<span style="color:#c678dd;">import</span> json
+<span style="color:#c678dd;">import</span> hashlib
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> wraps
+
+r = redis.Redis(host=<span style="color:#e5c07b;">'localhost'</span>, port=<span style="color:#56b6c2;">6379</span>, decode_responses=<span style="color:#c678dd;">True</span>)
+
+<span style="color:#c678dd;">def</span> redis_cache(ttl=<span style="color:#56b6c2;">300</span>, prefix=<span style="color:#e5c07b;">"cache"</span>):
+    <span style="color:#e5c07b;">"""Redis-backed cache decorator"""</span>
+    <span style="color:#c678dd;">def</span> decorator(func):
+        @wraps(func)
+        <span style="color:#c678dd;">def</span> wrapper(*args, **kwargs):
+            <span style="color:#5c6370;"># Build cache key</span>
+            key_data = f<span style="color:#e5c07b;">"{prefix}:{func.__name__}:{args}:{sorted(kwargs.items())}"</span>
+            cache_key = hashlib.md5(key_data.encode()).hexdigest()[:<span style="color:#56b6c2;">16</span>]
+            full_key = f<span style="color:#e5c07b;">"{prefix}:{func.__name__}:{cache_key}"</span>
+            
+            <span style="color:#5c6370;"># Try cache first</span>
+            cached = r.get(full_key)
+            <span style="color:#c678dd;">if</span> cached:
+                <span style="color:#c678dd;">return</span> json.loads(cached)
+            
+            <span style="color:#5c6370;"># Miss: compute + store</span>
+            result = func(*args, **kwargs)
+            r.setex(full_key, ttl, json.dumps(result))
+            <span style="color:#c678dd;">return</span> result
+        
+        <span style="color:#c678dd;">return</span> wrapper
+    <span style="color:#c678dd;">return</span> decorator
+
+@redis_cache(ttl=<span style="color:#56b6c2;">300</span>, prefix=<span style="color:#e5c07b;">"permissions"</span>)
+<span style="color:#c678dd;">def</span> get_user_permissions(user_id: int) -&gt; list:
+    <span style="color:#5c6370;"># Shared across ALL instances — scales horizontally!</span>
+    <span style="color:#c678dd;">return</span> [<span style="color:#e5c07b;">"read"</span>, <span style="color:#e5c07b;">"write"</span>]  <span style="color:#5c6370;"># Expensive computation</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>Cache Invalidation Strategies 缓存失效策略</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 1. Time-based (TTL) — simplest&#10;r.setex(&quot;user:42:perms&quot;, 300, json.dumps(perms))&#10;&#10;# 2. Event-based — explicit invalidation on write&#10;def update_user_role(user_id, new_role):&#10;    db.update(user_id, role=new_role)&#10;    r.delete(f&quot;permissions:get_user_permissions:{user_id}&quot;)  # Invalidate!&#10;&#10;# 3. Write-through — update cache AND DB together&#10;def update_and_cache(user_id, data):&#10;    db.update(user_id, data)&#10;    r.setex(f&quot;user:{user_id}&quot;, 300, json.dumps(data))&#10;&#10;# 4. Cache-aside (most common pattern)&#10;def get_user(user_id):&#10;    cached = r.get(f&quot;user:{user_id}&quot;)&#10;    if cached:&#10;        return json.loads(cached)&#10;    user = db.get(user_id)          # DB miss&#10;    r.setex(f&quot;user:{user_id}&quot;, 300, json.dumps(user))&#10;    return user">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 1. Time-based (TTL) — simplest</span>
+r.setex(<span style="color:#e5c07b;">"user:42:perms"</span>, <span style="color:#56b6c2;">300</span>, json.dumps(perms))
+
+<span style="color:#5c6370;"># 2. Event-based — explicit invalidation on write</span>
+<span style="color:#c678dd;">def</span> update_user_role(user_id, new_role):
+    db.update(user_id, role=new_role)
+    r.delete(f<span style="color:#e5c07b;">"permissions:get_user_permissions:{user_id}"</span>)  <span style="color:#5c6370;"># Invalidate!</span>
+
+<span style="color:#5c6370;"># 3. Write-through — update cache AND DB together</span>
+<span style="color:#c678dd;">def</span> update_and_cache(user_id, data):
+    db.update(user_id, data)
+    r.setex(f<span style="color:#e5c07b;">"user:{user_id}"</span>, <span style="color:#56b6c2;">300</span>, json.dumps(data))
+
+<span style="color:#5c6370;"># 4. Cache-aside (most common pattern)</span>
+<span style="color:#c678dd;">def</span> get_user(user_id):
+    cached = r.get(f<span style="color:#e5c07b;">"user:{user_id}"</span>)
+    <span style="color:#c678dd;">if</span> cached:
+        <span style="color:#c678dd;">return</span> json.loads(cached)
+    user = db.get(user_id)          <span style="color:#5c6370;"># DB miss</span>
+    r.setex(f<span style="color:#e5c07b;">"user:{user_id}"</span>, <span style="color:#56b6c2;">300</span>, json.dumps(user))
+    <span style="color:#c678dd;">return</span> user</code></pre>
+</div>
+
+<hr/>
+
+<h3>常见错误 ❌ vs 正确做法 ✅</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Cache stampede (thundering herd)&#10;# All 1000 requests hit DB simultaneously when cache expires&#10;def bad_cache(key):&#10;    val = r.get(key)&#10;    if not val:&#10;        val = expensive_query()  # 1000 concurrent calls!&#10;        r.setex(key, 60, val)&#10;    return val&#10;&#10;# ✅ Probabilistic Early Expiration (PER) to prevent stampede&#10;import random&#10;import math&#10;&#10;def good_cache(key, beta=1.0):&#10;    val, expiry = r.get_with_ttl(key)&#10;    remaining = expiry - time.time()&#10;    # Refresh early with some probability as TTL shrinks&#10;    if remaining - beta * math.log(random.random()) &lt; 0:&#10;        val = expensive_query()&#10;        r.setex(key, 60, val)&#10;    return val">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Cache stampede (thundering herd)</span>
+<span style="color:#5c6370;"># All 1000 requests hit DB simultaneously when cache expires</span>
+<span style="color:#c678dd;">def</span> bad_cache(key):
+    val = r.get(key)
+    <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> val:
+        val = expensive_query()  <span style="color:#5c6370;"># 1000 concurrent calls!</span>
+        r.setex(key, <span style="color:#56b6c2;">60</span>, val)
+    <span style="color:#c678dd;">return</span> val
+
+<span style="color:#5c6370;"># ✅ Probabilistic Early Expiration (PER) to prevent stampede</span>
+<span style="color:#c678dd;">import</span> random
+<span style="color:#c678dd;">import</span> math
+
+<span style="color:#c678dd;">def</span> good_cache(key, beta=<span style="color:#56b6c2;">1.0</span>):
+    val, expiry = r.get_with_ttl(key)
+    remaining = expiry - time.time()
+    <span style="color:#5c6370;"># Refresh early with some probability as TTL shrinks</span>
+    <span style="color:#c678dd;">if</span> remaining - beta * math.log(random.random()) &lt; <span style="color:#56b6c2;">0</span>:
+        val = expensive_query()
+        r.setex(key, <span style="color:#56b6c2;">60</span>, val)
+    <span style="color:#c678dd;">return</span> val</code></pre>
+</div>
+
+<hr/>
+
+<h3>When to Use / When NOT to Use</h3>
+
+<table><thead><tr><th>Use Cache</th><th>Don't Cache</th></tr></thead><tbody><tr><td>Read &gt; Write ratio</td><td>Financial transactions (stale = bad)</td></tr><tr><td>Expensive computation</td><td>Data that changes every request</td></tr><tr><td>Stable reference data</td><td>Per-user private mutations</td></tr><tr><td>Public/shared data</td><td>When consistency is critical</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📝 Quiz</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="{&quot;question&quot;:&quot;以下哪种情况最不适合用缓存？&quot;,&quot;options&quot;:[&quot;用户权限矩阵（每分钟变化一次）&quot;,&quot;商品价格（实时竞价）&quot;,&quot;网站首页静态内容&quot;,&quot;热门搜索词自动补全&quot;],&quot;correct_index&quot;:1}">Copy</button>
+  <pre><code class="language-json">{<span style="color:#56b6c2;">"question"</span>:"以下哪种情况最不适合用缓存？",<span style="color:#56b6c2;">"options"</span>:["用户权限矩阵（每分钟变化一次）","商品价格（实时竞价）","网站首页静态内容","热门搜索词自动补全"],<span style="color:#56b6c2;">"correct_index"</span>:<span style="color:#56b6c2;">1</span>}</code></pre>
+</div>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://docs.python.org/3/library/functools.html#functools.lru_cache">Python functools.lru_cache docs</a></li><li><a href="https://redis.io/docs/manual/patterns/">Redis Caching Patterns</a></li><li><a href="https://en.wikipedia.org/wiki/Cache_stampede">Cache Stampede / Thundering Herd</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+<p><strong>缓存就像你的记忆：</strong>  </p>
+<p>第一次学 2×3=6，算了好一会儿。  </p>
+<p>之后每次问你，直接说 "6"，不用重新算。  </p>
+<p>但如果答案变了（比如题目改了），你得清除记忆重新学。</p>
+
+<p><strong>Cache = your memory:</strong>  </p>
+<p>First time 2×3=6 takes effort.  </p>
+<p>After that — instant answer, no thinking needed.  </p>
+<p>But if the answer changes, clear the memory and recompute!</p>
 
       </div>
     </div>

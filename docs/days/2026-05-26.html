@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-26</span>
     <h1>Tuesday, May 26, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1170,6 +1170,138 @@ LRU 用双向链表 + dummy head/tail 做 O(1) 插删
 
 <h3>🧒 ELI5</h3>
 <p>就像老家的老房子要拆迁，你不能直接挖掉地基——得先确认屋里没人，把家具搬走，切断水电，再慢慢拆。服务下线也一样：先找到所有"住户"，帮他们搬家，最后才能关门。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 5</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 5</h1>
+<p><strong>Topic:</strong> WSGI/ASGI — How Web Servers Handle Requests</p>
+<div class="diagram-block">**Date:** 2026-05-26 | **Phase:** Expert | **Category:** Concurrency &amp; Parallelism</div>
+
+<hr/>
+
+<h2>🎨 Python Craft — WSGI/ASGI: Web 服务器如何处理请求</h2>
+<p><strong>⏱️ 预计阅读时间 / Estimated reading time: 2 min</strong></p>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在生产环境用 Nginx + Gunicorn + Django 部署了一个 API。面试官问："收到一个 HTTP 请求，从 Nginx 到你的 Django view 函数，中间发生了什么？"</p>
+
+<p>You deploy Nginx + Gunicorn + FastAPI. The interviewer asks: "What happens between the HTTP request arriving at Nginx and your view function executing?"</p>
+
+<hr/>
+
+<h3>WSGI：同步时代的标准</h3>
+
+<div class="diagram-block">Client → Nginx (reverse proxy) → Gunicorn (WSGI server) → Django/Flask App
+
+WSGI 接口：一个 Python 可调用对象
+  def application(environ, start_response):
+      start_response('200 OK', [('Content-Type', 'text/plain')])
+      return [b'Hello World']
+
+# environ: HTTP 请求信息 (method, path, headers, body)
+# start_response: 回调，设置状态码和响应头</div>
+
+<p><strong>Gunicorn 工作模型：</strong></p>
+<div class="diagram-block">Master Process
+  ├── Worker 1 (处理请求 A)
+  ├── Worker 2 (处理请求 B)
+  └── Worker 3 (等待)
+
+每个 Worker = 一个 OS 进程或线程
+Worker 在处理 I/O 时会 block（等数据库/文件）
+→ 这就是 WSGI 的性能瓶颈</div>
+
+<hr/>
+
+<h3>ASGI：异步时代的标准</h3>
+
+<div class="diagram-block">Client → Nginx → Uvicorn (ASGI server) → FastAPI/Django Channels App
+
+ASGI 接口：
+  async def application(scope, receive, send):
+      # scope: connection 信息
+      # receive: async 函数，接收请求体
+      # send: async 函数，发送响应
+
+# 同一个 Worker 可以同时处理多个 I/O-bound 请求
+# 无需多进程/线程切换</div>
+
+<p><strong>ASGI 对比 WSGI：</strong></p>
+<div class="diagram-block">WSGI Worker:
+  请求A ──[处理]──[等DB 50ms]──[等DB 50ms]──[返回]
+  请求B                                              [等待...]
+
+ASGI Worker (async):
+  请求A ──[处理]──[await DB]─────────────────[返回]
+  请求B           ──[处理]──[await DB]──[返回]</div>
+
+<hr/>
+
+<h3>代码示例 / Code Snippet</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# WSGI (Flask)&#10;from flask import Flask&#10;app = Flask(__name__)&#10;&#10;@app.route('/sync')&#10;def sync_view():&#10;    import time&#10;    time.sleep(0.1)  # BLOCKS the whole worker!&#10;    return 'Done'&#10;&#10;# ASGI (FastAPI)&#10;from fastapi import FastAPI&#10;import asyncio&#10;app = FastAPI()&#10;&#10;@app.get('/async')&#10;async def async_view():&#10;    await asyncio.sleep(0.1)  # yields control, other requests proceed&#10;    return {'status': 'done'}&#10;&#10;# Run:&#10;# WSGI: gunicorn app:app -w 4&#10;# ASGI: uvicorn app:app --workers 4">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># WSGI (Flask)</span>
+<span style="color:#c678dd;">from</span> flask <span style="color:#c678dd;">import</span> Flask
+app = Flask(__name__)
+
+@app.route(<span style="color:#e5c07b;">'/sync'</span>)
+<span style="color:#c678dd;">def</span> sync_view():
+    <span style="color:#c678dd;">import</span> time
+    time.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># BLOCKS the whole worker!</span>
+    <span style="color:#c678dd;">return</span> <span style="color:#e5c07b;">'Done'</span>
+
+<span style="color:#5c6370;"># ASGI (FastAPI)</span>
+<span style="color:#c678dd;">from</span> fastapi <span style="color:#c678dd;">import</span> FastAPI
+<span style="color:#c678dd;">import</span> asyncio
+app = FastAPI()
+
+@app.get(<span style="color:#e5c07b;">'/async'</span>)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> async_view():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># yields control, other requests proceed</span>
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">'status'</span>: <span style="color:#e5c07b;">'done'</span>}
+
+<span style="color:#5c6370;"># Run:</span>
+<span style="color:#5c6370;"># WSGI: gunicorn app:app -w 4</span>
+<span style="color:#5c6370;"># ASGI: uvicorn app:app --workers 4</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ 常见误区 vs ✅ 正确理解</h3>
+
+<p>❌ <strong>"FastAPI 一定比 Flask 快"</strong></p>
+<p>✅ FastAPI 在 <strong>I/O-bound</strong> 场景（数据库查询、HTTP 调用）下快得多。CPU-bound 场景（图片处理、加密）下区别不大，因为 asyncio 不能突破 GIL。</p>
+
+<p>❌ <strong>"用了 async/await 就是 ASGI"</strong></p>
+<p>✅ 必须用 ASGI server（Uvicorn/Daphne）运行，用 Gunicorn 运行 FastAPI 会退化成 WSGI 模式。</p>
+
+<hr/>
+
+<h3>何时用哪个 / When to Use</h3>
+
+<table><thead><tr><th>场景</th><th>推荐</th></tr></thead><tbody><tr><td>大量数据库查询 / 外部 API 调用</td><td>ASGI + FastAPI</td></tr><tr><td>WebSocket / SSE / 长连接</td><td>必须用 ASGI</td></tr><tr><td>纯 CPU 计算（ML inference）</td><td>WSGI + Gunicorn + multiprocessing</td></tr><tr><td>已有大型 Django 项目</td><td>Django + Gunicorn（或迁移到 ASGI channels）</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://peps.python.org/pep-3333/">PEP 3333 — Python WSGI Spec</a></li><li><a href="https://asgi.readthedocs.io/en/latest/">ASGI Spec</a></li><li><a href="https://www.uvicorn.org/deployment/">Uvicorn Performance</a></li><li><a href="https://fastapi.tiangolo.com/async/">FastAPI docs — Concurrency</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>WSGI 就像一个收银台——同时只能服务一个顾客，别人排队等。ASGI 就像手机点餐系统——你下单后服务员去做其他事，做好了叫号通知你，一个人能同时服务很多桌。</p>
 
       </div>
     </div>

@@ -533,6 +533,15 @@ else
 fi
 rm -f /tmp/bbb-url-check.txt
 
+# --- 16. Archive HTML and RSS regressions ---
+echo ""
+echo "📋 Archive HTML and RSS generators:"
+if python3 scripts/test-archive-generators.py; then
+  pass "Archive Python/Frontend rendering and RSS XML"
+else
+  fail "Archive generator regression"
+fi
+
 # --- Summary ---
 echo ""
 echo "=========================="

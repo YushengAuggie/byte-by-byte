@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-07</span>
     <h1>Monday, December 7, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1090,6 +1090,188 @@ for i, ch in enumerate(s):
 <ul><li><a href="https://staffeng.com/book">Staff Engineer by Will Larson</a></li><li><a href="https://lethain.com/elegant-puzzle/">An Elegant Puzzle — Will Larson</a></li><li><a href="https://www.radicalcandor.com/">Radical Candor — Kim Scott</a></li></ul>
 
 <p>🧒 <strong>ELI5:</strong> 所有面试问题其实都是一道题："遇到难题时，你是慌乱地打补丁，还是冷静地找规律、改系统？"能找规律的人，就是 Staff Engineer。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 166 (Expert Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 166 (Expert Synthesis)</h1>
+<h2>并发模型大综合：threading → multiprocessing → asyncio → 下一步</h2>
+
+<blockquote><strong>综合回顾 / Expert Synthesis</strong> — connecting Days 46-49 (threading/multiprocessing/asyncio) with production patterns</blockquote>
+
+<hr/>
+
+<p>你已经学完了 Python 的三大并发模型。今天我们把它们放在一起看，然后深入一个在实际系统中经常被忽略的问题：<strong>取消与超时</strong>。</p>
+
+<p>You've covered all three Python concurrency models. Today we synthesize them, then go deep on a production-critical topic: <strong>cancellation and timeout handling</strong>.</p>
+
+<hr/>
+
+<h3>选择框架 / When to Use What (Revisited)</h3>
+
+<div class="diagram-block">任务类型?
+├── CPU 密集 (数学计算、图像处理)
+│   └── → multiprocessing (绕过 GIL)
+├── IO 密集 + 大量连接 (HTTP, DB, WebSocket)
+│   └── → asyncio (协程，单线程高并发)
+└── IO 密集 + 少量连接 / 阻塞库调用
+    └── → threading (简单，适合阻塞式 SDK)</div>
+
+<hr/>
+
+<h3>深入：取消与超时 / Cancellation &amp; Timeout Patterns</h3>
+
+<p>这是三大模型都没有完美解决的问题。</p>
+
+<p>#### asyncio — 最优雅</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;&#10;async def fetch_data(url: str) -&gt; dict:&#10;    async with aiohttp.ClientSession() as session:&#10;        async with session.get(url) as resp:&#10;            return await resp.json()&#10;&#10;async def main():&#10;    try:&#10;        # asyncio.timeout is Python 3.11+ — cleaner than wait_for&#10;        async with asyncio.timeout(5.0):&#10;            result = await fetch_data(&quot;https://api.example.com/data&quot;)&#10;    except TimeoutError:&#10;        print(&quot;Request timed out — handle gracefully&quot;)&#10;    &#10;    # Cancel a specific task&#10;    task = asyncio.create_task(fetch_data(&quot;https://slow.example.com&quot;))&#10;    await asyncio.sleep(2)&#10;    task.cancel()  # sends CancelledError into the coroutine&#10;    &#10;    try:&#10;        await task&#10;    except asyncio.CancelledError:&#10;        print(&quot;Task cancelled cleanly&quot;)&#10;        # Always re-raise in library code, catch only in app code">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_data(url: str) -&gt; dict:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession() <span style="color:#c678dd;">as</span> session:
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> resp:
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> resp.json()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#5c6370;"># asyncio.timeout is Python 3.11+ — cleaner than wait_for</span>
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> asyncio.timeout(<span style="color:#56b6c2;">5.0</span>):
+            result = <span style="color:#c678dd;">await</span> fetch_data(<span style="color:#e5c07b;">"https://api.example.com/data"</span>)
+    <span style="color:#c678dd;">except</span> TimeoutError:
+        print(<span style="color:#e5c07b;">"Request timed out — handle gracefully"</span>)
+    
+    <span style="color:#5c6370;"># Cancel a specific task</span>
+    task = asyncio.create_task(fetch_data(<span style="color:#e5c07b;">"https://slow.example.com"</span>))
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">2</span>)
+    task.cancel()  <span style="color:#5c6370;"># sends CancelledError into the coroutine</span>
+    
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#c678dd;">await</span> task
+    <span style="color:#c678dd;">except</span> asyncio.CancelledError:
+        print(<span style="color:#e5c07b;">"Task cancelled cleanly"</span>)
+        <span style="color:#5c6370;"># Always re-raise in library code, catch only in app code</span></code></pre>
+</div>
+
+<p>#### threading — 需要协作取消 / Requires Cooperative Cancellation</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading&#10;import time&#10;&#10;class CancellableWorker:&#10;    def __init__(self):&#10;        self._stop_event = threading.Event()&#10;    &#10;    def run(self, work_items):&#10;        for item in work_items:&#10;            if self._stop_event.is_set():&#10;                print(&quot;Worker cancelled — stopping cleanly&quot;)&#10;                return&#10;            self._do_work(item)&#10;    &#10;    def cancel(self):&#10;        self._stop_event.set()  # signal, not force-kill&#10;    &#10;    def _do_work(self, item):&#10;        time.sleep(0.1)  # simulate work&#10;        print(f&quot;Processed: {item}&quot;)&#10;&#10;# Usage&#10;worker = CancellableWorker()&#10;thread = threading.Thread(target=worker.run, args=(range(100),))&#10;thread.start()&#10;time.sleep(0.5)&#10;worker.cancel()&#10;thread.join()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">class</span> CancellableWorker:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._stop_event = threading.Event()
+    
+    <span style="color:#c678dd;">def</span> run(self, work_items):
+        <span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> work_items:
+            <span style="color:#c678dd;">if</span> self._stop_event.is_set():
+                print(<span style="color:#e5c07b;">"Worker cancelled — stopping cleanly"</span>)
+                <span style="color:#c678dd;">return</span>
+            self._do_work(item)
+    
+    <span style="color:#c678dd;">def</span> cancel(self):
+        self._stop_event.set()  <span style="color:#5c6370;"># signal, not force-kill</span>
+    
+    <span style="color:#c678dd;">def</span> _do_work(self, item):
+        time.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># simulate work</span>
+        print(f<span style="color:#e5c07b;">"Processed: {item}"</span>)
+
+<span style="color:#5c6370;"># Usage</span>
+worker = CancellableWorker()
+thread = threading.Thread(target=worker.run, args=(range(<span style="color:#56b6c2;">100</span>),))
+thread.start()
+time.sleep(<span style="color:#56b6c2;">0.5</span>)
+worker.cancel()
+thread.join()</code></pre>
+</div>
+
+<p><strong>关键坑 / Key trap:</strong> <code>thread.daemon = True</code> 会在主进程退出时强杀线程，不会执行清理代码。生产中用 <code>_stop_event</code> 协作退出。</p>
+
+<p>#### multiprocessing — 可以 terminate() 但要小心</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from multiprocessing import Process&#10;import time&#10;&#10;def cpu_work():&#10;    while True:  # infinite CPU work&#10;        sum(range(10**7))&#10;&#10;p = Process(target=cpu_work)&#10;p.start()&#10;time.sleep(2)&#10;&#10;# Hard kill — no cleanup, may corrupt shared state&#10;p.terminate()  # sends SIGTERM&#10;p.join(timeout=1)&#10;&#10;if p.is_alive():&#10;    p.kill()  # sends SIGKILL — last resort">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> multiprocessing <span style="color:#c678dd;">import</span> Process
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">def</span> cpu_work():
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:  <span style="color:#5c6370;"># infinite CPU work</span>
+        sum(range(<span style="color:#56b6c2;">10</span>**<span style="color:#56b6c2;">7</span>))
+
+p = Process(target=cpu_work)
+p.start()
+time.sleep(<span style="color:#56b6c2;">2</span>)
+
+<span style="color:#5c6370;"># Hard kill — no cleanup, may corrupt shared state</span>
+p.terminate()  <span style="color:#5c6370;"># sends SIGTERM</span>
+p.join(timeout=<span style="color:#56b6c2;">1</span>)
+
+<span style="color:#c678dd;">if</span> p.is_alive():
+    p.kill()  <span style="color:#5c6370;"># sends SIGKILL — last resort</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>生产模式：超时 + 重试 + 取消的组合 / Production Pattern</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;from typing import TypeVar, Callable, Awaitable&#10;&#10;T = TypeVar(&quot;T&quot;)&#10;&#10;async def with_timeout_retry(&#10;    coro_factory: Callable[[], Awaitable[T]],&#10;    timeout: float,&#10;    max_retries: int = 3,&#10;    backoff_base: float = 1.5,&#10;) -&gt; T:&#10;    &quot;&quot;&quot;&#10;    Retry an async operation with timeout and exponential backoff.&#10;    Cancellation-safe: propagates CancelledError correctly.&#10;    &quot;&quot;&quot;&#10;    last_exc = None&#10;    for attempt in range(max_retries):&#10;        try:&#10;            async with asyncio.timeout(timeout):&#10;                return await coro_factory()&#10;        except TimeoutError as e:&#10;            last_exc = e&#10;            wait = backoff_base ** attempt&#10;            print(f&quot;Attempt {attempt+1} timed out, retrying in {wait:.1f}s&quot;)&#10;            await asyncio.sleep(wait)&#10;        except asyncio.CancelledError:&#10;            raise  # never swallow CancelledError&#10;    raise last_exc">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> TypeVar, Callable, Awaitable
+
+T = TypeVar(<span style="color:#e5c07b;">"T"</span>)
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> with_timeout_retry(
+    coro_factory: Callable[[], Awaitable[T]],
+    timeout: float,
+    max_retries: int = <span style="color:#56b6c2;">3</span>,
+    backoff_base: float = <span style="color:#56b6c2;">1.5</span>,
+) -&gt; T:
+    <span style="color:#e5c07b;">"""
+    Retry an async operation with timeout and exponential backoff.
+    Cancellation-safe: propagates CancelledError correctly.
+    """</span>
+    last_exc = <span style="color:#c678dd;">None</span>
+    <span style="color:#c678dd;">for</span> attempt <span style="color:#c678dd;">in</span> range(max_retries):
+        <span style="color:#c678dd;">try</span>:
+            <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> asyncio.timeout(timeout):
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> coro_factory()
+        <span style="color:#c678dd;">except</span> TimeoutError <span style="color:#c678dd;">as</span> e:
+            last_exc = e
+            wait = backoff_base ** attempt
+            print(f<span style="color:#e5c07b;">"Attempt {attempt+1} timed out, retrying in {wait:.1f}s"</span>)
+            <span style="color:#c678dd;">await</span> asyncio.sleep(wait)
+        <span style="color:#c678dd;">except</span> asyncio.CancelledError:
+            <span style="color:#c678dd;">raise</span>  <span style="color:#5c6370;"># never swallow CancelledError</span>
+    <span style="color:#c678dd;">raise</span> last_exc</code></pre>
+</div>
+
+<hr/>
+
+<h3>核心洞察 / Key Insight</h3>
+
+<table><thead><tr><th>问题</th><th>asyncio</th><th>threading</th><th>multiprocessing</th></tr></thead><tbody><tr><td>取消</td><td><code>task.cancel()</code> → CancelledError</td><td>协作 event</td><td><code>terminate()</code> / <code>kill()</code></td></tr><tr><td>超时</td><td><code>asyncio.timeout()</code></td><td><code>thread.join(timeout)</code></td><td><code>process.join(timeout)</code></td></tr><tr><td>清理</td><td><code>try/finally</code> in coroutine</td><td><code>_stop_event</code> check</td><td><code>atexit</code> / signal handler</td></tr></tbody></table>
+
+<p><strong>最重要的规则:</strong> 永远不要在库代码中静默吞掉 <code>CancelledError</code>。如果你 catch 了它，必须重新 <code>raise</code>。</p>
+
+<hr/>
+
+<p>📚 <strong>References:</strong></p>
+<ul><li><a href="https://docs.python.org/3/library/asyncio-task.html#task-cancellation">Python asyncio — cancellation docs</a></li><li><a href="https://docs.python.org/3/library/threading.html#event-objects">threading.Event docs</a></li><li><a href="https://docs.python.org/3/library/asyncio-timeouts.html">Python 3.11 asyncio.timeout</a></li></ul>
+
+<p>🧒 <strong>ELI5:</strong> 三种并发模型就像三种员工：asyncio 是一个超高效的员工同时处理1000个任务（但只有一双手）；threading 是10个员工但共用一台打字机（GIL）；multiprocessing 是10个独立办公室，不共用任何东西，沟通靠快递。</p>
 
       </div>
     </div>
