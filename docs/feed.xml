@@ -5,8 +5,149 @@
     <link>https://github.com/YushengAuggie/byte-by-byte</link>
     <description>Daily bilingual (Chinese/English) tech learning: system design, algorithms, soft skills, Python craft, and AI.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 31 Dec 2026 16:10:44 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 16:07:26 +0000</lastBuildDate>
     <atom:link href="https://github.com/YushengAuggie/byte-by-byte/raw/main/docs/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>byte-by-byte — 2027-01-01</title>
+      <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
+      <guid isPermaLink="false">https://github.com/YushengAuggie/byte-by-byte/archive/2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 12:00:00 +0000</pubDate>
+      <description><![CDATA[<h1>Review</h1>
+<h2>🔄 复习日 / Review Day — Day 180 (2027-01-01)</h2>
+
+<p>📊 NeetCode: 138/150 · SysDesign: 60/40 · Behavioral: 60/40 · Frontend: 37/50 · AI: 30/30</p>
+<p>🔥 107-day streak!</p>
+
+<hr/>
+
+<p>今天是复习日！回顾过去4天的内容。</p>
+<p>Today is review day! Let&#x27;s revisit the past 4 days.</p>
+
+<p><strong>回顾范围 / Covered:</strong></p>
+<p>- Day 176: Minimum Interval to Include Each Query</p>
+<p>- Day 177: Happy Number</p>
+<p>- Day 178: Plus One</p>
+<p>- Day 179: Rotate Image</p>
+
+<hr/>
+
+<h3>📝 Quick Quiz — 3 Mini-Reviews</h3>
+
+<p><strong>Q1: [💻 Algorithms — Rotate Image]</strong> 给定一个 n×n 矩阵，如何在<strong>不使用额外空间</strong>的情况下顺时针旋转 90°？核心两步是什么？</p>
+
+<p>Given an n×n matrix, how do you rotate it 90° clockwise <strong>in-place</strong> (O(1) extra space)? What are the two key steps?</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<p><strong>核心技巧 / Key Trick:</strong> 两步法——先<strong>转置</strong>（沿主对角线翻转），再<strong>水平翻转</strong>每一行。</p>
+
+<p><strong>Step 1: Transpose</strong> — swap <code>matrix[i][j]</code> with <code>matrix[j][i]</code> for all <code>i &lt; j</code>.</p>
+<p><strong>Step 2: Reverse rows</strong> — reverse each row left-to-right.</p>
+
+<pre><code>
+def rotate(matrix):
+    n = len(matrix)
+    # Step 1: Transpose
+    for i in range(n):
+        for j in range(i + 1, n):
+            matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
+    # Step 2: Reverse each row
+    for row in matrix:
+        row.reverse()
+</code></pre>
+
+<p>时间 O(n²)，空间 O(1)。</p>
+<p><strong>逆时针旋转</strong>：先水平翻转，再转置。</p>
+<p>Time O(n²), Space O(1). For <strong>counter-clockwise</strong>: flip horizontally first, then transpose.</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p><strong>Q2: [💻 Algorithms — Happy Number]</strong> 什么是&quot;快乐数&quot;？如何判断而不陷入无限循环？用了哪个经典算法模式？</p>
+
+<p>What is a &quot;happy number&quot;? How do you detect one without infinite looping? Which classic algorithm pattern applies?</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<p><strong>定义 / Definition:</strong> 反复对各位数字求平方和，最终得到 1 的数是快乐数；不快乐的数会陷入循环。</p>
+
+<p>A happy number reaches 1 by repeatedly summing squares of its digits. Unhappy numbers fall into a cycle.</p>
+
+<p><strong>关键洞察 / Key Insight:</strong> 用<strong>快慢指针（Floyd&#x27;s Cycle Detection）</strong>——和链表找环是<strong>完全相同的模式</strong>！</p>
+
+<p>Use <strong>Floyd&#x27;s cycle detection</strong> (fast/slow pointers) — the exact same pattern as linked list cycle detection!</p>
+
+<pre><code>
+def isHappy(n: int) -&gt; bool:
+    def get_next(num):
+        return sum(int(d) ** 2 for d in str(num))
+
+    slow, fast = n, get_next(n)
+    while fast != 1 and slow != fast:
+        slow = get_next(slow)
+        fast = get_next(get_next(fast))
+    return fast == 1
+</code></pre>
+
+<p><code>fast == 1</code> → 快乐数 ✅ | <code>slow == fast</code> (without reaching 1) → 循环，不是快乐数 ❌</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p><strong>Q3: [📅 Algorithms — Minimum Interval to Include Each Query]</strong> 对于每个查询点，如何高效找到包含它的<strong>最小</strong>区间？核心数据结构是什么，为什么要离线处理？</p>
+
+<p>For each query point, how do you efficiently find the <strong>smallest</strong> interval containing it? What data structure is key, and why offline processing?</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+
+<p><strong>思路 / Approach:</strong> 离线排序 + 最小堆（按区间长度排序）。</p>
+
+<p>Offline sort queries + min-heap keyed by interval size <code>(r - l + 1)</code>.</p>
+
+<p><strong>步骤 / Steps:</strong></p>
+<p>1. 对查询点排序（离线），记录原始索引</p>
+<p>2. 对区间按左端点排序</p>
+<p>3. 遍历每个查询点：把所有左端点 ≤ 查询点的区间压入堆</p>
+<p>4. 弹出所有右端点 &lt; 查询点的区间（已过期，不再有效）</p>
+<p>5. 堆顶 = 当前最小有效区间</p>
+
+<pre><code>
+import heapq
+
+def minInterval(intervals, queries):
+    intervals.sort()
+    indexed_q = sorted(enumerate(queries), key=lambda x: x[1])
+    heap = []  # (size, right_end)
+    res = {}
+    i = 0
+    for idx, q in indexed_q:
+        # Add all intervals starting at or before q
+        while i &lt; len(intervals) and intervals[i][0] &lt;= q:
+            l, r = intervals[i]
+            heapq.heappush(heap, (r - l + 1, r))
+            i += 1
+        # Remove expired intervals (end &lt; q)
+        while heap and heap[0][1] &lt; q:
+            heapq.heappop(heap)
+        res[idx] = heap[0][0] if heap else -1
+    return [res[i] for i in range(len(queries))]
+</code></pre>
+
+<p>时间复杂度 O((n+q) log n)。</p>
+<p><strong>为什么离线？</strong> 排序后可以用双指针扫描区间，避免每次从头遍历。</p>
+
+<p>Time O((n+q) log n). <strong>Why offline?</strong> Sorting lets us sweep intervals in one pass rather than scanning all for each query.</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<p>💡 <em>复习巩固记忆，螺旋式上升。</em></p>
+<p>📅 明天继续新内容！Happy New Year 2027! 🎉</p>
+]]></description>
+    </item>
     <item>
       <title>byte-by-byte — 2026-12-31</title>
       <link>https://github.com/YushengAuggie/byte-by-byte/tree/main/archive</link>
