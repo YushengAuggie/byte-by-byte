@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-18</span>
     <h1>Monday, May 18, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1249,6 +1249,181 @@ Today's variation:      fast starts N steps ahead, then both move 1x
 <h2>📚 References</h2>
 
 <ul><li><a href="https://staffeng.com/guides/work-on-what-matters">Staff Engineer — Will Larson's Technology Radar Framework</a></li><li><a href="https://www.thoughtworks.com/radar">ThoughtWorks Technology Radar</a></li><li><a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">Joel Spolsky — Things You Should Never Do (rewriting from scratch)</a></li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — threading：GIL、Thread、Lock</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — threading：GIL、Thread、Lock</h1>
+
+<blockquote>📅 Day 46 | ⏱️ 2 min read | 🔴 Mastery | Week 1: Concurrency &amp; Parallelism</blockquote>
+
+<hr/>
+
+<h2>🎯 真实场景 / Real Scenario</h2>
+
+<p>你在构建一个爬虫，需要同时抓取 50 个 URL。单线程要 50 秒，你想并行跑完。但同事警告你："Python 有 GIL，多线程没用！"</p>
+
+<p>这是真的吗？答案是：<strong>取决于你的任务类型</strong>。</p>
+
+<p><em>You're building a scraper to fetch 50 URLs concurrently. Single-threaded takes 50 seconds. Your colleague warns: "Python has the GIL, threads are useless!" Is that true? The answer: it depends on your workload type.</em></p>
+
+<hr/>
+
+<h2>🔑 核心概念 / Core Concepts</h2>
+
+<h3>GIL — 全局解释器锁 / Global Interpreter Lock</h3>
+
+<div class="diagram-block">GIL 的本质：同一时刻，只有一个 Python 线程在执行 Python 字节码
+
+┌─────────────────────────────────────────────────────────┐
+│                Python Process                           │
+│                                                         │
+│  Thread 1 ──▶ [Running Python code]  ←── GIL held      │
+│  Thread 2 ──▶ [Waiting for GIL]                        │
+│  Thread 3 ──▶ [Waiting for GIL]                        │
+│                                                         │
+│  BUT: When Thread 1 does I/O → it RELEASES the GIL     │
+│  Thread 2 or 3 can then acquire GIL and run!           │
+└─────────────────────────────────────────────────────────┘</div>
+
+<p><strong>结论 / The key insight:</strong></p>
+<ul><li><strong>I/O-bound tasks</strong> (网络请求、文件读写): <code>threading</code> ✅ 有效，线程等 I/O 时释放 GIL</li><li><strong>CPU-bound tasks</strong> (数值计算、图像处理): <code>threading</code> ❌ 无效，用 <code>multiprocessing</code> 或 NumPy/C 扩展</li></ul>
+
+<hr/>
+
+<h2>💻 代码示例 / Code Examples</h2>
+
+<h3>基础多线程 / Basic Threading</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading&#10;import time&#10;import requests  # pip install requests&#10;&#10;results = {}&#10;&#10;def fetch_url(url: str, thread_id: int):&#10;    &quot;&quot;&quot;I/O-bound task — benefits from threading despite GIL.&quot;&quot;&quot;&#10;    # GIL is released during the actual network I/O&#10;    response = requests.get(url, timeout=5)&#10;    results[thread_id] = response.status_code&#10;    print(f&quot;Thread {thread_id}: {url} → {response.status_code}&quot;)&#10;&#10;urls = [&#10;    &quot;https://httpbin.org/delay/1&quot;,  # Each takes ~1 second&#10;    &quot;https://httpbin.org/delay/1&quot;,&#10;    &quot;https://httpbin.org/delay/1&quot;,&#10;]&#10;&#10;# Sequential: ~3 seconds&#10;start = time.time()&#10;for i, url in enumerate(urls):&#10;    fetch_url(url, i)&#10;print(f&quot;Sequential: {time.time() - start:.1f}s&quot;)  # ~3.0s&#10;&#10;# Threaded: ~1 second (I/O overlap)&#10;threads = []&#10;start = time.time()&#10;for i, url in enumerate(urls):&#10;    t = threading.Thread(target=fetch_url, args=(url, i))&#10;    threads.append(t)&#10;    t.start()&#10;&#10;for t in threads:&#10;    t.join()  # Wait for all threads to complete&#10;print(f&quot;Threaded: {time.time() - start:.1f}s&quot;)  # ~1.0s ✓">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> requests  <span style="color:#5c6370;"># pip install requests</span>
+
+results = {}
+
+<span style="color:#c678dd;">def</span> fetch_url(url: str, thread_id: int):
+    <span style="color:#e5c07b;">"""I/O-bound task — benefits from threading despite GIL."""</span>
+    <span style="color:#5c6370;"># GIL is released during the actual network I/O</span>
+    response = requests.get(url, timeout=<span style="color:#56b6c2;">5</span>)
+    results[thread_id] = response.status_code
+    print(f<span style="color:#e5c07b;">"Thread {thread_id}: {url} → {response.status_code}"</span>)
+
+urls = [
+    <span style="color:#e5c07b;">"https://httpbin.org/delay/1"</span>,  <span style="color:#5c6370;"># Each takes ~1 second</span>
+    <span style="color:#e5c07b;">"https://httpbin.org/delay/1"</span>,
+    <span style="color:#e5c07b;">"https://httpbin.org/delay/1"</span>,
+]
+
+<span style="color:#5c6370;"># Sequential: ~3 seconds</span>
+start = time.time()
+<span style="color:#c678dd;">for</span> i, url <span style="color:#c678dd;">in</span> enumerate(urls):
+    fetch_url(url, i)
+print(f<span style="color:#e5c07b;">"Sequential: {time.time() - start:.1f}s"</span>)  <span style="color:#5c6370;"># ~3.0s</span>
+
+<span style="color:#5c6370;"># Threaded: ~1 second (I/O overlap)</span>
+threads = []
+start = time.time()
+<span style="color:#c678dd;">for</span> i, url <span style="color:#c678dd;">in</span> enumerate(urls):
+    t = threading.Thread(target=fetch_url, args=(url, i))
+    threads.append(t)
+    t.start()
+
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads:
+    t.join()  <span style="color:#5c6370;"># Wait for all threads to complete</span>
+print(f<span style="color:#e5c07b;">"Threaded: {time.time() - start:.1f}s"</span>)  <span style="color:#5c6370;"># ~1.0s ✓</span></code></pre>
+</div>
+
+<h3>Lock — 防止竞态条件 / Preventing Race Conditions</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading&#10;&#10;# ❌ Race condition — without lock&#10;counter = 0&#10;&#10;def increment_unsafe():&#10;    global counter&#10;    for _ in range(100_000):&#10;        counter += 1  # Read-modify-write: NOT atomic!&#10;&#10;threads = [threading.Thread(target=increment_unsafe) for _ in range(5)]&#10;for t in threads: t.start()&#10;for t in threads: t.join()&#10;print(f&quot;Expected 500000, got: {counter}&quot;)  # ❌ Often &lt; 500000&#10;&#10;# ✅ Thread-safe — with Lock&#10;counter = 0&#10;lock = threading.Lock()&#10;&#10;def increment_safe():&#10;    global counter&#10;    for _ in range(100_000):&#10;        with lock:  # Context manager: acquires and releases automatically&#10;            counter += 1  # Only one thread at a time&#10;&#10;threads = [threading.Thread(target=increment_safe) for _ in range(5)]&#10;for t in threads: t.start()&#10;for t in threads: t.join()&#10;print(f&quot;Expected 500000, got: {counter}&quot;)  # ✅ Always 500000">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading
+
+<span style="color:#5c6370;"># ❌ Race condition — without lock</span>
+counter = <span style="color:#56b6c2;">0</span>
+
+<span style="color:#c678dd;">def</span> increment_unsafe():
+    global counter
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(100_000):
+        counter += <span style="color:#56b6c2;">1</span>  <span style="color:#5c6370;"># Read-modify-write: NOT atomic!</span>
+
+threads = [threading.Thread(target=increment_unsafe) <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">5</span>)]
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.start()
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.join()
+print(f<span style="color:#e5c07b;">"Expected 500000, got: {counter}"</span>)  <span style="color:#5c6370;"># ❌ Often &lt; 500000</span>
+
+<span style="color:#5c6370;"># ✅ Thread-safe — with Lock</span>
+counter = <span style="color:#56b6c2;">0</span>
+lock = threading.Lock()
+
+<span style="color:#c678dd;">def</span> increment_safe():
+    global counter
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(100_000):
+        <span style="color:#c678dd;">with</span> lock:  <span style="color:#5c6370;"># Context manager: acquires and releases automatically</span>
+            counter += <span style="color:#56b6c2;">1</span>  <span style="color:#5c6370;"># Only one thread at a time</span>
+
+threads = [threading.Thread(target=increment_safe) <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">5</span>)]
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.start()
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.join()
+print(f<span style="color:#e5c07b;">"Expected 500000, got: {counter}"</span>)  <span style="color:#5c6370;"># ✅ Always 500000</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>⚡ 常见模式 / Common Patterns</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Pattern: Thread with daemon=True (exits when main thread exits)&#10;t = threading.Thread(target=background_task, daemon=True)&#10;t.start()&#10;# No need to join — dies with main process&#10;&#10;# Pattern: threading.Event for signaling&#10;stop_event = threading.Event()&#10;&#10;def worker():&#10;    while not stop_event.is_set():&#10;        do_work()&#10;        time.sleep(1)&#10;&#10;t = threading.Thread(target=worker)&#10;t.start()&#10;time.sleep(5)&#10;stop_event.set()  # Signal thread to stop&#10;t.join()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Pattern: Thread with daemon=True (exits when main thread exits)</span>
+t = threading.Thread(target=background_task, daemon=<span style="color:#c678dd;">True</span>)
+t.start()
+<span style="color:#5c6370;"># No need to join — dies with main process</span>
+
+<span style="color:#5c6370;"># Pattern: threading.Event for signaling</span>
+stop_event = threading.Event()
+
+<span style="color:#c678dd;">def</span> worker():
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">not</span> stop_event.is_set():
+        do_work()
+        time.sleep(<span style="color:#56b6c2;">1</span>)
+
+t = threading.Thread(target=worker)
+t.start()
+time.sleep(<span style="color:#56b6c2;">5</span>)
+stop_event.set()  <span style="color:#5c6370;"># Signal thread to stop</span>
+t.join()</code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 决策框架 / When to Use What</h2>
+
+<table><thead><tr><th>Task Type</th><th>Example</th><th>Use</th></tr></thead><tbody><tr><td>Network I/O</td><td>Web scraping, API calls</td><td><code>threading</code> or <code>asyncio</code></td></tr><tr><td>File I/O</td><td>Reading many files</td><td><code>threading</code></td></tr><tr><td>CPU-intensive</td><td>Image processing, ML</td><td><code>multiprocessing</code></td></tr><tr><td>Many concurrent I/O</td><td>High-concurrency server</td><td><code>asyncio</code> (next week)</td></tr></tbody></table>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>GIL 就像一个会议室只有一把椅子。CPU 密集型工作（比如算数学题）需要一直坐着，所以轮流坐没意义。但 I/O 工作（比如等快递）的时候，你可以站起来出去，别人就可以坐进来——这样多线程就有用了！</p>
+
+<p><em>The GIL is like a meeting room with only one chair. CPU work (doing math) means you must always be seated — taking turns is pointless. But I/O work (waiting for delivery) means you leave the chair empty, so others can sit — that's when threading helps!</em></p>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://docs.python.org/3/library/threading.html">Python docs — threading module</a></li><li><a href="https://realpython.com/intro-to-python-threading/">Real Python — An Intro to Threading in Python</a></li><li><a href="https://www.dabeaz.com/python/UnderstandingGIL.pdf">Python GIL Explained — David Beazley</a></li></ul>
 
       </div>
     </div>

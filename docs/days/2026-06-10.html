@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-10</span>
     <h1>Wednesday, June 10, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1292,6 +1292,238 @@ Three cases when at node curr:
 <p>就像学校里火灾演习：有人喊"着火了"，你不要自己冲过去抢着灭火——你要先通知老师（沟通），让大家按序撤离（缓解影响），然后再找是哪个同学在厕所抽烟（根因）。领导力是让每个人都知道该做什么，而不是自己一个人当消防员。</p>
 
 <p><em>Like a fire drill: don't be the lone hero with the extinguisher. First alert others (communicate), evacuate (mitigate), then find the cause. Leadership means everyone knows their role, not one person does everything alone.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Day 62 — Python Craft / 前端 (Python Craft)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Day 62 — Python Craft / 前端 (Python Craft)</h1>
+
+<p>🎨 <strong>Python Craft</strong> · Day 62 · Design Patterns Week 4</p>
+
+<hr/>
+
+<h2>Command Pattern — Undo/Redo, Task Queues</h2>
+
+<blockquote><strong>命令模式 / Command Pattern</strong> — 把操作封装成对象，让你能排队、记录、撤销、重放。</blockquote>
+
+<hr/>
+
+<h3>真实场景 / Real-World Scenario</h3>
+
+<p>你在做一个文本编辑器（或图像编辑器），需要：</p>
+<ul><li><strong>Ctrl+Z</strong> 撤销最后一步操作</li><li><strong>Ctrl+Y</strong> 重做</li><li><strong>宏录制</strong> — 把一系列操作保存为宏，一键重放</li><li><strong>操作日志</strong> — 记录用户做了什么，用于 audit 或 replay</li></ul>
+
+<p><em>You're building a text editor. Users expect Undo, Redo, macro recording, and audit logs. All these features have one thing in common: treating operations as first-class objects.</em></p>
+
+<hr/>
+
+<h3>核心结构 / Core Structure</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;from typing import Optional&#10;import copy&#10;&#10;# ─── Command Interface ───────────────────────────────────────────&#10;class Command(ABC):&#10;    @abstractmethod&#10;    def execute(self) -&gt; None:&#10;        &quot;&quot;&quot;执行操作 / Perform the operation&quot;&quot;&quot;&#10;        pass&#10;    &#10;    @abstractmethod&#10;    def undo(self) -&gt; None:&#10;        &quot;&quot;&quot;撤销操作 / Reverse the operation&quot;&quot;&quot;&#10;        pass&#10;    &#10;    def redo(self) -&gt; None:&#10;        &quot;&quot;&quot;重做 = 再次执行 / Redo = re-execute (default)&quot;&quot;&quot;&#10;        self.execute()&#10;&#10;# ─── Receiver: The actual state being modified ──────────────────&#10;class TextDocument:&#10;    def __init__(self):&#10;        self.content = &quot;&quot;&#10;    &#10;    def insert(self, pos: int, text: str) -&gt; None:&#10;        self.content = self.content[:pos] + text + self.content[pos:]&#10;    &#10;    def delete(self, pos: int, length: int) -&gt; None:&#10;        self.content = self.content[:pos] + self.content[pos + length:]&#10;    &#10;    def __repr__(self):&#10;        return f'Document(&quot;{self.content}&quot;)'&#10;&#10;# ─── Concrete Commands ───────────────────────────────────────────&#10;class InsertCommand(Command):&#10;    def __init__(self, doc: TextDocument, pos: int, text: str):&#10;        self.doc = doc&#10;        self.pos = pos&#10;        self.text = text&#10;    &#10;    def execute(self) -&gt; None:&#10;        self.doc.insert(self.pos, self.text)&#10;    &#10;    def undo(self) -&gt; None:&#10;        self.doc.delete(self.pos, len(self.text))&#10;&#10;class DeleteCommand(Command):&#10;    def __init__(self, doc: TextDocument, pos: int, length: int):&#10;        self.doc = doc&#10;        self.pos = pos&#10;        self.length = length&#10;        self._deleted_text = &quot;&quot;  # Store for undo&#10;    &#10;    def execute(self) -&gt; None:&#10;        # Capture the text BEFORE deleting (needed for undo)&#10;        self._deleted_text = self.doc.content[self.pos:self.pos + self.length]&#10;        self.doc.delete(self.pos, self.length)&#10;    &#10;    def undo(self) -&gt; None:&#10;        self.doc.insert(self.pos, self._deleted_text)&#10;&#10;# ─── Invoker: Manages command history ────────────────────────────&#10;class CommandHistory:&#10;    def __init__(self):&#10;        self._history: list[Command] = []   # Undo stack&#10;        self._redo_stack: list[Command] = []&#10;    &#10;    def execute(self, command: Command) -&gt; None:&#10;        command.execute()&#10;        self._history.append(command)&#10;        self._redo_stack.clear()  # New action clears redo history&#10;    &#10;    def undo(self) -&gt; bool:&#10;        if not self._history:&#10;            return False&#10;        command = self._history.pop()&#10;        command.undo()&#10;        self._redo_stack.append(command)&#10;        return True&#10;    &#10;    def redo(self) -&gt; bool:&#10;        if not self._redo_stack:&#10;            return False&#10;        command = self._redo_stack.pop()&#10;        command.redo()&#10;        self._history.append(command)&#10;        return True&#10;&#10;# ─── Usage Demo ──────────────────────────────────────────────────&#10;doc = TextDocument()&#10;history = CommandHistory()&#10;&#10;history.execute(InsertCommand(doc, 0, &quot;Hello&quot;))&#10;print(doc)  # Document(&quot;Hello&quot;)&#10;&#10;history.execute(InsertCommand(doc, 5, &quot; World&quot;))&#10;print(doc)  # Document(&quot;Hello World&quot;)&#10;&#10;history.execute(DeleteCommand(doc, 5, 6))&#10;print(doc)  # Document(&quot;Hello&quot;)&#10;&#10;history.undo()&#10;print(doc)  # Document(&quot;Hello World&quot;)  ← undo delete&#10;&#10;history.undo()&#10;print(doc)  # Document(&quot;Hello&quot;)        ← undo insert&#10;&#10;history.redo()&#10;print(doc)  # Document(&quot;Hello World&quot;)  ← redo insert">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Optional
+<span style="color:#c678dd;">import</span> copy
+
+<span style="color:#5c6370;"># ─── Command Interface ───────────────────────────────────────────</span>
+<span style="color:#c678dd;">class</span> Command(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> execute(self) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#e5c07b;">"""执行操作 / Perform the operation"""</span>
+        <span style="color:#c678dd;">pass</span>
+    
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> undo(self) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#e5c07b;">"""撤销操作 / Reverse the operation"""</span>
+        <span style="color:#c678dd;">pass</span>
+    
+    <span style="color:#c678dd;">def</span> redo(self) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#e5c07b;">"""重做 = 再次执行 / Redo = re-execute (default)"""</span>
+        self.execute()
+
+<span style="color:#5c6370;"># ─── Receiver: The actual state being modified ──────────────────</span>
+<span style="color:#c678dd;">class</span> TextDocument:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.content = <span style="color:#e5c07b;">""</span>
+    
+    <span style="color:#c678dd;">def</span> insert(self, pos: int, text: str) -&gt; <span style="color:#c678dd;">None</span>:
+        self.content = self.content[:pos] + text + self.content[pos:]
+    
+    <span style="color:#c678dd;">def</span> delete(self, pos: int, length: int) -&gt; <span style="color:#c678dd;">None</span>:
+        self.content = self.content[:pos] + self.content[pos + length:]
+    
+    <span style="color:#c678dd;">def</span> __repr__(self):
+        <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">'Document("{self.content}")'</span>
+
+<span style="color:#5c6370;"># ─── Concrete Commands ───────────────────────────────────────────</span>
+<span style="color:#c678dd;">class</span> InsertCommand(Command):
+    <span style="color:#c678dd;">def</span> __init__(self, doc: TextDocument, pos: int, text: str):
+        self.doc = doc
+        self.pos = pos
+        self.text = text
+    
+    <span style="color:#c678dd;">def</span> execute(self) -&gt; <span style="color:#c678dd;">None</span>:
+        self.doc.insert(self.pos, self.text)
+    
+    <span style="color:#c678dd;">def</span> undo(self) -&gt; <span style="color:#c678dd;">None</span>:
+        self.doc.delete(self.pos, len(self.text))
+
+<span style="color:#c678dd;">class</span> DeleteCommand(Command):
+    <span style="color:#c678dd;">def</span> __init__(self, doc: TextDocument, pos: int, length: int):
+        self.doc = doc
+        self.pos = pos
+        self.length = length
+        self._deleted_text = <span style="color:#e5c07b;">""</span>  <span style="color:#5c6370;"># Store for undo</span>
+    
+    <span style="color:#c678dd;">def</span> execute(self) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#5c6370;"># Capture the text BEFORE deleting (needed for undo)</span>
+        self._deleted_text = self.doc.content[self.pos:self.pos + self.length]
+        self.doc.delete(self.pos, self.length)
+    
+    <span style="color:#c678dd;">def</span> undo(self) -&gt; <span style="color:#c678dd;">None</span>:
+        self.doc.insert(self.pos, self._deleted_text)
+
+<span style="color:#5c6370;"># ─── Invoker: Manages command history ────────────────────────────</span>
+<span style="color:#c678dd;">class</span> CommandHistory:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._history: list[Command] = []   <span style="color:#5c6370;"># Undo stack</span>
+        self._redo_stack: list[Command] = []
+    
+    <span style="color:#c678dd;">def</span> execute(self, command: Command) -&gt; <span style="color:#c678dd;">None</span>:
+        command.execute()
+        self._history.append(command)
+        self._redo_stack.clear()  <span style="color:#5c6370;"># New action clears redo history</span>
+    
+    <span style="color:#c678dd;">def</span> undo(self) -&gt; bool:
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> self._history:
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>
+        command = self._history.pop()
+        command.undo()
+        self._redo_stack.append(command)
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>
+    
+    <span style="color:#c678dd;">def</span> redo(self) -&gt; bool:
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> self._redo_stack:
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>
+        command = self._redo_stack.pop()
+        command.redo()
+        self._history.append(command)
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>
+
+<span style="color:#5c6370;"># ─── Usage Demo ──────────────────────────────────────────────────</span>
+doc = TextDocument()
+history = CommandHistory()
+
+history.execute(InsertCommand(doc, <span style="color:#56b6c2;">0</span>, <span style="color:#e5c07b;">"Hello"</span>))
+print(doc)  <span style="color:#5c6370;"># Document("Hello")</span>
+
+history.execute(InsertCommand(doc, <span style="color:#56b6c2;">5</span>, <span style="color:#e5c07b;">" World"</span>))
+print(doc)  <span style="color:#5c6370;"># Document("Hello World")</span>
+
+history.execute(DeleteCommand(doc, <span style="color:#56b6c2;">5</span>, <span style="color:#56b6c2;">6</span>))
+print(doc)  <span style="color:#5c6370;"># Document("Hello")</span>
+
+history.undo()
+print(doc)  <span style="color:#5c6370;"># Document("Hello World")  ← undo delete</span>
+
+history.undo()
+print(doc)  <span style="color:#5c6370;"># Document("Hello")        ← undo insert</span>
+
+history.redo()
+print(doc)  <span style="color:#5c6370;"># Document("Hello World")  ← redo insert</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>进阶：Task Queue 应用 / Advanced: Task Queue Pattern</h3>
+
+<p>Command Pattern 非常适合<strong>任务队列</strong>——把操作序列化后存到 Redis，worker 异步执行：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import json&#10;from dataclasses import dataclass&#10;from typing import Any&#10;&#10;@dataclass&#10;class SerializableCommand:&#10;    &quot;&quot;&quot;Commands that can be queued in Redis / Celery&quot;&quot;&quot;&#10;    command_type: str&#10;    payload: dict&#10;    &#10;    def to_json(self) -&gt; str:&#10;        return json.dumps({&quot;type&quot;: self.command_type, &quot;payload&quot;: self.payload})&#10;    &#10;    @classmethod&#10;    def from_json(cls, data: str) -&gt; &quot;SerializableCommand&quot;:&#10;        d = json.loads(data)&#10;        return cls(d[&quot;type&quot;], d[&quot;payload&quot;])&#10;&#10;# Queue a command&#10;cmd = SerializableCommand(&quot;send_email&quot;, {&quot;to&quot;: &quot;user@example.com&quot;, &quot;subject&quot;: &quot;Hi&quot;})&#10;redis_client.lpush(&quot;task_queue&quot;, cmd.to_json())&#10;&#10;# Worker pops and executes&#10;raw = redis_client.brpop(&quot;task_queue&quot;, timeout=5)&#10;if raw:&#10;    cmd = SerializableCommand.from_json(raw[1])&#10;    execute_command(cmd)  # dispatch by cmd.command_type">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> json
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Any
+
+@dataclass
+<span style="color:#c678dd;">class</span> SerializableCommand:
+    <span style="color:#e5c07b;">"""Commands that can be queued in Redis / Celery"""</span>
+    command_type: str
+    payload: dict
+    
+    <span style="color:#c678dd;">def</span> to_json(self) -&gt; str:
+        <span style="color:#c678dd;">return</span> json.dumps({<span style="color:#e5c07b;">"type"</span>: self.command_type, <span style="color:#e5c07b;">"payload"</span>: self.payload})
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> from_json(cls, data: str) -&gt; <span style="color:#e5c07b;">"SerializableCommand"</span>:
+        d = json.loads(data)
+        <span style="color:#c678dd;">return</span> cls(d[<span style="color:#e5c07b;">"type"</span>], d[<span style="color:#e5c07b;">"payload"</span>])
+
+<span style="color:#5c6370;"># Queue a command</span>
+cmd = SerializableCommand(<span style="color:#e5c07b;">"send_email"</span>, {<span style="color:#e5c07b;">"to"</span>: <span style="color:#e5c07b;">"user@example.com"</span>, <span style="color:#e5c07b;">"subject"</span>: <span style="color:#e5c07b;">"Hi"</span>})
+redis_client.lpush(<span style="color:#e5c07b;">"task_queue"</span>, cmd.to_json())
+
+<span style="color:#5c6370;"># Worker pops and executes</span>
+raw = redis_client.brpop(<span style="color:#e5c07b;">"task_queue"</span>, timeout=<span style="color:#56b6c2;">5</span>)
+<span style="color:#c678dd;">if</span> raw:
+    cmd = SerializableCommand.from_json(raw[<span style="color:#56b6c2;">1</span>])
+    execute_command(cmd)  <span style="color:#5c6370;"># dispatch by cmd.command_type</span></code></pre>
+</div>
+
+<p><strong>真实世界用例 / Real-world uses:</strong></p>
+<ul><li>Celery task serialization</li><li>Event sourcing (每条命令 = 一个事件)</li><li>Database migration rollback scripts</li><li>Game engine (replay systems)</li></ul>
+
+<hr/>
+
+<h3>❌ vs ✅ 常见错误</h3>
+
+<p><strong>❌ 直接在 UI handler 里写逻辑:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 耦合紧，无法 undo/redo&#10;def on_click_delete():&#10;    doc.delete(cursor_pos, selected_len)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 耦合紧，无法 undo/redo</span>
+<span style="color:#c678dd;">def</span> on_click_delete():
+    doc.delete(cursor_pos, selected_len)</code></pre>
+</div>
+
+<p><strong>✅ 封装为 Command:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def on_click_delete():&#10;    history.execute(DeleteCommand(doc, cursor_pos, selected_len))">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> on_click_delete():
+    history.execute(DeleteCommand(doc, cursor_pos, selected_len))</code></pre>
+</div>
+
+<hr/>
+
+<h3>When to Use / When NOT to Use</h3>
+
+<p><strong>✅ 用 Command Pattern 当：</strong></p>
+<ul><li>需要 Undo/Redo</li><li>需要操作队列或延迟执行</li><li>需要 audit log / replay</li><li>操作需要参数化（不同配置执行同类操作）</li></ul>
+
+<p><strong>❌ 不用当：</strong></p>
+<ul><li>操作简单且一次性（过度设计）</li><li>操作不可逆且不需要撤销（比如发邮件，你不能"取消发送"）</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://refactoring.guru/design-patterns/command">Refactoring Guru — Command Pattern</a></li><li><a href="https://realpython.com/python-command-pattern/">Command Pattern in Python — Real Python</a></li><li><a href="https://martinfowler.com/eaaDev/EventSourcing.html">Event Sourcing + Command Pattern — Martin Fowler</a></li></ul>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>想象一个遥控器：每个按钮就是一个命令对象（InsertCommand、DeleteCommand）。遥控器（CommandHistory）记住你按过哪些按钮，按"返回"就能把最后一个操作倒放。这就是所有文字编辑器 Ctrl+Z 的工作原理！</p>
+
+<p><em>Think of a TV remote: each button is a Command object. The remote (history) remembers which buttons you pressed. Press "Back" to replay the last command in reverse. That's literally how Ctrl+Z works in every text editor!</em></p>
 
       </div>
     </div>

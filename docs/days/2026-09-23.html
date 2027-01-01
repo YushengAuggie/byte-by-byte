@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-23</span>
     <h1>Wednesday, September 23, 2026</h1>
     <div class="page-header-meta">
-      <span>5 sections</span>
+      <span>6 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1097,6 +1097,156 @@ dp[12] = 3  # 10+1+1 ✅</code></pre>
 
 <h2>🧒 ELI5</h2>
 <p>老房子要改建，但6个月太紧。聪明的做法是：先搞清楚房子有多破（评估），选一间最独立的房间先改（Strangler），再跟房东说"这6个月我们能改3间，不是全部"——带着数据谈，不是硬说不行。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — 综合 Day 51: Python 异步全栈 — asyncio + aiohttp + 生产模式</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — 综合 Day 51: Python 异步全栈 — asyncio + aiohttp + 生产模式</h1>
+
+<blockquote><strong>综合模式 / Synthesis Mode:</strong> 之前覆盖了 threading、multiprocessing、asyncio 基础与进阶、gRPC、WebSocket、连接池等。今天综合串联：<strong>生产级异步 Python 服务架构</strong>。</blockquote>
+
+<hr/>
+
+<h2>现实场景 / Real Scenario</h2>
+
+<p>你要写一个后端服务：同时处理数百个并发 API 请求，每个请求需要查询外部 HTTP API + Redis + DB。</p>
+<p>同步写法？慢成灾。多线程？GIL 限制。<strong>正确答案：asyncio + aiohttp + 连接池。</strong></p>
+
+<hr/>
+
+<h2>把之前学的串联起来</h2>
+
+<div class="diagram-block">Day 48: asyncio basics        → event loop, coroutine, await
+Day 49: asyncio patterns      → gather, Semaphore, Queue  
+Day 51: WSGI/ASGI             → how web servers handle async requests
+Day 77: context managers      → async with, async for
+Day 78: connection pooling     → aiohttp.ClientSession, asyncpg pool</div>
+
+<p>今天把这些拼成一个<strong>完整的生产异步服务</strong>。</p>
+
+<hr/>
+
+<h2>完整示例：并发 API 聚合服务</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;import asyncpg&#10;import time&#10;from contextlib import asynccontextmanager&#10;&#10;# ─── Connection Pool Manager ───────────────────────────────────────────&#10;class AppState:&#10;    &quot;&quot;&quot;Shared state with connection pools (init once, share everywhere)&quot;&quot;&quot;&#10;    def __init__(self):&#10;        self.http_session: aiohttp.ClientSession | None = None&#10;        self.db_pool: asyncpg.Pool | None = None&#10;&#10;@asynccontextmanager&#10;async def lifespan(app_state: AppState):&#10;    &quot;&quot;&quot;ASGI lifespan: init pools on startup, cleanup on shutdown&quot;&quot;&quot;&#10;    # Startup&#10;    app_state.http_session = aiohttp.ClientSession(&#10;        timeout=aiohttp.ClientTimeout(total=10),&#10;        connector=aiohttp.TCPConnector(limit=100)  # max 100 concurrent connections&#10;    )&#10;    app_state.db_pool = await asyncpg.create_pool(&#10;        dsn=&quot;postgresql://user:pass@localhost/db&quot;,&#10;        min_size=5,&#10;        max_size=20&#10;    )&#10;    print(&quot;✅ Pools initialized&quot;)&#10;    &#10;    yield  # app runs here&#10;    &#10;    # Shutdown&#10;    await app_state.http_session.close()&#10;    await app_state.db_pool.close()&#10;    print(&quot;✅ Pools closed&quot;)&#10;&#10;# ─── Semaphore-limited concurrent fetcher ──────────────────────────────&#10;async def fetch_with_limit(&#10;    session: aiohttp.ClientSession,&#10;    url: str,&#10;    sem: asyncio.Semaphore&#10;) -&gt; dict:&#10;    async with sem:  # max N concurrent requests at a time&#10;        async with session.get(url) as resp:&#10;            return await resp.json()&#10;&#10;async def fetch_many(session: aiohttp.ClientSession, urls: list[str]) -&gt; list[dict]:&#10;    sem = asyncio.Semaphore(20)  # rate limit: 20 concurrent&#10;    tasks = [fetch_with_limit(session, url, sem) for url in urls]&#10;    results = await asyncio.gather(*tasks, return_exceptions=True)&#10;    # Filter out exceptions&#10;    return [r for r in results if not isinstance(r, Exception)]&#10;&#10;# ─── DB query with pool ─────────────────────────────────────────────────&#10;async def get_users_from_db(pool: asyncpg.Pool, user_ids: list[int]) -&gt; list[dict]:&#10;    async with pool.acquire() as conn:  # borrow connection from pool&#10;        rows = await conn.fetch(&#10;            &quot;SELECT id, name FROM users WHERE id = ANY($1)&quot;,&#10;            user_ids&#10;        )&#10;        return [dict(r) for r in rows]&#10;&#10;# ─── Aggregator: parallel HTTP + DB ────────────────────────────────────&#10;async def aggregate_user_data(state: AppState, user_ids: list[int]):&#10;    urls = [f&quot;https://api.example.com/scores/{uid}&quot; for uid in user_ids]&#10;    &#10;    # Run HTTP fetches and DB query concurrently&#10;    scores_task = fetch_many(state.http_session, urls)&#10;    users_task = get_users_from_db(state.db_pool, user_ids)&#10;    &#10;    scores, users = await asyncio.gather(scores_task, users_task)&#10;    return {&quot;users&quot;: users, &quot;scores&quot;: scores}">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+<span style="color:#c678dd;">import</span> asyncpg
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> contextlib <span style="color:#c678dd;">import</span> asynccontextmanager
+
+<span style="color:#5c6370;"># ─── Connection Pool Manager ───────────────────────────────────────────</span>
+<span style="color:#c678dd;">class</span> AppState:
+    <span style="color:#e5c07b;">"""Shared state with connection pools (init once, share everywhere)"""</span>
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.http_session: aiohttp.ClientSession | <span style="color:#c678dd;">None</span> = <span style="color:#c678dd;">None</span>
+        self.db_pool: asyncpg.Pool | <span style="color:#c678dd;">None</span> = <span style="color:#c678dd;">None</span>
+
+@asynccontextmanager
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> lifespan(app_state: AppState):
+    <span style="color:#e5c07b;">"""ASGI lifespan: init pools on startup, cleanup on shutdown"""</span>
+    <span style="color:#5c6370;"># Startup</span>
+    app_state.http_session = aiohttp.ClientSession(
+        timeout=aiohttp.ClientTimeout(total=<span style="color:#56b6c2;">10</span>),
+        connector=aiohttp.TCPConnector(limit=<span style="color:#56b6c2;">100</span>)  <span style="color:#5c6370;"># max 100 concurrent connections</span>
+    )
+    app_state.db_pool = <span style="color:#c678dd;">await</span> asyncpg.create_pool(
+        dsn=<span style="color:#e5c07b;">"postgresql://user:pass@localhost/db"</span>,
+        min_size=<span style="color:#56b6c2;">5</span>,
+        max_size=<span style="color:#56b6c2;">20</span>
+    )
+    print(<span style="color:#e5c07b;">"✅ Pools initialized"</span>)
+    
+    <span style="color:#c678dd;">yield</span>  <span style="color:#5c6370;"># app runs here</span>
+    
+    <span style="color:#5c6370;"># Shutdown</span>
+    <span style="color:#c678dd;">await</span> app_state.http_session.close()
+    <span style="color:#c678dd;">await</span> app_state.db_pool.close()
+    print(<span style="color:#e5c07b;">"✅ Pools closed"</span>)
+
+<span style="color:#5c6370;"># ─── Semaphore-limited concurrent fetcher ──────────────────────────────</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_with_limit(
+    session: aiohttp.ClientSession,
+    url: str,
+    sem: asyncio.Semaphore
+) -&gt; dict:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> sem:  <span style="color:#5c6370;"># max N concurrent requests at a time</span>
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> resp:
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> resp.json()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_many(session: aiohttp.ClientSession, urls: list[str]) -&gt; list[dict]:
+    sem = asyncio.Semaphore(<span style="color:#56b6c2;">20</span>)  <span style="color:#5c6370;"># rate limit: 20 concurrent</span>
+    tasks = [fetch_with_limit(session, url, sem) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+    results = <span style="color:#c678dd;">await</span> asyncio.gather(*tasks, return_exceptions=<span style="color:#c678dd;">True</span>)
+    <span style="color:#5c6370;"># Filter out exceptions</span>
+    <span style="color:#c678dd;">return</span> [r <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> results <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> isinstance(r, Exception)]
+
+<span style="color:#5c6370;"># ─── DB query with pool ─────────────────────────────────────────────────</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> get_users_from_db(pool: asyncpg.Pool, user_ids: list[int]) -&gt; list[dict]:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> pool.acquire() <span style="color:#c678dd;">as</span> conn:  <span style="color:#5c6370;"># borrow connection from pool</span>
+        rows = <span style="color:#c678dd;">await</span> conn.fetch(
+            <span style="color:#e5c07b;">"SELECT id, name FROM users WHERE id = ANY($1)"</span>,
+            user_ids
+        )
+        <span style="color:#c678dd;">return</span> [dict(r) <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> rows]
+
+<span style="color:#5c6370;"># ─── Aggregator: parallel HTTP + DB ────────────────────────────────────</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> aggregate_user_data(state: AppState, user_ids: list[int]):
+    urls = [f<span style="color:#e5c07b;">"https://api.example.com/scores/{uid}"</span> <span style="color:#c678dd;">for</span> uid <span style="color:#c678dd;">in</span> user_ids]
+    
+    <span style="color:#5c6370;"># Run HTTP fetches and DB query concurrently</span>
+    scores_task = fetch_many(state.http_session, urls)
+    users_task = get_users_from_db(state.db_pool, user_ids)
+    
+    scores, users = <span style="color:#c678dd;">await</span> asyncio.gather(scores_task, users_task)
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"users"</span>: users, <span style="color:#e5c07b;">"scores"</span>: scores}</code></pre>
+</div>
+
+<hr/>
+
+<h2>性能对比 / Performance Comparison</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="同步顺序调用 10 个 API（每个 100ms）：&#10;  total = 10 × 100ms = 1000ms  ❌&#10;&#10;asyncio.gather 并发：&#10;  total ≈ 100ms (all run simultaneously)  ✅&#10;&#10;asyncio + Semaphore(3)：&#10;  total ≈ ceil(10/3) × 100ms ≈ 400ms  ✅ (rate-limited but still fast)">Copy</button>
+  <pre><code class="language-text">同步顺序调用 10 个 API（每个 100ms）：
+  total = 10 × 100ms = 1000ms  ❌
+
+asyncio.gather 并发：
+  total ≈ 100ms (all run simultaneously)  ✅
+
+asyncio + Semaphore(3)：
+  total ≈ ceil(10/3) × 100ms ≈ 400ms  ✅ (rate-limited but still fast)</code></pre>
+</div>
+
+<hr/>
+
+<h2>生产关键点</h2>
+
+<table><thead><tr><th>反模式 ❌</th><th>正确做法 ✅</th></tr></thead><tbody><tr><td>每次请求创建新 <code>aiohttp.ClientSession</code></td><td>全局单例，生命周期管理</td></tr><tr><td><code>asyncio.sleep</code> 在同步代码里</td><td>用 <code>time.sleep</code> 会阻塞事件循环！用 <code>asyncio.sleep</code></td></tr><tr><td>无限并发 <code>gather</code></td><td>用 <code>Semaphore</code> 限制并发数</td></tr><tr><td>忘记关闭连接池</td><td>用 <code>asynccontextmanager</code> 或 ASGI lifespan</td></tr><tr><td>在 async 函数里调用同步阻塞 IO</td><td>用 <code>loop.run_in_executor</code> 包装</td></tr></tbody></table>
+
+<hr/>
+
+<h2>一句话总结</h2>
+
+<blockquote><strong>asyncio + 连接池 + Semaphore = 生产级 Python 异步服务的三件套。</strong></blockquote>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.aiohttp.org/en/stable/client_advanced.html — aiohttp 连接池与 Session 管理</li><li>https://magicstack.github.io/asyncpg/current/ — asyncpg 高性能 PostgreSQL 异步驱动</li><li>https://fastapi.tiangolo.com/async/ — FastAPI 异步最佳实践</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>同步代码像一个收银员一次只服务一位顾客；asyncio 像一个收银员在等一个顾客刷卡时，同时帮下一个顾客扫码——等待的时间不浪费了。连接池是"提前备好的收银台"，不用每次开关。</p>
 
       </div>
     </div>

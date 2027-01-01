@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-06</span>
     <h1>Thursday, August 6, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1129,6 +1129,168 @@ X O X X        X O X X  ← border-connected O stays</div>
 <h3>🧒 ELI5</h3>
 <p>有人不喜欢用新工具，因为他们担心新工具会让自己显得不重要。聪明的做法是让他们成为新工具标准的制定者，而不是强迫他们使用。</p>
 <p><em>Someone resists new tools because they fear becoming irrelevant. Smart move: make them the standards-setter for those tools, not a target of change.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Python Craft — Day 109</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Python Craft — Day 109</h1>
+<h2>DNS Resolution in Python — socket.getaddrinfo</h2>
+
+<hr/>
+
+<h3>🌍 真实场景 / Real-World Scenario</h3>
+
+<p>你在做一个服务健康检查系统，需要验证域名是否能正确解析、解析到哪些 IP，以及同时支持 IPv4 和 IPv6。你的同事直接用 <code>socket.gethostbyname()</code>，但在生产环境遇到了只返回一个 IP、IPv6 不支持的问题。</p>
+
+<p><em>Building a service health checker: you need to verify domain resolution, which IPs it resolves to, and support both IPv4/IPv6. Your colleague used <code>socket.gethostbyname()</code> but hit production issues — only one IP returned, no IPv6 support.</em></p>
+
+<hr/>
+
+<h3>🐛 常见错误 → 正确做法 / Common Mistake → Correct Approach</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Bad: gethostbyname only returns one IPv4 address&#10;import socket&#10;ip = socket.gethostbyname(&quot;google.com&quot;)&#10;print(ip)  # &quot;142.250.80.46&quot; — misses ALL other IPs and IPv6&#10;&#10;# ✅ Good: getaddrinfo returns all address info&#10;import socket&#10;&#10;results = socket.getaddrinfo(&#10;    &quot;google.com&quot;,  # host&#10;    443,           # port (0 for any)&#10;    socket.AF_UNSPEC,       # address family: both IPv4 and IPv6&#10;    socket.SOCK_STREAM,     # socket type: TCP&#10;)&#10;&#10;for family, type_, proto, canonname, sockaddr in results:&#10;    addr, port = sockaddr[0], sockaddr[1]&#10;    family_name = &quot;IPv4&quot; if family == socket.AF_INET else &quot;IPv6&quot;&#10;    print(f&quot;{family_name}: {addr}:{port}&quot;)&#10;&#10;# Output:&#10;# IPv4: 142.250.80.46:443&#10;# IPv4: 142.250.80.142:443&#10;# IPv6: 2607:f8b0:4004:c08::8a:443&#10;# IPv6: 2607:f8b0:4004:c08::66:443">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Bad: gethostbyname only returns one IPv4 address</span>
+<span style="color:#c678dd;">import</span> socket
+ip = socket.gethostbyname(<span style="color:#e5c07b;">"google.com"</span>)
+print(ip)  <span style="color:#5c6370;"># "142.250.80.46" — misses ALL other IPs and IPv6</span>
+
+<span style="color:#5c6370;"># ✅ Good: getaddrinfo returns all address info</span>
+<span style="color:#c678dd;">import</span> socket
+
+results = socket.getaddrinfo(
+    <span style="color:#e5c07b;">"google.com"</span>,  <span style="color:#5c6370;"># host</span>
+    <span style="color:#56b6c2;">443</span>,           <span style="color:#5c6370;"># port (0 for any)</span>
+    socket.AF_UNSPEC,       <span style="color:#5c6370;"># address family: both IPv4 and IPv6</span>
+    socket.SOCK_STREAM,     <span style="color:#5c6370;"># socket type: TCP</span>
+)
+
+<span style="color:#c678dd;">for</span> family, type_, proto, canonname, sockaddr <span style="color:#c678dd;">in</span> results:
+    addr, port = sockaddr[<span style="color:#56b6c2;">0</span>], sockaddr[<span style="color:#56b6c2;">1</span>]
+    family_name = <span style="color:#e5c07b;">"IPv4"</span> <span style="color:#c678dd;">if</span> family == socket.AF_INET <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"IPv6"</span>
+    print(f<span style="color:#e5c07b;">"{family_name}: {addr}:{port}"</span>)
+
+<span style="color:#5c6370;"># Output:</span>
+<span style="color:#5c6370;"># IPv4: 142.250.80.46:443</span>
+<span style="color:#5c6370;"># IPv4: 142.250.80.142:443</span>
+<span style="color:#5c6370;"># IPv6: 2607:f8b0:4004:c08::8a:443</span>
+<span style="color:#5c6370;"># IPv6: 2607:f8b0:4004:c08::66:443</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🏗️ 实用封装 / Production-Ready Wrapper</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import socket&#10;from dataclasses import dataclass&#10;from typing import Literal&#10;&#10;@dataclass&#10;class DNSRecord:&#10;    family: Literal[&quot;IPv4&quot;, &quot;IPv6&quot;]&#10;    address: str&#10;    port: int&#10;&#10;def resolve_dns(&#10;    hostname: str,&#10;    port: int = 0,&#10;    family: socket.AddressFamily = socket.AF_UNSPEC,&#10;) -&gt; list[DNSRecord]:&#10;    &quot;&quot;&quot;&#10;    Resolve hostname to all matching addresses.&#10;    &#10;    Args:&#10;        hostname: Domain name to resolve&#10;        port: Port hint (0 = any)&#10;        family: AF_INET (IPv4 only), AF_INET6 (IPv6 only), AF_UNSPEC (both)&#10;    &quot;&quot;&quot;&#10;    try:&#10;        results = socket.getaddrinfo(hostname, port, family, socket.SOCK_STREAM)&#10;    except socket.gaierror as e:&#10;        raise ValueError(f&quot;DNS resolution failed for {hostname}: {e}&quot;)&#10;    &#10;    records = []&#10;    seen = set()&#10;    for af, *_, sockaddr in results:&#10;        addr = sockaddr[0]&#10;        if addr not in seen:&#10;            seen.add(addr)&#10;            records.append(DNSRecord(&#10;                family=&quot;IPv4&quot; if af == socket.AF_INET else &quot;IPv6&quot;,&#10;                address=addr,&#10;                port=sockaddr[1],&#10;            ))&#10;    return records&#10;&#10;# Usage:&#10;records = resolve_dns(&quot;google.com&quot;, port=443)&#10;for r in records:&#10;    print(f&quot;  {r.family}: {r.address}:{r.port}&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> socket
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Literal
+
+@dataclass
+<span style="color:#c678dd;">class</span> DNSRecord:
+    family: Literal[<span style="color:#e5c07b;">"IPv4"</span>, <span style="color:#e5c07b;">"IPv6"</span>]
+    address: str
+    port: int
+
+<span style="color:#c678dd;">def</span> resolve_dns(
+    hostname: str,
+    port: int = <span style="color:#56b6c2;">0</span>,
+    family: socket.AddressFamily = socket.AF_UNSPEC,
+) -&gt; list[DNSRecord]:
+    <span style="color:#e5c07b;">"""
+    Resolve hostname to all matching addresses.
+    
+    Args:
+        hostname: Domain name to resolve
+        port: Port hint (0 = any)
+        family: AF_INET (IPv4 only), AF_INET6 (IPv6 only), AF_UNSPEC (both)
+    """</span>
+    <span style="color:#c678dd;">try</span>:
+        results = socket.getaddrinfo(hostname, port, family, socket.SOCK_STREAM)
+    <span style="color:#c678dd;">except</span> socket.gaierror <span style="color:#c678dd;">as</span> e:
+        <span style="color:#c678dd;">raise</span> ValueError(f<span style="color:#e5c07b;">"DNS resolution failed for {hostname}: {e}"</span>)
+    
+    records = []
+    seen = set()
+    <span style="color:#c678dd;">for</span> af, *_, sockaddr <span style="color:#c678dd;">in</span> results:
+        addr = sockaddr[<span style="color:#56b6c2;">0</span>]
+        <span style="color:#c678dd;">if</span> addr <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> seen:
+            seen.add(addr)
+            records.append(DNSRecord(
+                family=<span style="color:#e5c07b;">"IPv4"</span> <span style="color:#c678dd;">if</span> af == socket.AF_INET <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"IPv6"</span>,
+                address=addr,
+                port=sockaddr[<span style="color:#56b6c2;">1</span>],
+            ))
+    <span style="color:#c678dd;">return</span> records
+
+<span style="color:#5c6370;"># Usage:</span>
+records = resolve_dns(<span style="color:#e5c07b;">"google.com"</span>, port=<span style="color:#56b6c2;">443</span>)
+<span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> records:
+    print(f<span style="color:#e5c07b;">"  {r.family}: {r.address}:{r.port}"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h3>🔍 getaddrinfo 返回值解析 / Return Value Breakdown</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# socket.getaddrinfo returns list of 5-tuples:&#10;# (family, type, proto, canonname, sockaddr)&#10;#&#10;# family:    AF_INET (2) = IPv4, AF_INET6 (10) = IPv6&#10;# type:      SOCK_STREAM (TCP), SOCK_DGRAM (UDP)&#10;# proto:     protocol number (usually 6=TCP, 17=UDP)&#10;# canonname: canonical name (only when AI_CANONNAME flag set)&#10;# sockaddr:  (address, port) for IPv4&#10;#            (address, port, flowinfo, scopeid) for IPv6">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># socket.getaddrinfo returns list of 5-tuples:</span>
+<span style="color:#5c6370;"># (family, type, proto, canonname, sockaddr)</span>
+<span style="color:#5c6370;">#</span>
+<span style="color:#5c6370;"># family:    AF_INET (2) = IPv4, AF_INET6 (10) = IPv6</span>
+<span style="color:#5c6370;"># type:      SOCK_STREAM (TCP), SOCK_DGRAM (UDP)</span>
+<span style="color:#5c6370;"># proto:     protocol number (usually 6=TCP, 17=UDP)</span>
+<span style="color:#5c6370;"># canonname: canonical name (only when AI_CANONNAME flag set)</span>
+<span style="color:#5c6370;"># sockaddr:  (address, port) for IPv4</span>
+<span style="color:#5c6370;">#            (address, port, flowinfo, scopeid) for IPv6</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>⚡ 高级用法 / Advanced: DNS Round-Trip Time</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import socket&#10;import time&#10;&#10;def dns_latency(hostname: str, samples: int = 3) -&gt; float:&#10;    &quot;&quot;&quot;Measure average DNS lookup time in milliseconds.&quot;&quot;&quot;&#10;    times = []&#10;    for _ in range(samples):&#10;        start = time.perf_counter()&#10;        socket.getaddrinfo(hostname, 0)&#10;        times.append((time.perf_counter() - start) * 1000)&#10;    return sum(times) / len(times)&#10;&#10;print(f&quot;google.com DNS latency: {dns_latency('google.com'):.1f}ms&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> socket
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#c678dd;">def</span> dns_latency(hostname: str, samples: int = <span style="color:#56b6c2;">3</span>) -&gt; float:
+    <span style="color:#e5c07b;">"""Measure average DNS lookup time in milliseconds."""</span>
+    times = []
+    <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(samples):
+        start = time.perf_counter()
+        socket.getaddrinfo(hostname, <span style="color:#56b6c2;">0</span>)
+        times.append((time.perf_counter() - start) * <span style="color:#56b6c2;">1000</span>)
+    <span style="color:#c678dd;">return</span> sum(times) / len(times)
+
+print(f<span style="color:#e5c07b;">"google.com DNS latency: {dns_latency('google.com'):.1f}ms"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h3>📊 When to Use / When NOT to Use</h3>
+
+<table><thead><tr><th>Use <code>getaddrinfo</code></th><th>Use alternatives</th></tr></thead><tbody><tr><td>Need both IPv4+IPv6</td><td>Need async DNS → <code>aiodns</code></td></tr><tr><td>Need all IPs for a domain</td><td>Need DNS record types (MX, TXT) → <code>dnspython</code></td></tr><tr><td>Health checks</td><td>Need DNSSEC validation → <code>unbound</code></td></tr><tr><td>Connecting to servers</td><td>Need DNS-over-HTTPS → <code>httpx</code> + DoH endpoint</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.python.org/3/library/socket.html#socket.getaddrinfo</li><li>https://docs.python.org/3/library/socket.html#notes-on-socket-timeouts</li><li>https://pypi.org/project/dnspython/</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p><code>gethostbyname</code> 就像问"google.com 住哪里？"，只给你一个地址。<code>getaddrinfo</code> 就像问"google.com 所有的门牌号都给我"，还告诉你哪些是普通地址(IPv4)，哪些是新式地址(IPv6)。</p>
+<p><em><code>gethostbyname</code> = "where does google.com live?" (one answer). <code>getaddrinfo</code> = "give me ALL addresses for google.com" including both old-style (IPv4) and new-style (IPv6) addresses.</em></p>
 
       </div>
     </div>

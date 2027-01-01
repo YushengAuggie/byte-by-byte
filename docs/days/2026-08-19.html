@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-19</span>
     <h1>Wednesday, August 19, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1170,6 +1170,147 @@ Staff Engineer Impact:
 <h3>🧒 ELI5</h3>
 <p>Senior 工程师是解题高手。Staff 工程师是出题人——他们定义什么问题值得解，然后让团队更聪明地解题。</p>
 <p>A Senior engineer is a great problem-solver. A Staff engineer is the one who defines which problems matter — and makes the whole team better at solving them.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft 综合 — CPython 字节码深度解析</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft 综合 — CPython 字节码深度解析</h1>
+<h1>Python Craft Synthesis — CPython Bytecode Deep Dive</h1>
+
+<blockquote>Day 114 · Synthesis Mode · Expert Phase</blockquote>
+
+<hr/>
+
+<h2>🐍 Python Craft</h2>
+
+<p><strong>你写的 Python 到底变成了什么？CPython 字节码实战</strong></p>
+<p><strong>What Does Your Python Actually Become? CPython Bytecode in Action</strong></p>
+
+<hr/>
+
+<h3>🎯 为什么要懂字节码？/ Why Care About Bytecode?</h3>
+
+<p>你优化了算法，换了数据结构，但函数还是慢。真正的瓶颈往往藏在 CPython 的执行层：字节码指令数、LOAD/STORE 开销、循环展开。懂字节码，才能做最后一公里优化。</p>
+
+<p>You've optimized the algorithm, changed data structures, but the function is still slow. Real bottlenecks often hide in CPython's execution layer: bytecode instruction count, LOAD/STORE overhead, loop unwinding. Understanding bytecode unlocks last-mile optimization.</p>
+
+<hr/>
+
+<h3>🔬 反汇编实战 / Disassembly in Action</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import dis&#10;&#10;# Example 1: 简单函数 / Simple function&#10;def add(a, b):&#10;    return a + b&#10;&#10;dis.dis(add)&#10;# Output:&#10;#   2           0 RESUME          0&#10;#   3           2 LOAD_FAST       0 (a)&#10;#               4 LOAD_FAST       1 (b)&#10;#               6 BINARY_OP      0 (+)&#10;#              10 RETURN_VALUE&#10;&#10;# Example 2: 列表推导 vs 循环 / List comprehension vs loop&#10;def loop_append(n):&#10;    result = []&#10;    for i in range(n):&#10;        result.append(i * 2)&#10;    return result&#10;&#10;def list_comp(n):&#10;    return [i * 2 for i in range(n)]&#10;&#10;# List comprehension generates a dedicated LIST_APPEND opcode&#10;# and avoids repeated LOAD_ATTR for &quot;append&quot; — that's why it's faster!&#10;&#10;# Example 3: 揭秘 global 为何比 local 慢&#10;x = 10  # global&#10;&#10;def use_global():&#10;    return x      # LOAD_GLOBAL (slower: dict lookup)&#10;&#10;def use_local():&#10;    x = 10&#10;    return x      # LOAD_FAST (faster: array index)&#10;&#10;# LOAD_FAST: index into frame's local array — O(1)&#10;# LOAD_GLOBAL: dict lookup in globals() — O(1) but higher constant&#10;&#10;import timeit&#10;print(timeit.timeit(use_global, number=10_000_000))  # ~0.6s&#10;print(timeit.timeit(use_local,  number=10_000_000))  # ~0.4s&#10;&#10;# 🚀 Optimization trick: cache globals as locals in hot loops&#10;def fast_math(data):&#10;    _sqrt = __import__('math').sqrt  # local binding = LOAD_FAST&#10;    return [_sqrt(x) for x in data]">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> dis
+
+<span style="color:#5c6370;"># Example 1: 简单函数 / Simple function</span>
+<span style="color:#c678dd;">def</span> add(a, b):
+    <span style="color:#c678dd;">return</span> a + b
+
+dis.dis(add)
+<span style="color:#5c6370;"># Output:</span>
+<span style="color:#5c6370;">#   2           0 RESUME          0</span>
+<span style="color:#5c6370;">#   3           2 LOAD_FAST       0 (a)</span>
+<span style="color:#5c6370;">#               4 LOAD_FAST       1 (b)</span>
+<span style="color:#5c6370;">#               6 BINARY_OP      0 (+)</span>
+<span style="color:#5c6370;">#              10 RETURN_VALUE</span>
+
+<span style="color:#5c6370;"># Example 2: 列表推导 vs 循环 / List comprehension vs loop</span>
+<span style="color:#c678dd;">def</span> loop_append(n):
+    result = []
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n):
+        result.append(i * <span style="color:#56b6c2;">2</span>)
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#c678dd;">def</span> list_comp(n):
+    <span style="color:#c678dd;">return</span> [i * <span style="color:#56b6c2;">2</span> <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n)]
+
+<span style="color:#5c6370;"># List comprehension generates a dedicated LIST_APPEND opcode</span>
+<span style="color:#5c6370;"># and avoids repeated LOAD_ATTR for "append" — that's why it's faster!</span>
+
+<span style="color:#5c6370;"># Example 3: 揭秘 global 为何比 local 慢</span>
+x = <span style="color:#56b6c2;">10</span>  <span style="color:#5c6370;"># global</span>
+
+<span style="color:#c678dd;">def</span> use_global():
+    <span style="color:#c678dd;">return</span> x      <span style="color:#5c6370;"># LOAD_GLOBAL (slower: dict lookup)</span>
+
+<span style="color:#c678dd;">def</span> use_local():
+    x = <span style="color:#56b6c2;">10</span>
+    <span style="color:#c678dd;">return</span> x      <span style="color:#5c6370;"># LOAD_FAST (faster: array index)</span>
+
+<span style="color:#5c6370;"># LOAD_FAST: index into frame's local array — O(1)</span>
+<span style="color:#5c6370;"># LOAD_GLOBAL: dict lookup in globals() — O(1) but higher constant</span>
+
+<span style="color:#c678dd;">import</span> timeit
+print(timeit.timeit(use_global, number=10_000_000))  <span style="color:#5c6370;"># ~0.6s</span>
+print(timeit.timeit(use_local,  number=10_000_000))  <span style="color:#5c6370;"># ~0.4s</span>
+
+<span style="color:#5c6370;"># 🚀 Optimization trick: cache globals as locals in hot loops</span>
+<span style="color:#c678dd;">def</span> fast_math(data):
+    _sqrt = __import__(<span style="color:#e5c07b;">'math'</span>).sqrt  <span style="color:#5c6370;"># local binding = LOAD_FAST</span>
+    <span style="color:#c678dd;">return</span> [_sqrt(x) <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> data]</code></pre>
+</div>
+
+<hr/>
+
+<h3>🧠 关键字节码指令速查 / Key Opcodes Reference</h3>
+
+<div class="diagram-block">LOAD_FAST    → local variable (fastest)
+LOAD_DEREF   → closure variable (medium)  
+LOAD_GLOBAL  → global/builtin (slower)
+LOAD_ATTR    → object attribute (slowest: __getattribute__)
+
+CALL_FUNCTION     → positional args only
+CALL_FUNCTION_KW  → with keyword args (extra overhead!)
+BUILD_LIST        → literal []  
+LIST_APPEND       → inside list comprehension (optimized)
+GET_ITER / FOR_ITER → for loop machinery</div>
+
+<hr/>
+
+<h3>📊 性能洞察 / Performance Insights</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Why &quot;x in set&quot; is faster than &quot;x in list&quot;&#10;# set:  LOAD_FAST + CONTAINS_OP (hash lookup O(1))&#10;# list: LOAD_FAST + CONTAINS_OP (linear scan O(n))&#10;&#10;# Why f-strings beat % formatting and .format()&#10;# f-string: FORMAT_VALUE + BUILD_STRING (single pass)&#10;# %:        binary operation + string parsing&#10;# .format(): CALL_FUNCTION overhead&#10;&#10;# Checking bytecode count as a proxy for speed:&#10;import dis&#10;f1 = lambda x: f&quot;hello {x}&quot;&#10;f2 = lambda x: &quot;hello %s&quot; % x&#10;print(len(list(dis.get_instructions(f1))))  # fewer instructions&#10;print(len(list(dis.get_instructions(f2))))  # more instructions">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Why "x in set" is faster than "x in list"</span>
+<span style="color:#5c6370;"># set:  LOAD_FAST + CONTAINS_OP (hash lookup O(1))</span>
+<span style="color:#5c6370;"># list: LOAD_FAST + CONTAINS_OP (linear scan O(n))</span>
+
+<span style="color:#5c6370;"># Why f-strings beat % formatting and .format()</span>
+<span style="color:#5c6370;"># f-string: FORMAT_VALUE + BUILD_STRING (single pass)</span>
+<span style="color:#5c6370;"># %:        binary operation + string parsing</span>
+<span style="color:#5c6370;"># .format(): CALL_FUNCTION overhead</span>
+
+<span style="color:#5c6370;"># Checking bytecode count as a proxy for speed:</span>
+<span style="color:#c678dd;">import</span> dis
+f1 = <span style="color:#c678dd;">lambda</span> x: f<span style="color:#e5c07b;">"hello {x}"</span>
+f2 = <span style="color:#c678dd;">lambda</span> x: <span style="color:#e5c07b;">"hello %s"</span> % x
+print(len(list(dis.get_instructions(f1))))  <span style="color:#5c6370;"># fewer instructions</span>
+print(len(list(dis.get_instructions(f2))))  <span style="color:#5c6370;"># more instructions</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🔗 综合联系 / Synthesis Connections</h3>
+
+<table><thead><tr><th>已学概念</th><th>字节码联系</th></tr></thead><tbody><tr><td>GIL (Day 46)</td><td>GIL 在字节码执行边界释放 (每 sys.getswitchinterval() 次)</td></tr><tr><td>asyncio (Day 48)</td><td>SEND opcode + coroutine frame suspension</td></tr><tr><td>generators (Day 98)</td><td>YIELD_VALUE + frame state saved on heap</td></tr><tr><td>lru_cache (Day 101)</td><td>绕过 Python 字节码，C 级别缓存</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.python.org/3/library/dis.html</li><li>https://devguide.python.org/internals/compiler/</li><li>https://realpython.com/cpython-source-code-guide/</li><li>https://github.com/python/cpython/blob/main/Python/ceval.c</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>你写的 Python 代码就像乐谱。CPython 是乐手，会先把乐谱翻译成简单的"字节码音符"，然后一个个演奏。懂了这些音符，你就知道哪些写法让乐手演奏得更顺畅。</p>
+<p>Your Python is like sheet music. CPython translates it into simple "bytecode notes" then plays them one by one. Understanding these notes tells you which code makes the musician play faster.</p>
 
       </div>
     </div>

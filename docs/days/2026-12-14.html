@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-14</span>
     <h1>Monday, December 14, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1122,6 +1122,158 @@ i=1: intervals[1][0]=5 &lt; intervals[0][1]=30 → 重叠! return False ✅</div
 <p>如果你发现楼梯有个松动的台阶，你不能只是心里知道然后绕着走。你要告诉大人："这个台阶危险，我们有3个办法修，你来选。"</p>
 
 <p>If you find a loose step on the stairs, you can't just quietly avoid it. Tell the adults: "This step is dangerous. Here are 3 ways to fix it — you choose."</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 169 Synthesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 169 Synthesis</h1>
+<p><strong>深入 Python 类型系统 — Protocol, TypeVar, ParamSpec 实战</strong></p>
+<p><em>Beyond Basic Typing: Structural Subtyping &amp; Generic Constraints</em></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在写一个支持多种存储后端（Redis、DynamoDB、内存）的缓存库。你想让接口既灵活（任意后端）又类型安全（mypy 能检查出错误）。</p>
+
+<p>You're writing a cache library supporting multiple backends (Redis, DynamoDB, in-memory). You want it flexible <em>and</em> type-safe.</p>
+
+<hr/>
+
+<h2>三种武器 / Three Weapons</h2>
+
+<h3>1. Protocol — 鸭子类型 + 类型安全</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from typing import Protocol, runtime_checkable&#10;&#10;@runtime_checkable&#10;class CacheBackend(Protocol):&#10;    &quot;&quot;&quot;任何实现这两个方法的对象都是 CacheBackend&quot;&quot;&quot;&#10;    def get(self, key: str) -&gt; str | None: ...&#10;    def set(self, key: str, value: str, ttl: int = 0) -&gt; None: ...&#10;&#10;# ✅ 不需要继承！结构匹配即可&#10;class RedisBackend:&#10;    def get(self, key: str) -&gt; str | None:&#10;        return redis_client.get(key)&#10;    &#10;    def set(self, key: str, value: str, ttl: int = 0) -&gt; None:&#10;        redis_client.setex(key, ttl, value) if ttl else redis_client.set(key, value)&#10;&#10;class MemoryBackend:&#10;    _store: dict[str, str] = {}&#10;    &#10;    def get(self, key: str) -&gt; str | None:&#10;        return self._store.get(key)&#10;    &#10;    def set(self, key: str, value: str, ttl: int = 0) -&gt; None:&#10;        self._store[key] = value  # ignore TTL for simplicity&#10;&#10;# mypy 会检查 RedisBackend 是否真的满足 CacheBackend&#10;def make_cache(backend: CacheBackend) -&gt; None:&#10;    backend.set(&quot;hello&quot;, &quot;world&quot;)&#10;&#10;make_cache(RedisBackend())   # ✅ OK&#10;make_cache(MemoryBackend())  # ✅ OK&#10;make_cache(&quot;not a cache&quot;)   # ❌ mypy error!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Protocol, runtime_checkable
+
+@runtime_checkable
+<span style="color:#c678dd;">class</span> CacheBackend(Protocol):
+    <span style="color:#e5c07b;">"""任何实现这两个方法的对象都是 CacheBackend"""</span>
+    <span style="color:#c678dd;">def</span> get(self, key: str) -&gt; str | <span style="color:#c678dd;">None</span>: ...
+    <span style="color:#c678dd;">def</span> set(self, key: str, value: str, ttl: int = <span style="color:#56b6c2;">0</span>) -&gt; <span style="color:#c678dd;">None</span>: ...
+
+<span style="color:#5c6370;"># ✅ 不需要继承！结构匹配即可</span>
+<span style="color:#c678dd;">class</span> RedisBackend:
+    <span style="color:#c678dd;">def</span> get(self, key: str) -&gt; str | <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">return</span> redis_client.get(key)
+    
+    <span style="color:#c678dd;">def</span> set(self, key: str, value: str, ttl: int = <span style="color:#56b6c2;">0</span>) -&gt; <span style="color:#c678dd;">None</span>:
+        redis_client.setex(key, ttl, value) <span style="color:#c678dd;">if</span> ttl <span style="color:#c678dd;">else</span> redis_client.set(key, value)
+
+<span style="color:#c678dd;">class</span> MemoryBackend:
+    _store: dict[str, str] = {}
+    
+    <span style="color:#c678dd;">def</span> get(self, key: str) -&gt; str | <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">return</span> self._store.get(key)
+    
+    <span style="color:#c678dd;">def</span> set(self, key: str, value: str, ttl: int = <span style="color:#56b6c2;">0</span>) -&gt; <span style="color:#c678dd;">None</span>:
+        self._store[key] = value  <span style="color:#5c6370;"># ignore TTL for simplicity</span>
+
+<span style="color:#5c6370;"># mypy 会检查 RedisBackend 是否真的满足 CacheBackend</span>
+<span style="color:#c678dd;">def</span> make_cache(backend: CacheBackend) -&gt; <span style="color:#c678dd;">None</span>:
+    backend.set(<span style="color:#e5c07b;">"hello"</span>, <span style="color:#e5c07b;">"world"</span>)
+
+make_cache(RedisBackend())   <span style="color:#5c6370;"># ✅ OK</span>
+make_cache(MemoryBackend())  <span style="color:#5c6370;"># ✅ OK</span>
+make_cache(<span style="color:#e5c07b;">"not a cache"</span>)   <span style="color:#5c6370;"># ❌ mypy error!</span></code></pre>
+</div>
+
+<p><strong>关键区别</strong>：Protocol 是<strong>结构化子类型 (Structural Subtyping)</strong>，不需要显式继承 — 像 Go 的 interface。</p>
+
+<hr/>
+
+<h3>2. TypeVar + Generic — 保持类型流动</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from typing import TypeVar, Generic&#10;&#10;T = TypeVar('T')  # 任意类型&#10;K = TypeVar('K', str, int)  # 限定为 str 或 int&#10;&#10;class TypedCache(Generic[T]):&#10;    &quot;&quot;&quot;类型化缓存 — 值类型由调用者决定&quot;&quot;&quot;&#10;    &#10;    def __init__(self, backend: CacheBackend) -&gt; None:&#10;        self._backend = backend&#10;    &#10;    def get(self, key: str) -&gt; T | None:&#10;        raw = self._backend.get(key)&#10;        # real impl would deserialize&#10;        return raw  # type: ignore&#10;    &#10;    def set(self, key: str, value: T) -&gt; None:&#10;        self._backend.set(key, str(value))&#10;&#10;# 使用&#10;user_cache: TypedCache[dict] = TypedCache(MemoryBackend())&#10;# mypy 知道 user_cache.get() 返回 dict | None">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> TypeVar, Generic
+
+T = TypeVar(<span style="color:#e5c07b;">'T'</span>)  <span style="color:#5c6370;"># 任意类型</span>
+K = TypeVar(<span style="color:#e5c07b;">'K'</span>, str, int)  <span style="color:#5c6370;"># 限定为 str 或 int</span>
+
+<span style="color:#c678dd;">class</span> TypedCache(Generic[T]):
+    <span style="color:#e5c07b;">"""类型化缓存 — 值类型由调用者决定"""</span>
+    
+    <span style="color:#c678dd;">def</span> __init__(self, backend: CacheBackend) -&gt; <span style="color:#c678dd;">None</span>:
+        self._backend = backend
+    
+    <span style="color:#c678dd;">def</span> get(self, key: str) -&gt; T | <span style="color:#c678dd;">None</span>:
+        raw = self._backend.get(key)
+        <span style="color:#5c6370;"># real impl would deserialize</span>
+        <span style="color:#c678dd;">return</span> raw  <span style="color:#5c6370;"># type: ignore</span>
+    
+    <span style="color:#c678dd;">def</span> set(self, key: str, value: T) -&gt; <span style="color:#c678dd;">None</span>:
+        self._backend.set(key, str(value))
+
+<span style="color:#5c6370;"># 使用</span>
+user_cache: TypedCache[dict] = TypedCache(MemoryBackend())
+<span style="color:#5c6370;"># mypy 知道 user_cache.get() 返回 dict | None</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>3. ParamSpec — 装饰器不丢类型信息</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from typing import ParamSpec, Callable, TypeVar&#10;&#10;P = ParamSpec('P')&#10;R = TypeVar('R')&#10;&#10;def with_cache(func: Callable[P, R]) -&gt; Callable[P, R]:&#10;    &quot;&quot;&quot;缓存装饰器 — 保留原函数签名&quot;&quot;&quot;&#10;    def wrapper(*args: P.args, **kwargs: P.kwargs) -&gt; R:&#10;        # cache key from args&#10;        return func(*args, **kwargs)&#10;    return wrapper&#10;&#10;@with_cache&#10;def get_user(user_id: int, include_deleted: bool = False) -&gt; dict:&#10;    return {&quot;id&quot;: user_id}&#10;&#10;# ✅ mypy 知道 get_user(user_id=1) 返回 dict&#10;# ❌ get_user(&quot;wrong_type&quot;) → mypy error">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> ParamSpec, Callable, TypeVar
+
+P = ParamSpec(<span style="color:#e5c07b;">'P'</span>)
+R = TypeVar(<span style="color:#e5c07b;">'R'</span>)
+
+<span style="color:#c678dd;">def</span> with_cache(func: Callable[P, R]) -&gt; Callable[P, R]:
+    <span style="color:#e5c07b;">"""缓存装饰器 — 保留原函数签名"""</span>
+    <span style="color:#c678dd;">def</span> wrapper(*args: P.args, **kwargs: P.kwargs) -&gt; R:
+        <span style="color:#5c6370;"># cache key from args</span>
+        <span style="color:#c678dd;">return</span> func(*args, **kwargs)
+    <span style="color:#c678dd;">return</span> wrapper
+
+@with_cache
+<span style="color:#c678dd;">def</span> get_user(user_id: int, include_deleted: bool = <span style="color:#c678dd;">False</span>) -&gt; dict:
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"id"</span>: user_id}
+
+<span style="color:#5c6370;"># ✅ mypy 知道 get_user(user_id=1) 返回 dict</span>
+<span style="color:#5c6370;"># ❌ get_user("wrong_type") → mypy error</span></code></pre>
+</div>
+
+<p><strong>ParamSpec 解决了什么？</strong> 老写法用 <code><em>args, </em>*kwargs: Any</code> 会丢失参数类型，ParamSpec 完整保留签名。</p>
+
+<hr/>
+
+<h2>实战决策树 / When to Use What</h2>
+
+<div class="diagram-block">需要类型约束？
+├─ 多个不相关的类要满足同一接口？ → Protocol
+├─ 返回类型跟输入类型相同/相关？ → TypeVar + Generic  
+└─ 写装饰器/高阶函数？ → ParamSpec (Python 3.10+)</div>
+
+<hr/>
+
+<h2>常见陷阱</h2>
+
+<p>❌ <code>TypeVar</code> 用 <code>bound</code> 时混淆：<code>T = TypeVar('T', bound=int)</code> 表示 T 是 int 的子类，不是 T 只能是 int</p>
+<p>✅ 区分：<code>TypeVar('T', int, str)</code> = 只能是 int 或 str；<code>TypeVar('T', bound=int)</code> = int 或其子类</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://peps.python.org/pep-0544/ (Protocol)</li><li>https://peps.python.org/pep-0612/ (ParamSpec)</li><li>https://mypy.readthedocs.io/en/stable/protocols.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>TypeVar 像是变量但用于类型："这个函数接受某种类型，返回同种类型"。Protocol 像合同："只要你有这些方法就行，不管你是谁"。ParamSpec 是复印机："把这个函数的参数类型原封不动复制过来"。</p>
+
+<p>TypeVar is a variable for types. Protocol is a contract: "if you have these methods, you qualify." ParamSpec is a photocopier for function signatures.</p>
 
       </div>
     </div>

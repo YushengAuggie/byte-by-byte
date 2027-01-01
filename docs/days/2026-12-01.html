@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-01</span>
     <h1>Tuesday, December 1, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1100,6 +1100,109 @@ i=4: tank=3+5-2=6 → tank=6
 
 <h3>🧒 ELI5</h3>
 <p>医生来了不直接开刀，先问你哪里疼、做检查。Staff 工程师也一样——先诊断，再治疗。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 162 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 162 (Synthesis)</h1>
+
+<blockquote><strong>综合模式</strong> — 50个精选 Python 话题已全部覆盖。今天深入：<strong>asyncio + 信号量 + 连接池的完整组合模式</strong></blockquote>
+
+<hr/>
+
+<h2>场景：高并发爬虫 — 把学过的全部串起来</h2>
+
+<p>你需要并发抓取 10,000 个 URL，同时：</p>
+<ul><li>限制并发数（Semaphore，Day 48）</li><li>复用 HTTP 连接（Connection Pooling，Day 78）</li><li>失败重试（Retry with Backoff，Day 79）</li><li>结构化日志（structlog，Day 87）</li></ul>
+
+<p>这是一个把 <strong>5+ 个 Python Craft 话题</strong>融合的真实场景。</p>
+
+<hr/>
+
+<h2>完整实现</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;import structlog&#10;from tenacity import retry, stop_after_attempt, wait_exponential&#10;&#10;log = structlog.get_logger()&#10;&#10;# Semaphore: max 50 concurrent requests (Day 48 asyncio patterns)&#10;SEM = asyncio.Semaphore(50)&#10;&#10;# Shared session = connection pooling (Day 78)&#10;# aiohttp.TCPConnector reuses TCP connections&#10;connector = aiohttp.TCPConnector(limit=100)&#10;&#10;@retry(&#10;    stop=stop_after_attempt(3),&#10;    wait=wait_exponential(multiplier=1, min=1, max=10),&#10;)&#10;async def fetch_one(session: aiohttp.ClientSession, url: str) -&gt; dict:&#10;    async with SEM:  # Limit concurrency&#10;        async with session.get(url, timeout=aiohttp.ClientTimeout(total=10)) as resp:&#10;            resp.raise_for_status()&#10;            text = await resp.text()&#10;            log.info(&quot;fetched&quot;, url=url, status=resp.status, length=len(text))&#10;            return {&quot;url&quot;: url, &quot;status&quot;: resp.status, &quot;length&quot;: len(text)}&#10;&#10;async def crawl(urls: list[str]) -&gt; list[dict]:&#10;    async with aiohttp.ClientSession(connector=connector) as session:&#10;        tasks = [fetch_one(session, url) for url in urls]&#10;        # gather with return_exceptions=True: failures don't cancel others&#10;        results = await asyncio.gather(*tasks, return_exceptions=True)&#10;    &#10;    successes = [r for r in results if isinstance(r, dict)]&#10;    failures  = [r for r in results if isinstance(r, Exception)]&#10;    log.info(&quot;crawl_done&quot;, total=len(urls), ok=len(successes), failed=len(failures))&#10;    return successes&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    import structlog&#10;    structlog.configure(processors=[structlog.dev.ConsoleRenderer()])&#10;    &#10;    urls = [f&quot;https://httpbin.org/get?n={i}&quot; for i in range(10)]&#10;    results = asyncio.run(crawl(urls))&#10;    print(f&quot;Got {len(results)} results&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+<span style="color:#c678dd;">import</span> structlog
+<span style="color:#c678dd;">from</span> tenacity <span style="color:#c678dd;">import</span> retry, stop_after_attempt, wait_exponential
+
+log = structlog.get_logger()
+
+<span style="color:#5c6370;"># Semaphore: max 50 concurrent requests (Day 48 asyncio patterns)</span>
+SEM = asyncio.Semaphore(<span style="color:#56b6c2;">50</span>)
+
+<span style="color:#5c6370;"># Shared session = connection pooling (Day 78)</span>
+<span style="color:#5c6370;"># aiohttp.TCPConnector reuses TCP connections</span>
+connector = aiohttp.TCPConnector(limit=<span style="color:#56b6c2;">100</span>)
+
+@retry(
+    stop=stop_after_attempt(<span style="color:#56b6c2;">3</span>),
+    wait=wait_exponential(multiplier=<span style="color:#56b6c2;">1</span>, min=<span style="color:#56b6c2;">1</span>, max=<span style="color:#56b6c2;">10</span>),
+)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_one(session: aiohttp.ClientSession, url: str) -&gt; dict:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> SEM:  <span style="color:#5c6370;"># Limit concurrency</span>
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url, timeout=aiohttp.ClientTimeout(total=<span style="color:#56b6c2;">10</span>)) <span style="color:#c678dd;">as</span> resp:
+            resp.raise_for_status()
+            text = <span style="color:#c678dd;">await</span> resp.text()
+            log.info(<span style="color:#e5c07b;">"fetched"</span>, url=url, status=resp.status, length=len(text))
+            <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"url"</span>: url, <span style="color:#e5c07b;">"status"</span>: resp.status, <span style="color:#e5c07b;">"length"</span>: len(text)}
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> crawl(urls: list[str]) -&gt; list[dict]:
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession(connector=connector) <span style="color:#c678dd;">as</span> session:
+        tasks = [fetch_one(session, url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+        <span style="color:#5c6370;"># gather with return_exceptions=True: failures don't cancel others</span>
+        results = <span style="color:#c678dd;">await</span> asyncio.gather(*tasks, return_exceptions=<span style="color:#c678dd;">True</span>)
+    
+    successes = [r <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> results <span style="color:#c678dd;">if</span> isinstance(r, dict)]
+    failures  = [r <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> results <span style="color:#c678dd;">if</span> isinstance(r, Exception)]
+    log.info(<span style="color:#e5c07b;">"crawl_done"</span>, total=len(urls), ok=len(successes), failed=len(failures))
+    <span style="color:#c678dd;">return</span> successes
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    <span style="color:#c678dd;">import</span> structlog
+    structlog.configure(processors=[structlog.dev.ConsoleRenderer()])
+    
+    urls = [f<span style="color:#e5c07b;">"https://httpbin.org/get?n={i}"</span> <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">10</span>)]
+    results = asyncio.run(crawl(urls))
+    print(f<span style="color:#e5c07b;">"Got {len(results)} results"</span>)</code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install aiohttp tenacity structlog">Copy</button>
+  <pre><code class="language-text"># pip install aiohttp tenacity structlog</code></pre>
+</div>
+
+<hr/>
+
+<h2>各层职责回顾</h2>
+
+<table><thead><tr><th>组件</th><th>话题</th><th>作用</th></tr></thead><tbody><tr><td><code>asyncio.Semaphore</code></td><td>Day 48</td><td>控制并发上限，防止 OOM</td></tr><tr><td><code>TCPConnector(limit=100)</code></td><td>Day 78</td><td>复用 TCP 连接，减少握手开销</td></tr><tr><td><code>@retry(...)</code></td><td>Day 79</td><td>自动退避重试，处理瞬时故障</td></tr><tr><td><code>structlog</code></td><td>Day 87</td><td>结构化日志，便于 Datadog/ELK 聚合</td></tr><tr><td><code>gather(return_exceptions=True)</code></td><td>Day 48</td><td>部分失败不影响其他任务</td></tr></tbody></table>
+
+<hr/>
+
+<h2>关键决策点</h2>
+
+<p><strong>为什么 Semaphore 而不是直接设 <code>TCPConnector.limit</code>？</strong></p>
+<ul><li><code>limit</code> 控制连接池大小（物理资源）</li><li><code>Semaphore</code> 控制同时处于"等待响应"状态的协程数（逻辑并发）</li><li>两者配合：连接够用，不会因等待响应而积压</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.aiohttp.org/en/stable/client_advanced.html#connectors</li><li>https://tenacity.readthedocs.io/en/latest/</li><li>https://www.structlog.org/en/stable/</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>餐厅厨房（连接池）有 100 个炉子，但同时只允许 50 个厨师进厨房（信号量）。进去了但菜炒失败了，就等一会儿再试（重试）。每道菜的情况都记在日志本上（结构化日志）。</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-21</span>
     <h1>Monday, December 21, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1182,6 +1182,182 @@ overall_timeout:     1000ms  # 整体请求超时（含重试）</code></pre>
 <p>就像你在搭积木，搭到一半，有人把你的队友换掉了，新来的人不知道你们已经搭好了什么。</p>
 <p>你要做的：<strong>先拍张照</strong>（文档），<strong>给新人讲解</strong>（briefing），然后一起继续搭。</p>
 <p>不要假设新人跟旧人一样了解情况，也不要因为换人就停工等待。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python 内存模型深度解析 — 对象、引用、GC 全景</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python 内存模型深度解析 — 对象、引用、GC 全景</h1>
+<blockquote>Day 174 · Python Craft Synthesis · 2026-12-21</blockquote>
+
+<hr/>
+
+<h2>🐍 Python Craft — 内存模型全景：对象生命周期的完整故事 (2 min)</h2>
+
+<p>我们已经独立学过：引用计数（Day 54）、GIL（Day 54）、生成器（Day 98）、描述符（Day 68）、metaclass（Day 69）、weakref。今天把它们拼成一张完整的<strong>对象生命周期地图</strong>。</p>
+
+<p>We've covered reference counting, GIL, generators, descriptors, metaclasses separately. Today: the complete picture of how a Python object is born, lives, and dies.</p>
+
+<hr/>
+
+<h3>Python 对象的一生 / Object Lifecycle</h3>
+
+<div class="diagram-block">创建 → 引用计数 → 循环检测 → 析构 → 内存释放
+
+Birth:  x = MyClass()   → ob_refcnt = 1
+Ref up: y = x           → ob_refcnt = 2
+Ref up: fn(x)           → ob_refcnt = 3 (during call)
+Ref dn: fn returns      → ob_refcnt = 2
+Ref dn: del y           → ob_refcnt = 1
+Ref dn: del x           → ob_refcnt = 0 → __del__ → tp_dealloc</div>
+
+<hr/>
+
+<h3>三层内存管理 / Three-Layer Memory Management</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys, ctypes&#10;&#10;class Demo:&#10;    def __del__(self):&#10;        print(&quot;I'm dying&quot;)&#10;&#10;a = Demo()&#10;b = a&#10;c = a&#10;&#10;print(sys.getrefcount(a))  # 4 (a, b, c, + getrefcount arg)&#10;&#10;del b&#10;print(sys.getrefcount(a))  # 3&#10;&#10;del c&#10;print(sys.getrefcount(a))  # 2&#10;&#10;del a   # refcount → 0 → &quot;I'm dying&quot; (immediate!)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys, ctypes
+
+<span style="color:#c678dd;">class</span> Demo:
+    <span style="color:#c678dd;">def</span> __del__(self):
+        print(<span style="color:#e5c07b;">"I'm dying"</span>)
+
+a = Demo()
+b = a
+c = a
+
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 4 (a, b, c, + getrefcount arg)</span>
+
+<span style="color:#c678dd;">del</span> b
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 3</span>
+
+<span style="color:#c678dd;">del</span> c
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 2</span>
+
+<span style="color:#c678dd;">del</span> a   <span style="color:#5c6370;"># refcount → 0 → "I'm dying" (immediate!)</span></code></pre>
+</div>
+
+<p><strong>Layer 1: 引用计数 (CPython)</strong></p>
+<ul><li>最快路径：refcount → 0 立即释放</li><li>缺陷：循环引用永远不会归零</li></ul>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 循环引用 — 引用计数的死角&#10;a = {}&#10;b = {}&#10;a['b'] = b   # a→b&#10;b['a'] = a   # b→a — cycle!&#10;del a, b  # refcount still 1 each — leaked without GC!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 循环引用 — 引用计数的死角</span>
+a = {}
+b = {}
+a[<span style="color:#e5c07b;">'b'</span>] = b   <span style="color:#5c6370;"># a→b</span>
+b[<span style="color:#e5c07b;">'a'</span>] = a   <span style="color:#5c6370;"># b→a — cycle!</span>
+<span style="color:#c678dd;">del</span> a, b  <span style="color:#5c6370;"># refcount still 1 each — leaked without GC!</span></code></pre>
+</div>
+
+<p><strong>Layer 2: 分代垃圾回收</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;&#10;# 3 generations: gen0 (new), gen1, gen2 (old)&#10;print(gc.get_threshold())   # (700, 10, 10)&#10;# gen0 collected every 700 allocations&#10;# gen1 collected every 10 gen0 collections&#10;# gen2 collected every 10 gen1 collections&#10;&#10;# Find cycles manually:&#10;a = []&#10;a.append(a)   # self-referential!&#10;del a&#10;print(gc.collect())  # forces collection, returns freed objects count">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+
+<span style="color:#5c6370;"># 3 generations: gen0 (new), gen1, gen2 (old)</span>
+print(gc.get_threshold())   <span style="color:#5c6370;"># (700, 10, 10)</span>
+<span style="color:#5c6370;"># gen0 collected every 700 allocations</span>
+<span style="color:#5c6370;"># gen1 collected every 10 gen0 collections</span>
+<span style="color:#5c6370;"># gen2 collected every 10 gen1 collections</span>
+
+<span style="color:#5c6370;"># Find cycles manually:</span>
+a = []
+a.append(a)   <span style="color:#5c6370;"># self-referential!</span>
+<span style="color:#c678dd;">del</span> a
+print(gc.collect())  <span style="color:#5c6370;"># forces collection, returns freed objects count</span></code></pre>
+</div>
+
+<p><strong>Layer 3: 内存池 (pymalloc)</strong></p>
+<ul><li>CPython 对 ≤512 bytes 的对象用内存池，避免 malloc/free 频繁系统调用</li><li>Arena (256KB) → Pool (4KB) → Block (8-512 bytes)</li></ul>
+
+<hr/>
+
+<h3>高级模式：weakref + <strong>slots</strong> + 对象池</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;&#10;# weakref: 引用但不增加 refcount&#10;class Cache:&#10;    def __init__(self):&#10;        self._store = {}  # strong refs — objects never freed!&#10;    &#10;class BetterCache:&#10;    def __init__(self):&#10;        self._store = weakref.WeakValueDictionary()  # auto-cleanup!&#10;&#10;# __slots__: 跳过 __dict__，省内存&#10;class Point:&#10;    __slots__ = ('x', 'y')  # no __dict__ → 40% less memory per instance&#10;    def __init__(self, x, y):&#10;        self.x, self.y = x, y&#10;&#10;import sys&#10;class PointDict:&#10;    def __init__(self, x, y): self.x, self.y = x, y&#10;&#10;p1 = Point(1, 2)&#10;p2 = PointDict(1, 2)&#10;print(sys.getsizeof(p1))  # ~56 bytes&#10;print(sys.getsizeof(p2))  # ~48 + dict overhead (~232 bytes total)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#5c6370;"># weakref: 引用但不增加 refcount</span>
+<span style="color:#c678dd;">class</span> Cache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._store = {}  <span style="color:#5c6370;"># strong refs — objects never freed!</span>
+    
+<span style="color:#c678dd;">class</span> BetterCache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._store = weakref.WeakValueDictionary()  <span style="color:#5c6370;"># auto-cleanup!</span>
+
+<span style="color:#5c6370;"># __slots__: 跳过 __dict__，省内存</span>
+<span style="color:#c678dd;">class</span> Point:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)  <span style="color:#5c6370;"># no __dict__ → 40% less memory per instance</span>
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x, self.y = x, y
+
+<span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">class</span> PointDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y): self.x, self.y = x, y
+
+p1 = Point(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+p2 = PointDict(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+print(sys.getsizeof(p1))  <span style="color:#5c6370;"># ~56 bytes</span>
+print(sys.getsizeof(p2))  <span style="color:#5c6370;"># ~48 + dict overhead (~232 bytes total)</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>内存泄漏排查工具链</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 1. tracemalloc — 找哪里分配了最多内存&#10;import tracemalloc&#10;tracemalloc.start()&#10;# ... your code ...&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:3]:&#10;    print(stat)&#10;&#10;# 2. objgraph — 找循环引用&#10;# pip install objgraph&#10;import objgraph&#10;objgraph.show_most_common_types(limit=10)&#10;objgraph.show_backrefs(some_obj, max_depth=3)&#10;&#10;# 3. gc.get_referrers — 谁在引用这个对象？&#10;import gc&#10;x = [1, 2, 3]&#10;referrers = gc.get_referrers(x)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 1. tracemalloc — 找哪里分配了最多内存</span>
+<span style="color:#c678dd;">import</span> tracemalloc
+tracemalloc.start()
+<span style="color:#5c6370;"># ... your code ...</span>
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">3</span>]:
+    print(stat)
+
+<span style="color:#5c6370;"># 2. objgraph — 找循环引用</span>
+<span style="color:#5c6370;"># pip install objgraph</span>
+<span style="color:#c678dd;">import</span> objgraph
+objgraph.show_most_common_types(limit=<span style="color:#56b6c2;">10</span>)
+objgraph.show_backrefs(some_obj, max_depth=<span style="color:#56b6c2;">3</span>)
+
+<span style="color:#5c6370;"># 3. gc.get_referrers — 谁在引用这个对象？</span>
+<span style="color:#c678dd;">import</span> gc
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+referrers = gc.get_referrers(x)</code></pre>
+</div>
+
+<hr/>
+
+<h3>关键数字 / Key Numbers</h3>
+
+<table><thead><tr><th>操作</th><th>成本</th></tr></thead><tbody><tr><td>引用计数 +/-</td><td>~10 ns</td></tr><tr><td>GC gen0 collection</td><td>~1 ms (700 objects)</td></tr><tr><td>GC gen2 collection (full)</td><td>~10-100 ms</td></tr><tr><td>weakref lookup</td><td>~50 ns</td></tr><tr><td><code><strong>slots</strong></code> vs <code><strong>dict</strong></code></td><td>40-60% less memory</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li>https://devguide.python.org/internals/garbage-collector/</li><li>https://docs.python.org/3/library/gc.html</li><li>https://docs.python.org/3/library/tracemalloc.html</li><li>https://rushter.com/blog/python-memory-managment/</li></ul>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 对象就像图书馆的书。</p>
+<ul><li><strong>引用计数</strong> = 多少人在借这本书。没人借了，立刻归还书架。</li><li><strong>循环引用</strong> = A借了B，B借了A，互相都说"你先还"，永远归不了。</li><li><strong>垃圾回收</strong> = 图书馆每隔一段时间检查：有没有书被"循环锁住"了？有的话强制收回来。</li><li><strong>weakref</strong> = "我想知道这本书在哪里，但不算借阅次数"。</li></ul>
 
       </div>
     </div>

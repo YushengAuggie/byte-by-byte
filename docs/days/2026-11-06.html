@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-06</span>
     <h1>Friday, November 6, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1154,6 +1154,157 @@ dp[<span style="color:#56b6c2;">0</span>] = <span style="color:#c678dd;">True</s
 <h2>🧒 ELI5</h2>
 
 <p>就像家里要修屋顶（技术债），但爸妈说先买新沙发（新功能）。聪明的做法不是吵架，而是拿出账单："屋顶每漏一次修 1000 块，今年已经漏了 3 次，一共 3000 块。而修屋顶只要 5000 块，明年开始每年省 3000 块。"这就是用数字说话。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 149 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 149 (Synthesis)</h1>
+<p><strong>构建高性能 Python 服务的完整工具链 — 从并发到可观测性</strong></p>
+<p><strong>The Complete High-Performance Python Service Toolkit</strong></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在设计一个 Python 后端服务，需要处理：高并发 API 请求、后台任务调度、定期数据处理、完善的可观测性。过去 50 天覆盖了各种独立工具，今天把它们串联成一套完整的生产级架构。</p>
+
+<hr/>
+
+<h2>完整服务架构 / Complete Service Architecture</h2>
+
+<div class="diagram-block">┌─────────────────────────────────────────────────────┐
+│                  FastAPI / ASGI App                  │
+│         (uvicorn, asyncio event loop, Day 48)        │
+└──────────────┬──────────────────┬───────────────────┘
+               │                  │
+    ┌──────────▼──────┐  ┌────────▼──────────┐
+    │  Request Layer   │  │  Background Tasks  │
+    │ - Rate Limiting  │  │ - celery/rq        │
+    │   (Day 83)       │  │ - asyncio.gather   │
+    │ - Input Validate │  │   (Day 49)         │
+    │   (Day 112)      │  │ - Circuit Breaker  │
+    │ - Auth/Secrets   │  │   (Day 81)         │
+    │   (Day 111)      │  └───────────────────┘
+    └──────────┬──────┘
+               │
+    ┌──────────▼──────────────────────────┐
+    │          Data &amp; Cache Layer          │
+    │ - Connection Pool (Day 78)           │
+    │ - Redis: lru_cache + TTL (Day 101)   │
+    │ - DB Migrations: Alembic (Day 103)   │
+    │ - Serialization: msgpack (Day 102)   │
+    └──────────┬──────────────────────────┘
+               │
+    ┌──────────▼──────────────────────────┐
+    │        Observability Layer           │
+    │ - structlog + correlation IDs (87)   │
+    │ - cProfile / line_profiler (Day 97)  │
+    │ - Retry + Backoff (Day 79)           │
+    │ - Config: pydantic-settings (Day 86) │
+    └─────────────────────────────────────┘</div>
+
+<hr/>
+
+<h2>整合代码：生产级 FastAPI 服务骨架 / Production FastAPI Skeleton</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# app/main.py — Production-grade FastAPI with everything wired up&#10;&#10;import structlog&#10;import uvicorn&#10;from fastapi import FastAPI, Request&#10;from contextlib import asynccontextmanager&#10;from app.config import Settings  # pydantic-settings (Day 86)&#10;from app.db import init_db_pool   # connection pool (Day 78)&#10;from app.middleware import RateLimiter  # token bucket (Day 83)&#10;from app.cache import cache_client     # Redis wrapper (Day 101)&#10;&#10;log = structlog.get_logger()          # structured logging (Day 87)&#10;settings = Settings()                 # validated config&#10;&#10;@asynccontextmanager&#10;async def lifespan(app: FastAPI):&#10;    # Startup: initialize resources&#10;    await init_db_pool(settings.DATABASE_URL)&#10;    await cache_client.connect(settings.REDIS_URL)&#10;    log.info(&quot;app.started&quot;, env=settings.ENV)&#10;    yield&#10;    # Shutdown: clean up&#10;    await cache_client.disconnect()&#10;    log.info(&quot;app.stopped&quot;)&#10;&#10;app = FastAPI(lifespan=lifespan)&#10;&#10;@app.middleware(&quot;http&quot;)&#10;async def add_correlation_id(request: Request, call_next):&#10;    import uuid&#10;    request_id = str(uuid.uuid4())[:8]&#10;    # Bind to all subsequent log calls in this request&#10;    with structlog.contextvars.bound_contextvars(request_id=request_id):&#10;        response = await call_next(request)&#10;        response.headers[&quot;X-Request-ID&quot;] = request_id&#10;        return response&#10;&#10;# Each endpoint gets: validated input, cached response, circuit-broken external calls">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># app/main.py — Production-grade FastAPI with everything wired up</span>
+
+<span style="color:#c678dd;">import</span> structlog
+<span style="color:#c678dd;">import</span> uvicorn
+<span style="color:#c678dd;">from</span> fastapi <span style="color:#c678dd;">import</span> FastAPI, Request
+<span style="color:#c678dd;">from</span> contextlib <span style="color:#c678dd;">import</span> asynccontextmanager
+<span style="color:#c678dd;">from</span> app.config <span style="color:#c678dd;">import</span> Settings  <span style="color:#5c6370;"># pydantic-settings (Day 86)</span>
+<span style="color:#c678dd;">from</span> app.db <span style="color:#c678dd;">import</span> init_db_pool   <span style="color:#5c6370;"># connection pool (Day 78)</span>
+<span style="color:#c678dd;">from</span> app.middleware <span style="color:#c678dd;">import</span> RateLimiter  <span style="color:#5c6370;"># token bucket (Day 83)</span>
+<span style="color:#c678dd;">from</span> app.cache <span style="color:#c678dd;">import</span> cache_client     <span style="color:#5c6370;"># Redis wrapper (Day 101)</span>
+
+log = structlog.get_logger()          <span style="color:#5c6370;"># structured logging (Day 87)</span>
+settings = Settings()                 <span style="color:#5c6370;"># validated config</span>
+
+@asynccontextmanager
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> lifespan(app: FastAPI):
+    <span style="color:#5c6370;"># Startup: initialize resources</span>
+    <span style="color:#c678dd;">await</span> init_db_pool(settings.DATABASE_URL)
+    <span style="color:#c678dd;">await</span> cache_client.connect(settings.REDIS_URL)
+    log.info(<span style="color:#e5c07b;">"app.started"</span>, env=settings.ENV)
+    <span style="color:#c678dd;">yield</span>
+    <span style="color:#5c6370;"># Shutdown: clean up</span>
+    <span style="color:#c678dd;">await</span> cache_client.disconnect()
+    log.info(<span style="color:#e5c07b;">"app.stopped"</span>)
+
+app = FastAPI(lifespan=lifespan)
+
+@app.middleware(<span style="color:#e5c07b;">"http"</span>)
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> add_correlation_id(request: Request, call_next):
+    <span style="color:#c678dd;">import</span> uuid
+    request_id = str(uuid.uuid4())[:<span style="color:#56b6c2;">8</span>]
+    <span style="color:#5c6370;"># Bind to all subsequent log calls in this request</span>
+    <span style="color:#c678dd;">with</span> structlog.contextvars.bound_contextvars(request_id=request_id):
+        response = <span style="color:#c678dd;">await</span> call_next(request)
+        response.headers[<span style="color:#e5c07b;">"X-Request-ID"</span>] = request_id
+        <span style="color:#c678dd;">return</span> response
+
+<span style="color:#5c6370;"># Each endpoint gets: validated input, cached response, circuit-broken external calls</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>关键综合洞察 / Key Synthesis Insights</h2>
+
+<h3>1. 并发选型决策树</h3>
+<div class="diagram-block">任务类型?
+├── IO密集 (HTTP/DB calls) → asyncio + httpx (Day 48/49)
+├── CPU密集 (计算/压缩)   → multiprocessing.Pool (Day 47)
+├── 混合型                 → asyncio + ProcessPoolExecutor (Day 52)
+└── 后台任务               → Celery (Day 41) 或 asyncio.create_task</div>
+
+<h3>2. 错误处理层级</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 三层防御: 输入验证 → 重试 → 熔断&#10;@validate_input(UserSchema)           # pydantic (Day 112)&#10;@retry(max_attempts=3, backoff=2.0)   # tenacity (Day 79)&#10;@circuit_breaker(threshold=5)         # (Day 81)&#10;async def call_external_service(data): ...">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 三层防御: 输入验证 → 重试 → 熔断</span>
+@validate_input(UserSchema)           <span style="color:#5c6370;"># pydantic (Day 112)</span>
+@retry(max_attempts=<span style="color:#56b6c2;">3</span>, backoff=<span style="color:#56b6c2;">2.0</span>)   <span style="color:#5c6370;"># tenacity (Day 79)</span>
+@circuit_breaker(threshold=<span style="color:#56b6c2;">5</span>)         <span style="color:#5c6370;"># (Day 81)</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> call_external_service(data): ...</code></pre>
+</div>
+
+<h3>3. 测试金字塔回顾</h3>
+<div class="diagram-block">E2E Tests (5%)           ← testcontainers (Day 96)
+Integration Tests (25%)  ← pytest + real DB (Day 96)
+Unit Tests (70%)         ← mocks + hypothesis (Day 89, 92)</div>
+
+<hr/>
+
+<h2>别踩这个坑 / Common Pitfalls</h2>
+
+<p>❌ <strong>在 async 函数里用同步 <code>requests</code></strong> — 会阻塞整个事件循环，用 <code>httpx</code> 或 <code>aiohttp</code></p>
+
+<p>❌ <strong>全局 <code>lru_cache</code> 缓存 DB 连接</strong> — <code>lru_cache</code> 是进程级的，用 connection pool</p>
+
+<p>❌ <strong>日志里写 f-string</strong> — <code>log.info(f"user {user_id}")</code> 每次都构建字符串。用 <code>log.info("user", user_id=user_id)</code>（structlog 惰性求值）</p>
+
+<p>✅ <strong>Correlation ID 贯穿全链路</strong> — 从 HTTP 请求到 DB 查询到外部调用，同一个 ID，调试时救命</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li>https://docs.python.org/3/library/asyncio.html</li><li>https://www.structlog.org/en/stable/</li><li>https://fastapi.tiangolo.com/advanced/</li><li>https://twelve-factor.net/</li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>就像一家餐厅：前台（FastAPI）接受点餐并验证；收银机（pydantic）确认金额；厨房（asyncio）同时做多道菜；冰箱（Redis缓存）存常用食材；监控摄像头（structlog）记录一切。每个工具各司其职，串在一起才是真正的生产级服务。</p>
 
       </div>
     </div>

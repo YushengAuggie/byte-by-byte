@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-01</span>
     <h1>Tuesday, September 1, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1138,6 +1138,177 @@ Strong    Bounded       Session    Consistent  Eventual
 
 <h3>📚 References</h3>
 <ul><li>https://www.principlesofchaos.org/ (building resilient systems that handle disagreement)</li><li>https://hbr.org/2004/10/getting-to-yes-negotiating-agreement-without-giving-in</li><li>https://staffeng.com/guides/staff-archetypes (Staff archetypes and influence patterns)</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 123 (Expert Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 123 (Expert Synthesis)</h1>
+
+<blockquote><strong>合成模式</strong> — 所有 50 个 Python Craft 主题已完成。今日深度合成：Python 内存模型与对象生命周期。</blockquote>
+
+<hr/>
+
+<h2>深度合成：你真的理解 Python 怎么管理内存吗？</h2>
+<h2>Deep Synthesis: Do You Really Understand Python's Memory Model?</h2>
+
+<p>综合 Day 48 (asyncio)、Day 54 (GIL)、Day 73 (GC) 的底层视角。</p>
+
+<hr/>
+
+<h3>三层内存管理架构</h3>
+
+<div class="diagram-block">┌─────────────────────────────────────────┐
+│  Layer 3: Object-specific allocators    │
+│  (int cache, list free list, etc.)      │
+├─────────────────────────────────────────┤
+│  Layer 2: pymalloc (Python's allocator) │
+│  Manages 8-512 byte objects in arenas   │
+├─────────────────────────────────────────┤
+│  Layer 1: malloc / OS allocator         │
+│  Large objects (&gt;512 bytes) go here     │
+└─────────────────────────────────────────┘</div>
+
+<hr/>
+
+<h3>对象缓存：Python 偷偷帮你做的优化</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Small integers are CACHED (-5 to 256)&#10;a = 100; b = 100&#10;print(a is b)   # True — same object!&#10;&#10;a = 1000; b = 1000&#10;print(a is b)   # False — different objects&#10;&#10;# Interned strings (compile-time constants)&#10;a = &quot;hello&quot;; b = &quot;hello&quot;&#10;print(a is b)   # True — interned&#10;&#10;a = &quot;hello world&quot;; b = &quot;hello world&quot;&#10;print(a is b)   # True in CPython (often)&#10;&#10;# But:&#10;a = &quot;hello&quot; + &quot; world&quot;  # runtime concat&#10;b = &quot;hello world&quot;&#10;print(a is b)   # Depends on implementation! Never rely on this">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Small integers are CACHED (-5 to 256)</span>
+a = <span style="color:#56b6c2;">100</span>; b = <span style="color:#56b6c2;">100</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># True — same object!</span>
+
+a = <span style="color:#56b6c2;">1000</span>; b = <span style="color:#56b6c2;">1000</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># False — different objects</span>
+
+<span style="color:#5c6370;"># Interned strings (compile-time constants)</span>
+a = <span style="color:#e5c07b;">"hello"</span>; b = <span style="color:#e5c07b;">"hello"</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># True — interned</span>
+
+a = <span style="color:#e5c07b;">"hello world"</span>; b = <span style="color:#e5c07b;">"hello world"</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># True in CPython (often)</span>
+
+<span style="color:#5c6370;"># But:</span>
+a = <span style="color:#e5c07b;">"hello"</span> + <span style="color:#e5c07b;">" world"</span>  <span style="color:#5c6370;"># runtime concat</span>
+b = <span style="color:#e5c07b;">"hello world"</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># Depends on implementation! Never rely on this</span></code></pre>
+</div>
+
+<p><strong>关键：用 <code>==</code> 比较值，用 <code>is</code> 比较身份（只用于 None/True/False）</strong></p>
+
+<hr/>
+
+<h3>引用计数 + 循环垃圾回收</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;import sys&#10;&#10;class Node:&#10;    def __init__(self, val):&#10;        self.val = val&#10;        self.next = None&#10;&#10;# Reference counting: works for acyclic graphs&#10;a = Node(1)      # refcount(a) = 1&#10;b = a            # refcount(a) = 2&#10;del a            # refcount = 1, NOT freed yet&#10;del b            # refcount = 0, freed immediately ← CPython&#10;&#10;# PROBLEM: Circular references leak with ref counting alone&#10;a = Node(1)&#10;b = Node(2)&#10;a.next = b&#10;b.next = a       # cycle: a → b → a&#10;del a, b         # refcounts both = 1, NOT 0! Memory leak!&#10;&#10;# Solution: gc module handles cycles&#10;gc.collect()     # force cycle collection&#10;print(sys.getrefcount(None))  # always huge — None is everywhere">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+<span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self, val):
+        self.val = val
+        self.next = <span style="color:#c678dd;">None</span>
+
+<span style="color:#5c6370;"># Reference counting: works for acyclic graphs</span>
+a = Node(<span style="color:#56b6c2;">1</span>)      <span style="color:#5c6370;"># refcount(a) = 1</span>
+b = a            <span style="color:#5c6370;"># refcount(a) = 2</span>
+<span style="color:#c678dd;">del</span> a            <span style="color:#5c6370;"># refcount = 1, NOT freed yet</span>
+<span style="color:#c678dd;">del</span> b            <span style="color:#5c6370;"># refcount = 0, freed immediately ← CPython</span>
+
+<span style="color:#5c6370;"># PROBLEM: Circular references leak with ref counting alone</span>
+a = Node(<span style="color:#56b6c2;">1</span>)
+b = Node(<span style="color:#56b6c2;">2</span>)
+a.next = b
+b.next = a       <span style="color:#5c6370;"># cycle: a → b → a</span>
+<span style="color:#c678dd;">del</span> a, b         <span style="color:#5c6370;"># refcounts both = 1, NOT 0! Memory leak!</span>
+
+<span style="color:#5c6370;"># Solution: gc module handles cycles</span>
+gc.collect()     <span style="color:#5c6370;"># force cycle collection</span>
+print(sys.getrefcount(<span style="color:#c678dd;">None</span>))  <span style="color:#5c6370;"># always huge — None is everywhere</span></code></pre>
+</div>
+
+<p><strong>三代 GC：</strong> 新对象在 Generation 0。存活过几次 GC → 升代。Generation 2 很少被扫（开销最小）。</p>
+
+<hr/>
+
+<h3>实战：用 <code><strong>slots</strong></code> 节省大量内存</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;class WithDict:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;class WithSlots:&#10;    __slots__ = ('x', 'y')&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;d = WithDict(1, 2)&#10;s = WithSlots(1, 2)&#10;&#10;print(sys.getsizeof(d))           # ~56 bytes&#10;print(sys.getsizeof(d.__dict__))  # ~112 bytes — hidden cost!&#10;print(sys.getsizeof(s))           # ~56 bytes (no __dict__)&#10;&#10;# For 1 million objects:&#10;# WithDict:   ~168 MB (56 + 112)&#10;# WithSlots:  ~56 MB&#10;# Savings: ~67%!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> WithDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">class</span> WithSlots:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+d = WithDict(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+s = WithSlots(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+
+print(sys.getsizeof(d))           <span style="color:#5c6370;"># ~56 bytes</span>
+print(sys.getsizeof(d.__dict__))  <span style="color:#5c6370;"># ~112 bytes — hidden cost!</span>
+print(sys.getsizeof(s))           <span style="color:#5c6370;"># ~56 bytes (no __dict__)</span>
+
+<span style="color:#5c6370;"># For 1 million objects:</span>
+<span style="color:#5c6370;"># WithDict:   ~168 MB (56 + 112)</span>
+<span style="color:#5c6370;"># WithSlots:  ~56 MB</span>
+<span style="color:#5c6370;"># Savings: ~67%!</span></code></pre>
+</div>
+
+<p><strong>何时用 <code><strong>slots</strong></code>：</strong> 大量同类型对象（如图节点、数据行）。代价：不能动态添加属性，不能多继承 slots 类。</p>
+
+<hr/>
+
+<h3>weakref：打破循环引用的利器</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;&#10;class Cache:&#10;    def __init__(self):&#10;        self._cache = {}  # strong refs — objects never freed!&#10;    &#10;class BetterCache:&#10;    def __init__(self):&#10;        self._cache = weakref.WeakValueDictionary()  # weak refs&#10;        # When the object has no other refs, it's freed automatically&#10;        # AND removed from the dict&#10;&#10;obj = SomeExpensiveObject()&#10;cache = BetterCache()&#10;cache._cache['key'] = obj&#10;del obj  # freed immediately; cache auto-cleans">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#c678dd;">class</span> Cache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._cache = {}  <span style="color:#5c6370;"># strong refs — objects never freed!</span>
+    
+<span style="color:#c678dd;">class</span> BetterCache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._cache = weakref.WeakValueDictionary()  <span style="color:#5c6370;"># weak refs</span>
+        <span style="color:#5c6370;"># When the object has no other refs, it's freed automatically</span>
+        <span style="color:#5c6370;"># AND removed from the dict</span>
+
+obj = SomeExpensiveObject()
+cache = BetterCache()
+cache._cache[<span style="color:#e5c07b;">'key'</span>] = obj
+<span style="color:#c678dd;">del</span> obj  <span style="color:#5c6370;"># freed immediately; cache auto-cleans</span></code></pre>
+</div>
+
+<p><strong>应用：</strong> LRU cache eviction、事件系统（观察者不应持有 subject 的强引用）、Django ORM 的 model registry。</p>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 给每个东西贴一个"有几个人在用我"的标签。没人用了就扔掉。但两个东西互相指着对方，标签永远不会变 0——所以 Python 还有个清洁工（GC）专门找这种"死循环"扔掉。<code><strong>slots</strong></code> 就是告诉 Python"这个对象只有这几个属性"，省掉了一个隐藏的字典，内存更省。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.python.org/3/c-api/memory.html (CPython memory management)</li><li>https://docs.python.org/3/library/gc.html (gc module)</li><li>https://docs.python.org/3/reference/datamodel.html#slots (<strong>slots</strong>)</li><li>https://pympler.readthedocs.io/en/stable/ (memory profiling tool)</li></ul>
 
       </div>
     </div>

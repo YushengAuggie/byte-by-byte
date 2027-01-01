@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-03</span>
     <h1>Wednesday, June 3, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1220,6 +1220,182 @@ Result: True ✅</div>
 <p>文化就像班级里的"氛围" 🏫。一个好老师不会强迫大家喜欢学习，而是创造让大家自然想学习的环境 — 表扬认真思考的同学，让失败变得安全，让好习惯变得"酷"。Staff 工程师做的就是这件事。</p>
 
 <p>Culture is like the "vibe" in a classroom 🏫. A good teacher doesn't force students to love learning — they create conditions where learning feels natural. Praise thoughtful effort, make mistakes safe, make good habits feel "cool." That's what Staff engineers do for engineering culture.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Factory & Abstract Factory: Object Creation Patterns</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Factory &amp; Abstract Factory: Object Creation Patterns</h1>
+
+<blockquote>Day 58 · Expert Phase · Design Patterns Week 3 · ~2 min read</blockquote>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在构建一个数据管道，需要根据配置文件创建不同类型的数据库连接：PostgreSQL、MySQL、SQLite。调用方不应该知道具体类怎么初始化，只需要说"给我一个数据库连接"。</p>
+
+<p>You're building a data pipeline that creates different DB connections based on config: PostgreSQL, MySQL, SQLite. Callers shouldn't know initialization details — just say "give me a database connection."</p>
+
+<hr/>
+
+<h2>问题 / The Problem</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Without factory — caller knows too much&#10;if config[&quot;type&quot;] == &quot;postgres&quot;:&#10;    db = PostgresDB(host=..., port=5432, ssl=True)&#10;elif config[&quot;type&quot;] == &quot;mysql&quot;:&#10;    db = MySQLDB(host=..., charset=&quot;utf8mb4&quot;)&#10;# This if-else is scattered EVERYWHERE in the codebase">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Without factory — caller knows too much</span>
+<span style="color:#c678dd;">if</span> config[<span style="color:#e5c07b;">"type"</span>] == <span style="color:#e5c07b;">"postgres"</span>:
+    db = PostgresDB(host=..., port=<span style="color:#56b6c2;">5432</span>, ssl=<span style="color:#c678dd;">True</span>)
+<span style="color:#c678dd;">elif</span> config[<span style="color:#e5c07b;">"type"</span>] == <span style="color:#e5c07b;">"mysql"</span>:
+    db = MySQLDB(host=..., charset=<span style="color:#e5c07b;">"utf8mb4"</span>)
+<span style="color:#5c6370;"># This if-else is scattered EVERYWHERE in the codebase</span></code></pre>
+</div>
+
+<p>散落在各处的 <code>if-else</code> 是维护噩梦。每次加新数据库类型，你要搜索整个代码库。</p>
+
+<hr/>
+
+<h2>Factory Pattern (工厂模式)</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;from typing import Dict, Any&#10;&#10;# Abstract product&#10;class Database(ABC):&#10;    @abstractmethod&#10;    def connect(self) -&gt; None: ...&#10;    &#10;    @abstractmethod&#10;    def query(self, sql: str) -&gt; list: ...&#10;&#10;# Concrete products&#10;class PostgresDB(Database):&#10;    def __init__(self, host: str, port: int = 5432):&#10;        self.host = host&#10;        self.port = port&#10;    &#10;    def connect(self) -&gt; None:&#10;        print(f&quot;Connecting to Postgres at {self.host}:{self.port}&quot;)&#10;    &#10;    def query(self, sql: str) -&gt; list:&#10;        return [{&quot;postgres&quot;: True}]&#10;&#10;class SQLiteDB(Database):&#10;    def __init__(self, path: str):&#10;        self.path = path&#10;    &#10;    def connect(self) -&gt; None:&#10;        print(f&quot;Opening SQLite at {self.path}&quot;)&#10;    &#10;    def query(self, sql: str) -&gt; list:&#10;        return [{&quot;sqlite&quot;: True}]&#10;&#10;# Simple Factory (not GoF, but very practical)&#10;class DatabaseFactory:&#10;    _registry: Dict[str, type] = {}&#10;    &#10;    @classmethod&#10;    def register(cls, name: str, klass: type) -&gt; None:&#10;        cls._registry[name] = klass&#10;    &#10;    @classmethod&#10;    def create(cls, config: Dict[str, Any]) -&gt; Database:&#10;        db_type = config.pop(&quot;type&quot;)&#10;        klass = cls._registry.get(db_type)&#10;        if not klass:&#10;            raise ValueError(f&quot;Unknown DB type: {db_type}&quot;)&#10;        return klass(**config)&#10;&#10;# Register once at startup&#10;DatabaseFactory.register(&quot;postgres&quot;, PostgresDB)&#10;DatabaseFactory.register(&quot;sqlite&quot;, SQLiteDB)&#10;&#10;# Usage — caller is clean&#10;config = {&quot;type&quot;: &quot;postgres&quot;, &quot;host&quot;: &quot;prod.db.internal&quot;, &quot;port&quot;: 5432}&#10;db = DatabaseFactory.create(config)&#10;db.connect()&#10;# → &quot;Connecting to Postgres at prod.db.internal:5432&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Dict, Any
+
+<span style="color:#5c6370;"># Abstract product</span>
+<span style="color:#c678dd;">class</span> Database(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> connect(self) -&gt; <span style="color:#c678dd;">None</span>: ...
+    
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> query(self, sql: str) -&gt; list: ...
+
+<span style="color:#5c6370;"># Concrete products</span>
+<span style="color:#c678dd;">class</span> PostgresDB(Database):
+    <span style="color:#c678dd;">def</span> __init__(self, host: str, port: int = <span style="color:#56b6c2;">5432</span>):
+        self.host = host
+        self.port = port
+    
+    <span style="color:#c678dd;">def</span> connect(self) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"Connecting to Postgres at {self.host}:{self.port}"</span>)
+    
+    <span style="color:#c678dd;">def</span> query(self, sql: str) -&gt; list:
+        <span style="color:#c678dd;">return</span> [{<span style="color:#e5c07b;">"postgres"</span>: <span style="color:#c678dd;">True</span>}]
+
+<span style="color:#c678dd;">class</span> SQLiteDB(Database):
+    <span style="color:#c678dd;">def</span> __init__(self, path: str):
+        self.path = path
+    
+    <span style="color:#c678dd;">def</span> connect(self) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"Opening SQLite at {self.path}"</span>)
+    
+    <span style="color:#c678dd;">def</span> query(self, sql: str) -&gt; list:
+        <span style="color:#c678dd;">return</span> [{<span style="color:#e5c07b;">"sqlite"</span>: <span style="color:#c678dd;">True</span>}]
+
+<span style="color:#5c6370;"># Simple Factory (not GoF, but very practical)</span>
+<span style="color:#c678dd;">class</span> DatabaseFactory:
+    _registry: Dict[str, type] = {}
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> register(cls, name: str, klass: type) -&gt; <span style="color:#c678dd;">None</span>:
+        cls._registry[name] = klass
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> create(cls, config: Dict[str, Any]) -&gt; Database:
+        db_type = config.pop(<span style="color:#e5c07b;">"type"</span>)
+        klass = cls._registry.get(db_type)
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> klass:
+            <span style="color:#c678dd;">raise</span> ValueError(f<span style="color:#e5c07b;">"Unknown DB type: {db_type}"</span>)
+        <span style="color:#c678dd;">return</span> klass(**config)
+
+<span style="color:#5c6370;"># Register once at startup</span>
+DatabaseFactory.register(<span style="color:#e5c07b;">"postgres"</span>, PostgresDB)
+DatabaseFactory.register(<span style="color:#e5c07b;">"sqlite"</span>, SQLiteDB)
+
+<span style="color:#5c6370;"># Usage — caller is clean</span>
+config = {<span style="color:#e5c07b;">"type"</span>: <span style="color:#e5c07b;">"postgres"</span>, <span style="color:#e5c07b;">"host"</span>: <span style="color:#e5c07b;">"prod.db.internal"</span>, <span style="color:#e5c07b;">"port"</span>: <span style="color:#56b6c2;">5432</span>}
+db = DatabaseFactory.create(config)
+db.connect()
+<span style="color:#5c6370;"># → "Connecting to Postgres at prod.db.internal:5432"</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>Abstract Factory (抽象工厂) — 当产品有"家族"</h2>
+
+<p>适用于需要创建<strong>一组相关对象</strong>的场景，比如"AWS 套件" vs "GCP 套件"。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Abstract Factory — creates families of related objects&#10;class CloudFactory(ABC):&#10;    @abstractmethod&#10;    def create_storage(self) -&gt; &quot;Storage&quot;: ...&#10;    &#10;    @abstractmethod&#10;    def create_queue(self) -&gt; &quot;Queue&quot;: ...&#10;&#10;class AWSFactory(CloudFactory):&#10;    def create_storage(self) -&gt; &quot;Storage&quot;:&#10;        return S3Storage()&#10;    &#10;    def create_queue(self) -&gt; &quot;Queue&quot;:&#10;        return SQSQueue()&#10;&#10;class GCPFactory(CloudFactory):&#10;    def create_storage(self) -&gt; &quot;Storage&quot;:&#10;        return GCSStorage()&#10;    &#10;    def create_queue(self) -&gt; &quot;Queue&quot;:&#10;        return PubSubQueue()&#10;&#10;# Client code — doesn't know if it's AWS or GCP&#10;def deploy_pipeline(factory: CloudFactory):&#10;    storage = factory.create_storage()&#10;    queue = factory.create_queue()&#10;    # Works with any cloud provider">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Abstract Factory — creates families of related objects</span>
+<span style="color:#c678dd;">class</span> CloudFactory(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> create_storage(self) -&gt; <span style="color:#e5c07b;">"Storage"</span>: ...
+    
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> create_queue(self) -&gt; <span style="color:#e5c07b;">"Queue"</span>: ...
+
+<span style="color:#c678dd;">class</span> AWSFactory(CloudFactory):
+    <span style="color:#c678dd;">def</span> create_storage(self) -&gt; <span style="color:#e5c07b;">"Storage"</span>:
+        <span style="color:#c678dd;">return</span> S3Storage()
+    
+    <span style="color:#c678dd;">def</span> create_queue(self) -&gt; <span style="color:#e5c07b;">"Queue"</span>:
+        <span style="color:#c678dd;">return</span> SQSQueue()
+
+<span style="color:#c678dd;">class</span> GCPFactory(CloudFactory):
+    <span style="color:#c678dd;">def</span> create_storage(self) -&gt; <span style="color:#e5c07b;">"Storage"</span>:
+        <span style="color:#c678dd;">return</span> GCSStorage()
+    
+    <span style="color:#c678dd;">def</span> create_queue(self) -&gt; <span style="color:#e5c07b;">"Queue"</span>:
+        <span style="color:#c678dd;">return</span> PubSubQueue()
+
+<span style="color:#5c6370;"># Client code — doesn't know if it's AWS or GCP</span>
+<span style="color:#c678dd;">def</span> deploy_pipeline(factory: CloudFactory):
+    storage = factory.create_storage()
+    queue = factory.create_queue()
+    <span style="color:#5c6370;"># Works with any cloud provider</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 对比</h2>
+
+<table><thead><tr><th>方式</th><th>问题</th></tr></thead><tbody><tr><td>❌ <code>if/elif</code> everywhere</td><td>散落在各处，新类型 = 全局搜索改动</td></tr><tr><td>❌ Direct <code>new</code> in caller</td><td>调用方和具体实现紧耦合</td></tr><tr><td>✅ Factory + registry</td><td>新类型只需 <code>register()</code> 一行，调用方无需改动</td></tr><tr><td>✅ Abstract Factory</td><td>整个"产品家族"可以一键切换</td></tr></tbody></table>
+
+<hr/>
+
+<h2>什么时候用 / When to Use</h2>
+
+<p><strong>用 Factory 当 / Use Factory when:</strong></p>
+<ul><li>对象创建逻辑复杂，或类型由配置/运行时决定</li><li>想要用字符串标识来选择实现类</li><li>测试时需要换掉真实实现 (inject mock)</li></ul>
+
+<p><strong>用 Abstract Factory 当 / Use Abstract Factory when:</strong></p>
+<ul><li>产品有多个"家族"(AWS/GCP, Light/Dark theme)</li><li>需要保证同一家族的对象一起被创建</li><li>切换家族时不想改调用代码</li></ul>
+
+<p><strong>不要过度使用 / Don't overuse:</strong></p>
+<ul><li>2-3 个实现？直接 <code>if/else</code> 更清晰</li><li>工厂本身只适合当需求明确要扩展时</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://refactoring.guru/design-patterns/factory-method">Factory Method - Refactoring.Guru</a></li><li><a href="https://refactoring.guru/design-patterns/abstract-factory">Abstract Factory - Refactoring.Guru</a></li><li><a href="https://python-patterns.guide/gang-of-four/factory-method/">Python Patterns - Factory</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>工厂模式就像麦当劳 🍔。你说"给我一个汉堡"，不用知道后厨怎么做。工厂决定用什么原料、怎么组装。抽象工厂是"给我一整套麦当劳套餐"——汉堡+薯条+可乐都来自同一个"家族"，换成肯德基套餐时，三样都会换。</p>
+
+<p>Factory is like McDonald's 🍔. You say "give me a burger" without knowing how the kitchen works. Abstract Factory is "give me a full combo meal" — burger + fries + drink all from the same "family." Switch to KFC, and all three switch together.</p>
 
       </div>
     </div>

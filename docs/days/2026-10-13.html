@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-10-13</span>
     <h1>Tuesday, October 13, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1094,6 +1094,123 @@ return dp[8] = True</div>
 <h3>🧒 ELI5</h3>
 
 <p>老板想做一件事，看起来会撞墙。你不要大吼"别做！"，也不要闭眼跟着撞。你悄悄画一张地图，告诉他："你想去的地方对，但有一条绕路更安全。"— 他开心，你安全，大家到站。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍  — Synthesis: Python 3.13 的 Free-Threaded (No-GIL) 模式深潜 / Deep Di...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <p>🐍 <strong>Python Craft</strong> — Synthesis: Python 3.13 的 Free-Threaded (No-GIL) 模式深潜 / Deep Dive on Free-Threaded Python</p>
+
+<blockquote>📊 Python Craft: 50/50 ✅ — 综合深潜 / Synthesis dive</blockquote>
+<blockquote>结合 Day 46 (GIL)、Day 54 (GIL Deep Dive)、Day 48-49 (asyncio)、Day 52 (concurrent.futures)</blockquote>
+
+<hr/>
+
+<h3>为什么现在要讲这个？</h3>
+
+<p>PEP 703 (Making the GIL Optional in CPython) 已经被接受。Python 3.13 开始提供<strong>可选的 free-threaded build</strong>（<code>python3.13t</code>），Python 3.14 正式支持。这是过去 30 年 Python 并发模型最大的一次变化。你用 Day 46 学的 <code>threading.Lock</code> 和 Day 48 的 <code>asyncio</code> 决策<strong>正在重新洗牌</strong>。</p>
+
+<p>PEP 703 was accepted. CPython 3.13 ships an <strong>experimental free-threaded build</strong> (<code>python3.13t</code>); 3.14 makes it officially supported. Everything you learned about <code>threading</code> and <code>asyncio</code> tradeoffs needs re-grounding.</p>
+
+<hr/>
+
+<h3>关键问题：三种并发在 free-threaded 下如何变？</h3>
+
+<table><thead><tr><th>场景</th><th>GIL build (3.12 及之前)</th><th>Free-threaded build</th></tr></thead><tbody><tr><td><strong>CPU-bound 多线程</strong></td><td>❌ 串行 (GIL serializes)</td><td>✅ <strong>真并行</strong></td></tr><tr><td><strong>CPU-bound multiprocessing</strong></td><td>✅ 并行，但 IPC 开销大</td><td>⚠️ 还有用，但 thread 更便宜</td></tr><tr><td><strong>I/O-bound asyncio</strong></td><td>✅ 单线程事件循环</td><td>✅ <strong>不变</strong> — 仍然是首选</td></tr><tr><td><strong>I/O-bound threading</strong></td><td>✅ 可以（GIL 在 I/O 时释放）</td><td>✅ 也可以</td></tr></tbody></table>
+
+<p><strong>核心变化：</strong> <code>threading</code> 第一次在 CPU-bound 任务上<strong>真正并行</strong>。但代价是——<strong>单线程性能下降约 10-15%</strong>（因为引用计数需要原子操作），且<strong>第三方 C 扩展必须显式适配</strong>（numpy, pandas 等逐步迁移中）。</p>
+
+<hr/>
+
+<h3>一段代码看懂差异 / The one benchmark that shows the shift</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# save as cpu_bench.py&#10;# Run twice:&#10;#   python3.13   cpu_bench.py       (with GIL)&#10;#   python3.13t  cpu_bench.py       (free-threaded; needs --disable-gil build)&#10;import sys, time, threading&#10;&#10;def crunch(n: int) -&gt; int:&#10;    # Pure Python CPU work: forces GIL contention&#10;    total = 0&#10;    for i in range(n):&#10;        total += (i * i) % 97&#10;    return total&#10;&#10;N = 20_000_000&#10;THREADS = 4&#10;&#10;# --- Serial baseline ---&#10;t0 = time.perf_counter()&#10;for _ in range(THREADS):&#10;    crunch(N)&#10;serial = time.perf_counter() - t0&#10;&#10;# --- Parallel via threading ---&#10;t0 = time.perf_counter()&#10;threads = [threading.Thread(target=crunch, args=(N,)) for _ in range(THREADS)]&#10;for t in threads: t.start()&#10;for t in threads: t.join()&#10;parallel = time.perf_counter() - t0&#10;&#10;gil_status = &quot;disabled&quot; if not sys._is_gil_enabled() else &quot;enabled&quot;&#10;print(f&quot;GIL {gil_status}: serial={serial:.2f}s  parallel={parallel:.2f}s  speedup={serial/parallel:.2f}x&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># save as cpu_bench.py</span>
+<span style="color:#5c6370;"># Run twice:</span>
+<span style="color:#5c6370;">#   python3.13   cpu_bench.py       (with GIL)</span>
+<span style="color:#5c6370;">#   python3.13t  cpu_bench.py       (free-threaded; needs --disable-gil build)</span>
+<span style="color:#c678dd;">import</span> sys, time, threading
+
+<span style="color:#c678dd;">def</span> crunch(n: int) -&gt; int:
+    <span style="color:#5c6370;"># Pure Python CPU work: forces GIL contention</span>
+    total = <span style="color:#56b6c2;">0</span>
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n):
+        total += (i * i) % <span style="color:#56b6c2;">97</span>
+    <span style="color:#c678dd;">return</span> total
+
+N = 20_000_000
+THREADS = <span style="color:#56b6c2;">4</span>
+
+<span style="color:#5c6370;"># --- Serial baseline ---</span>
+t0 = time.perf_counter()
+<span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(THREADS):
+    crunch(N)
+serial = time.perf_counter() - t0
+
+<span style="color:#5c6370;"># --- Parallel via threading ---</span>
+t0 = time.perf_counter()
+threads = [threading.Thread(target=crunch, args=(N,)) <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(THREADS)]
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.start()
+<span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> threads: t.join()
+parallel = time.perf_counter() - t0
+
+gil_status = <span style="color:#e5c07b;">"disabled"</span> <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> sys._is_gil_enabled() <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"enabled"</span>
+print(f<span style="color:#e5c07b;">"GIL {gil_status}: serial={serial:.2f}s  parallel={parallel:.2f}s  speedup={serial/parallel:.2f}x"</span>)</code></pre>
+</div>
+
+<p><strong>典型观测值（4-core Mac，示意，具体数值因机器而异）：</strong></p>
+<div class="diagram-block">GIL enabled:  serial=5.8s  parallel=6.1s  speedup=0.95x   ← GIL 让并行比串行还慢
+GIL disabled: serial=6.4s  parallel=1.9s  speedup=3.4x    ← 真·并行</div>
+
+<p>注意 <strong>GIL disabled 下 serial 更慢</strong> — 这是单线程 10-15% 税。</p>
+
+<hr/>
+
+<h3>新的决策矩阵 / Updated decision matrix</h3>
+
+<div class="diagram-block">任务类型?
+├── I/O-bound (网络, 磁盘, DB) → asyncio (仍然是最优)
+│      需要调用阻塞库?       → asyncio + run_in_executor(ThreadPool)
+│
+├── CPU-bound
+│   ├── 用了成熟 C 扩展 (numpy)   → 直接 threading (扩展早已释放 GIL)
+│   ├── 纯 Python CPU 密集
+│   │   ├── 3.13t available?       → threading ✅ (真并行)
+│   │   └── 3.12 or stable build?  → multiprocessing / Pool
+│   └── 极端大数据 / 跨机器      → Ray / Dask
+│
+└── 混合 (CPU + I/O)   → asyncio + ThreadPoolExecutor (free-threaded 下性能大涨)</div>
+
+<hr/>
+
+<h3>要小心的坑 / Gotchas</h3>
+
+<ol><li><strong>你的 Python 代码并不自动线程安全。</strong> <code>dict</code>、<code>list</code> 的操作在 3.13t 下<strong>不保证</strong>不坏（PEP 703 承诺 atomic read/write 单个 slot，但 <code>d[k] += 1</code> 仍然是 race）。该用 <code>Lock</code> 还是要用。</li><li><strong>C 扩展必须声明 free-threaded 兼容</strong> (<code>Py_MOD_GIL_NOT_USED</code>)。老 C 扩展在 3.13t 下会<strong>自动开启 GIL fallback</strong> — 你以为并行实际上还在串行。用 <code>sys._is_gil_enabled()</code> 检查。</li><li><strong>引用计数现在是原子操作</strong>：hot path 上疯狂创建小对象的代码会变慢。考虑 <code><strong>slots</strong></code>、复用对象、避免闭包。</li><li><strong>性能剖析工具</strong> (cProfile, py-spy) 对 3.13t 的支持仍在跟进；对比测试一定要同一 Python 版本。</li><li><strong>asyncio 不会消失。</strong> I/O-bound 场景下 asyncio 的 overhead 比 threading 小一个数量级，free-threaded 不改变这一点。</li></ol>
+
+<hr/>
+
+<h3>迁移建议 / Migration checklist</h3>
+
+<ul><li>保持 <strong>asyncio 的代码不动</strong>。</li><li>把 <strong>multiprocessing 用于纯 Python CPU 并行</strong> 的地方评估是否可以换成 threading（代码简化、省掉 pickle 开销）。</li><li><code>pip install --only-binary=:all: --prefer-binary</code> 检查你的依赖是否有 free-threaded wheels。</li><li>CI 上并行跑 <code>python3.13</code> 和 <code>python3.13t</code> 两套测试，暴露竞态。</li><li>别着急在生产切 — 2026 年底才算稳定；先 staging / batch 任务试点。</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li>PEP 703 — Making the GIL Optional in CPython: https://peps.python.org/pep-0703/</li><li>Python 3.13 What's New — Free-threaded CPython: https://docs.python.org/3/whatsnew/3.13.html#free-threaded-cpython</li><li>Py-Free-Threading HOWTO: https://py-free-threading.github.io/</li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 以前像一条<strong>单车道马路</strong>：开再多车（线程）也只能一辆一辆过。Free-threaded 把它改成<strong>多车道</strong>。好消息：真的更快。坏消息：以前你靠"反正只有一辆车"的默认约定，现在必须装红绿灯（锁），否则会追尾。</p>
 
       </div>
     </div>

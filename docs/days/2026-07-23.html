@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-23</span>
     <h1>Thursday, July 23, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1133,6 +1133,174 @@ WhatsApp         | HBase/Cassandra | Redis (presence), MySQL (metadata)</div>
 
 <h2>🧒 ELI5</h2>
 <p>想象你是班级的"调解员"：A 同学说"我们去打球"，B 同学说"我们去图书馆"。最好的做法不是站队，而是问清楚"我们今天的目标是什么？"，然后根据目标推荐最合适的方案。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Python Craft — Day 98</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Python Craft — Day 98</h1>
+<p><strong>Generators &amp; itertools — Memory-Efficient Processing</strong></p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在处理一个 10GB 的服务器日志文件，需要找出所有 5xx 错误并统计每分钟的错误数。用列表加载整个文件会 OOM（内存溢出）。你会怎么做？</p>
+
+<p>答案：<strong>Generator + itertools</strong>。</p>
+
+<hr/>
+
+<h2>Generator 基础 / Generator Basics</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 内存炸弹 — 一次性加载所有行&#10;def read_errors_bad(filename: str) -&gt; list:&#10;    with open(filename) as f:&#10;        return [line for line in f if &quot;5xx&quot; in line]  # 10GB → OOM&#10;&#10;# ✅ Generator — 按需产出，内存只用一行&#10;def read_errors(filename: str):&#10;    with open(filename) as f:&#10;        for line in f:&#10;            if &quot;5xx&quot; in line:&#10;                yield line  # 暂停，等待下一次 next() 调用&#10;&#10;# 使用&#10;for error_line in read_errors(&quot;access.log&quot;):&#10;    process(error_line)  # 同一时刻内存里只有一行">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 内存炸弹 — 一次性加载所有行</span>
+<span style="color:#c678dd;">def</span> read_errors_bad(filename: str) -&gt; list:
+    <span style="color:#c678dd;">with</span> open(filename) <span style="color:#c678dd;">as</span> f:
+        <span style="color:#c678dd;">return</span> [line <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> f <span style="color:#c678dd;">if</span> <span style="color:#e5c07b;">"5xx"</span> <span style="color:#c678dd;">in</span> line]  <span style="color:#5c6370;"># 10GB → OOM</span>
+
+<span style="color:#5c6370;"># ✅ Generator — 按需产出，内存只用一行</span>
+<span style="color:#c678dd;">def</span> read_errors(filename: str):
+    <span style="color:#c678dd;">with</span> open(filename) <span style="color:#c678dd;">as</span> f:
+        <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> f:
+            <span style="color:#c678dd;">if</span> <span style="color:#e5c07b;">"5xx"</span> <span style="color:#c678dd;">in</span> line:
+                <span style="color:#c678dd;">yield</span> line  <span style="color:#5c6370;"># 暂停，等待下一次 next() 调用</span>
+
+<span style="color:#5c6370;"># 使用</span>
+<span style="color:#c678dd;">for</span> error_line <span style="color:#c678dd;">in</span> read_errors(<span style="color:#e5c07b;">"access.log"</span>):
+    process(error_line)  <span style="color:#5c6370;"># 同一时刻内存里只有一行</span></code></pre>
+</div>
+
+<p><strong>Generator 工作原理 / How it Works:</strong></p>
+<div class="diagram-block">调用 read_errors() → 返回 generator 对象（不执行函数体）
+next(gen)          → 执行到第一个 yield，返回值，暂停
+next(gen)          → 从上次暂停处继续，执行到下一个 yield
+StopIteration      → 函数体执行完毕</div>
+
+<hr/>
+
+<h2>Generator Expression vs List Comprehension</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;# List comprehension — 全部在内存&#10;squares_list = [x**2 for x in range(1_000_000)]&#10;print(sys.getsizeof(squares_list))  # ~8MB&#10;&#10;# Generator expression — 几乎不占内存&#10;squares_gen = (x**2 for x in range(1_000_000))&#10;print(sys.getsizeof(squares_gen))   # ~200 bytes&#10;&#10;# 用法相同，但内存差异巨大！&#10;total = sum(squares_gen)  # 懒计算">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#5c6370;"># List comprehension — 全部在内存</span>
+squares_list = [x**<span style="color:#56b6c2;">2</span> <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> range(1_000_000)]
+print(sys.getsizeof(squares_list))  <span style="color:#5c6370;"># ~8MB</span>
+
+<span style="color:#5c6370;"># Generator expression — 几乎不占内存</span>
+squares_gen = (x**<span style="color:#56b6c2;">2</span> <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> range(1_000_000))
+print(sys.getsizeof(squares_gen))   <span style="color:#5c6370;"># ~200 bytes</span>
+
+<span style="color:#5c6370;"># 用法相同，但内存差异巨大！</span>
+total = sum(squares_gen)  <span style="color:#5c6370;"># 懒计算</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>itertools — 标准库的瑞士军刀</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import itertools&#10;&#10;# islice — 取前 N 个（不加载整个迭代器）&#10;from itertools import islice&#10;first_100_errors = list(islice(read_errors(&quot;huge.log&quot;), 100))&#10;&#10;# chain — 合并多个迭代器&#10;log_files = [&quot;jan.log&quot;, &quot;feb.log&quot;, &quot;mar.log&quot;]&#10;all_errors = itertools.chain.from_iterable(&#10;    read_errors(f) for f in log_files&#10;)&#10;&#10;# groupby — 按 key 分组（需要已排序！）&#10;from itertools import groupby&#10;import re&#10;&#10;def parse_minute(line: str) -&gt; str:&#10;    # Extract &quot;2026-07-23 08:01&quot; from log line&#10;    match = re.search(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}', line)&#10;    return match.group(0) if match else &quot;unknown&quot;&#10;&#10;# Count errors per minute&#10;for minute, errors in groupby(read_errors(&quot;access.log&quot;), key=parse_minute):&#10;    count = sum(1 for _ in errors)&#10;    print(f&quot;{minute}: {count} errors&quot;)&#10;&#10;# takewhile / dropwhile — 条件截断&#10;from itertools import takewhile, dropwhile&#10;&#10;lines = [&quot;INFO start&quot;, &quot;INFO running&quot;, &quot;ERROR boom&quot;, &quot;INFO recover&quot;]&#10;before_error = list(takewhile(lambda l: &quot;ERROR&quot; not in l, lines))&#10;# [&quot;INFO start&quot;, &quot;INFO running&quot;]&#10;&#10;# batched (Python 3.12+) — 分批处理&#10;from itertools import batched&#10;for batch in batched(read_errors(&quot;huge.log&quot;), 1000):&#10;    bulk_insert(batch)  # 每次插入1000条">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> itertools
+
+<span style="color:#5c6370;"># islice — 取前 N 个（不加载整个迭代器）</span>
+<span style="color:#c678dd;">from</span> itertools <span style="color:#c678dd;">import</span> islice
+first_100_errors = list(islice(read_errors(<span style="color:#e5c07b;">"huge.log"</span>), <span style="color:#56b6c2;">100</span>))
+
+<span style="color:#5c6370;"># chain — 合并多个迭代器</span>
+log_files = [<span style="color:#e5c07b;">"jan.log"</span>, <span style="color:#e5c07b;">"feb.log"</span>, <span style="color:#e5c07b;">"mar.log"</span>]
+all_errors = itertools.chain.from_iterable(
+    read_errors(f) <span style="color:#c678dd;">for</span> f <span style="color:#c678dd;">in</span> log_files
+)
+
+<span style="color:#5c6370;"># groupby — 按 key 分组（需要已排序！）</span>
+<span style="color:#c678dd;">from</span> itertools <span style="color:#c678dd;">import</span> groupby
+<span style="color:#c678dd;">import</span> re
+
+<span style="color:#c678dd;">def</span> parse_minute(line: str) -&gt; str:
+    <span style="color:#5c6370;"># Extract "2026-07-23 08:01" from log line</span>
+    match = re.search(r<span style="color:#e5c07b;">'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'</span>, line)
+    <span style="color:#c678dd;">return</span> match.group(<span style="color:#56b6c2;">0</span>) <span style="color:#c678dd;">if</span> match <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"unknown"</span>
+
+<span style="color:#5c6370;"># Count errors per minute</span>
+<span style="color:#c678dd;">for</span> minute, errors <span style="color:#c678dd;">in</span> groupby(read_errors(<span style="color:#e5c07b;">"access.log"</span>), key=parse_minute):
+    count = sum(<span style="color:#56b6c2;">1</span> <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> errors)
+    print(f<span style="color:#e5c07b;">"{minute}: {count} errors"</span>)
+
+<span style="color:#5c6370;"># takewhile / dropwhile — 条件截断</span>
+<span style="color:#c678dd;">from</span> itertools <span style="color:#c678dd;">import</span> takewhile, dropwhile
+
+lines = [<span style="color:#e5c07b;">"INFO start"</span>, <span style="color:#e5c07b;">"INFO running"</span>, <span style="color:#e5c07b;">"ERROR boom"</span>, <span style="color:#e5c07b;">"INFO recover"</span>]
+before_error = list(takewhile(<span style="color:#c678dd;">lambda</span> l: <span style="color:#e5c07b;">"ERROR"</span> <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> l, lines))
+<span style="color:#5c6370;"># ["INFO start", "INFO running"]</span>
+
+<span style="color:#5c6370;"># batched (Python 3.12+) — 分批处理</span>
+<span style="color:#c678dd;">from</span> itertools <span style="color:#c678dd;">import</span> batched
+<span style="color:#c678dd;">for</span> batch <span style="color:#c678dd;">in</span> batched(read_errors(<span style="color:#e5c07b;">"huge.log"</span>), <span style="color:#56b6c2;">1000</span>):
+    bulk_insert(batch)  <span style="color:#5c6370;"># 每次插入1000条</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>实战：流式处理管道 / Streaming Pipeline</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from itertools import islice, groupby&#10;from collections import Counter&#10;&#10;def pipeline(filename: str, top_n: int = 10):&#10;    &quot;&quot;&quot;&#10;    Read logs → filter errors → parse → count → top N&#10;    全程 O(1) 内存（除了最终的 Counter）&#10;    &quot;&quot;&quot;&#10;    def read_lines(f):&#10;        with open(f) as fh:&#10;            yield from fh&#10;    &#10;    def filter_5xx(lines):&#10;        return (line for line in lines if &quot; 5&quot; in line)&#10;    &#10;    def extract_path(lines):&#10;        for line in lines:&#10;            parts = line.split()&#10;            yield parts[6] if len(parts) &gt; 6 else &quot;unknown&quot;&#10;    &#10;    paths = extract_path(filter_5xx(read_lines(filename)))&#10;    return Counter(paths).most_common(top_n)&#10;&#10;# Usage:&#10;top_errors = pipeline(&quot;access.log&quot;, top_n=10)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> itertools <span style="color:#c678dd;">import</span> islice, groupby
+<span style="color:#c678dd;">from</span> collections <span style="color:#c678dd;">import</span> Counter
+
+<span style="color:#c678dd;">def</span> pipeline(filename: str, top_n: int = <span style="color:#56b6c2;">10</span>):
+    <span style="color:#e5c07b;">"""
+    Read logs → filter errors → parse → count → top N
+    全程 O(1) 内存（除了最终的 Counter）
+    """</span>
+    <span style="color:#c678dd;">def</span> read_lines(f):
+        <span style="color:#c678dd;">with</span> open(f) <span style="color:#c678dd;">as</span> fh:
+            <span style="color:#c678dd;">yield</span> <span style="color:#c678dd;">from</span> fh
+    
+    <span style="color:#c678dd;">def</span> filter_5xx(lines):
+        <span style="color:#c678dd;">return</span> (line <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> lines <span style="color:#c678dd;">if</span> <span style="color:#e5c07b;">" 5"</span> <span style="color:#c678dd;">in</span> line)
+    
+    <span style="color:#c678dd;">def</span> extract_path(lines):
+        <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> lines:
+            parts = line.split()
+            <span style="color:#c678dd;">yield</span> parts[<span style="color:#56b6c2;">6</span>] <span style="color:#c678dd;">if</span> len(parts) &gt; <span style="color:#56b6c2;">6</span> <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"unknown"</span>
+    
+    paths = extract_path(filter_5xx(read_lines(filename)))
+    <span style="color:#c678dd;">return</span> Counter(paths).most_common(top_n)
+
+<span style="color:#5c6370;"># Usage:</span>
+top_errors = pipeline(<span style="color:#e5c07b;">"access.log"</span>, top_n=<span style="color:#56b6c2;">10</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>什么时候用 / When to Use</h2>
+
+<p>✅ 使用 Generator/itertools:</p>
+<ul><li>数据集大于可用内存</li><li>只需要遍历一次（日志、流数据、文件）</li><li>构建数据处理管道</li></ul>
+
+<p>❌ 不要用:</p>
+<ul><li>需要多次遍历同一个序列（generator 用完不能重置）</li><li>数据集小且需要随机访问</li><li>需要 len() 或索引操作</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/itertools.html</li><li>https://docs.python.org/3/glossary.html#term-generator</li><li>https://realpython.com/introduction-to-python-generators/</li><li>https://docs.python.org/3/library/itertools.html#itertools.batched</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>想象你要数一整个海滩的沙子。普通方法：先把所有沙子装进口袋（内存炸）。Generator 方法：一粒一粒数，数完一粒再拿下一粒，你的口袋只需要装一粒沙子。</p>
 
       </div>
     </div>

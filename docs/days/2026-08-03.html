@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-03</span>
     <h1>Monday, August 3, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1089,6 +1089,160 @@ min=4: 腐烂(2,2) → fresh=0
 
 <h3>📚 References</h3>
 <ul><li>https://staffeng.com/guides/staff-archetypes</li><li>https://www.amazon.com/Crucial-Conversations-Talking-Stakes-Second/dp/1469266822</li><li>https://lethain.com/work-on-what-matters/</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Python Craft — Day 107</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Python Craft — Day 107</h1>
+
+<blockquote>gRPC Basics — Protobuf, Streaming, vs REST</blockquote>
+
+<hr/>
+
+<h2>场景 / Real Scenario</h2>
+
+<p>你在设计一个微服务架构：订单服务需要实时推送库存更新给前端，同时服务间调用需要强类型契约。产品说 REST 够用，但 SRE 说 10K QPS 下 JSON 序列化是瓶颈。你怎么看？</p>
+
+<p>You're building a microservices system: the order service needs to stream inventory updates, and inter-service calls need a typed contract. The PM says REST is fine, but SRE flags JSON serialization as a bottleneck at 10K QPS. What's your call?</p>
+
+<hr/>
+
+<h2>gRPC 是什么 / What is gRPC</h2>
+
+<p>gRPC 是 Google 开发的高性能 RPC 框架，基于：</p>
+<ul><li><strong>HTTP/2</strong>（多路复用，头部压缩）</li><li><strong>Protocol Buffers</strong>（二进制序列化，比 JSON 小 3-10x）</li><li><strong>强类型 schema</strong>（.proto 文件定义接口）</li></ul>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="// inventory.proto&#10;syntax = &quot;proto3&quot;;&#10;&#10;service InventoryService {&#10;  rpc GetStock (StockRequest) returns (StockResponse);           // Unary&#10;  rpc WatchStock (StockRequest) returns (stream StockUpdate);    // Server streaming&#10;  rpc BatchUpdate (stream StockUpdate) returns (SummaryResponse); // Client streaming&#10;  rpc LiveSync (stream StockUpdate) returns (stream StockUpdate); // Bidirectional&#10;}&#10;&#10;message StockRequest {&#10;  string product_id = 1;&#10;}&#10;&#10;message StockResponse {&#10;  string product_id = 1;&#10;  int32 quantity = 2;&#10;  int64 updated_at = 3;&#10;}&#10;&#10;message StockUpdate {&#10;  string product_id = 1;&#10;  int32 delta = 2;&#10;}">Copy</button>
+  <pre><code class="language-protobuf">// inventory.proto
+syntax = "proto3";
+
+service InventoryService {
+  rpc GetStock (StockRequest) returns (StockResponse);           // Unary
+  rpc WatchStock (StockRequest) returns (stream StockUpdate);    // Server streaming
+  rpc BatchUpdate (stream StockUpdate) returns (SummaryResponse); // Client streaming
+  rpc LiveSync (stream StockUpdate) returns (stream StockUpdate); // Bidirectional
+}
+
+message StockRequest {
+  string product_id = 1;
+}
+
+message StockResponse {
+  string product_id = 1;
+  int32 quantity = 2;
+  int64 updated_at = 3;
+}
+
+message StockUpdate {
+  string product_id = 1;
+  int32 delta = 2;
+}</code></pre>
+</div>
+
+<hr/>
+
+<h2>Python 实现 / Python Implementation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install grpcio grpcio-tools&#10;&#10;# 生成代码: python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. inventory.proto&#10;&#10;# server.py&#10;import grpc&#10;from concurrent import futures&#10;import inventory_pb2, inventory_pb2_grpc&#10;&#10;class InventoryServicer(inventory_pb2_grpc.InventoryServiceServicer):&#10;    def GetStock(self, request, context):&#10;        # Unary: one request, one response&#10;        return inventory_pb2.StockResponse(&#10;            product_id=request.product_id,&#10;            quantity=42,&#10;            updated_at=1722700000&#10;        )&#10;&#10;    def WatchStock(self, request, context):&#10;        # Server streaming: one request, many responses&#10;        import time&#10;        for i in range(5):&#10;            yield inventory_pb2.StockUpdate(&#10;                product_id=request.product_id,&#10;                delta=-1&#10;            )&#10;            time.sleep(1)&#10;&#10;def serve():&#10;    server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))&#10;    inventory_pb2_grpc.add_InventoryServiceServicer_to_server(&#10;        InventoryServicer(), server&#10;    )&#10;    server.add_insecure_port('[::]:50051')&#10;    server.start()&#10;    server.wait_for_termination()&#10;&#10;# client.py&#10;def get_stock(product_id: str):&#10;    with grpc.insecure_channel('localhost:50051') as channel:&#10;        stub = inventory_pb2_grpc.InventoryServiceStub(channel)&#10;        response = stub.GetStock(&#10;            inventory_pb2.StockRequest(product_id=product_id)&#10;        )&#10;        print(f&quot;Stock: {response.quantity}&quot;)&#10;&#10;    # Server streaming&#10;    with grpc.insecure_channel('localhost:50051') as channel:&#10;        stub = inventory_pb2_grpc.InventoryServiceStub(channel)&#10;        for update in stub.WatchStock(&#10;            inventory_pb2.StockRequest(product_id=product_id)&#10;        ):&#10;            print(f&quot;Delta: {update.delta}&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install grpcio grpcio-tools</span>
+
+<span style="color:#5c6370;"># 生成代码: python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. inventory.proto</span>
+
+<span style="color:#5c6370;"># server.py</span>
+<span style="color:#c678dd;">import</span> grpc
+<span style="color:#c678dd;">from</span> concurrent <span style="color:#c678dd;">import</span> futures
+<span style="color:#c678dd;">import</span> inventory_pb2, inventory_pb2_grpc
+
+<span style="color:#c678dd;">class</span> InventoryServicer(inventory_pb2_grpc.InventoryServiceServicer):
+    <span style="color:#c678dd;">def</span> GetStock(self, request, context):
+        <span style="color:#5c6370;"># Unary: one request, one response</span>
+        <span style="color:#c678dd;">return</span> inventory_pb2.StockResponse(
+            product_id=request.product_id,
+            quantity=<span style="color:#56b6c2;">42</span>,
+            updated_at=<span style="color:#56b6c2;">1722700000</span>
+        )
+
+    <span style="color:#c678dd;">def</span> WatchStock(self, request, context):
+        <span style="color:#5c6370;"># Server streaming: one request, many responses</span>
+        <span style="color:#c678dd;">import</span> time
+        <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">5</span>):
+            <span style="color:#c678dd;">yield</span> inventory_pb2.StockUpdate(
+                product_id=request.product_id,
+                delta=-<span style="color:#56b6c2;">1</span>
+            )
+            time.sleep(<span style="color:#56b6c2;">1</span>)
+
+<span style="color:#c678dd;">def</span> serve():
+    server = grpc.server(futures.ThreadPoolExecutor(max_workers=<span style="color:#56b6c2;">10</span>))
+    inventory_pb2_grpc.add_InventoryServiceServicer_to_server(
+        InventoryServicer(), server
+    )
+    server.add_insecure_port(<span style="color:#e5c07b;">'[::]:50051'</span>)
+    server.start()
+    server.wait_for_termination()
+
+<span style="color:#5c6370;"># client.py</span>
+<span style="color:#c678dd;">def</span> get_stock(product_id: str):
+    <span style="color:#c678dd;">with</span> grpc.insecure_channel(<span style="color:#e5c07b;">'localhost:50051'</span>) <span style="color:#c678dd;">as</span> channel:
+        stub = inventory_pb2_grpc.InventoryServiceStub(channel)
+        response = stub.GetStock(
+            inventory_pb2.StockRequest(product_id=product_id)
+        )
+        print(f<span style="color:#e5c07b;">"Stock: {response.quantity}"</span>)
+
+    <span style="color:#5c6370;"># Server streaming</span>
+    <span style="color:#c678dd;">with</span> grpc.insecure_channel(<span style="color:#e5c07b;">'localhost:50051'</span>) <span style="color:#c678dd;">as</span> channel:
+        stub = inventory_pb2_grpc.InventoryServiceStub(channel)
+        <span style="color:#c678dd;">for</span> update <span style="color:#c678dd;">in</span> stub.WatchStock(
+            inventory_pb2.StockRequest(product_id=product_id)
+        ):
+            print(f<span style="color:#e5c07b;">"Delta: {update.delta}"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>gRPC vs REST 决策框架 / When to Use Each</h2>
+
+<table><thead><tr><th>维度</th><th>REST</th><th>gRPC</th></tr></thead><tbody><tr><td>序列化</td><td>JSON（可读，大）</td><td>Protobuf（二进制，小3-10x）</td></tr><tr><td>类型安全</td><td>无（需手动校验）</td><td>强类型（proto 定义即契约）</td></tr><tr><td>Streaming</td><td>有限（SSE/WebSocket）</td><td>原生支持（4种模式）</td></tr><tr><td>浏览器支持</td><td>✅ 原生</td><td>❌ 需 grpc-web 代理</td></tr><tr><td>调试</td><td>✅ curl/Postman</td><td>❌ 需专用工具（grpcurl）</td></tr><tr><td>适合场景</td><td>公开 API、前后端通信</td><td>服务间通信、高吞吐内部 API</td></tr></tbody></table>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<p>❌ 对外部客户端（移动端、第三方）暴露 gRPC</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 外部 API 用 gRPC = 增加客户端复杂度">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 外部 API 用 gRPC = 增加客户端复杂度</span></code></pre>
+</div>
+
+<p>✅ 内部微服务用 gRPC，对外 REST + gRPC-Gateway 转换</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BFF 层做协议转换：外部 REST → 内部 gRPC&#10;# grpc-gateway 可以从 proto 自动生成 REST 网关">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BFF 层做协议转换：外部 REST → 内部 gRPC</span>
+<span style="color:#5c6370;"># grpc-gateway 可以从 proto 自动生成 REST 网关</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>REST 就像发短信（文字，人人都懂），gRPC 就像发摩尔斯电码（更快更小，但需要解码器）。服务之间内部通话用摩尔斯电码更高效；对外跟用户说话还是用短信。</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://grpc.io/docs/languages/python/quickstart/</li><li>https://protobuf.dev/programming-guides/proto3/</li><li>https://github.com/grpc/grpc/blob/master/examples/python/</li><li>https://grpc-ecosystem.github.io/grpc-gateway/</li></ul>
 
       </div>
     </div>

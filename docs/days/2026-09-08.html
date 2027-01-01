@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-08</span>
     <h1>Tuesday, September 8, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1116,6 +1116,176 @@ i=5: dp[5] = max(11, 11+1) = 12 ✅</code></pre>
 <p>竞争对手发布了新玩具，老板很着急。你的工作不是立刻去买同款玩具，而是先问：小朋友们（客户）真的想要这个玩具吗？如果不想要，省下时间做他们真正想要的东西。</p>
 
 <p><em>Competitor released a new toy, boss is anxious. Your job isn't to immediately copy the toy — first ask: do the kids (customers) actually want it? If not, save the time for what they really want.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 129 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 129 (Synthesis)</h1>
+
+<p><strong>异步 + 并发综合实战：构建高吞吐量的任务调度器</strong></p>
+<p><strong>Async + Concurrency Synthesis: Building a High-Throughput Task Scheduler</strong></p>
+
+<p><em>综合 asyncio、线程池、进程池的核心知识，解决实际工程问题</em></p>
+
+<hr/>
+
+<h2>🎯 场景 / Scenario</h2>
+
+<p>你需要构建一个任务调度器，同时处理：</p>
+<ul><li><strong>IO密集型任务</strong>：HTTP 请求、数据库查询（asyncio 最优）</li><li><strong>CPU密集型任务</strong>：图像处理、数据压缩（multiprocessing 最优）</li><li><strong>混合任务</strong>：读文件后压缩（需要结合两者）</li></ul>
+
+<p><em>Build a task scheduler handling IO-bound (HTTP/DB), CPU-bound (compression/image processing), and mixed tasks — each requires a different concurrency primitive.</em></p>
+
+<hr/>
+
+<h2>🏗️ 架构设计 / Architecture</h2>
+
+<div class="diagram-block">TaskScheduler
+├── asyncio event loop          (IO tasks)
+├── ThreadPoolExecutor          (blocking IO, legacy code)
+└── ProcessPoolExecutor         (CPU tasks)</div>
+
+<hr/>
+
+<h2>💻 完整实现 / Full Implementation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import time&#10;from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor&#10;from dataclasses import dataclass&#10;from enum import Enum&#10;from typing import Any, Callable&#10;&#10;&#10;class TaskType(Enum):&#10;    IO = &quot;io&quot;           # pure async&#10;    BLOCKING_IO = &quot;blocking_io&quot;   # thread pool&#10;    CPU = &quot;cpu&quot;         # process pool&#10;&#10;&#10;@dataclass&#10;class Task:&#10;    name: str&#10;    task_type: TaskType&#10;    fn: Callable&#10;    args: tuple = ()&#10;&#10;&#10;class HybridScheduler:&#10;    def __init__(self, max_workers: int = 4):&#10;        self.thread_pool = ThreadPoolExecutor(max_workers=max_workers)&#10;        self.process_pool = ProcessPoolExecutor(max_workers=max_workers)&#10;        self._results: dict[str, Any] = {}&#10;&#10;    async def run(self, tasks: list[Task]) -&gt; dict[str, Any]:&#10;        &quot;&quot;&quot;Run all tasks concurrently, routing each to the right executor.&quot;&quot;&quot;&#10;        coros = [self._dispatch(task) for task in tasks]&#10;        results = await asyncio.gather(*coros, return_exceptions=True)&#10;        return dict(zip([t.name for t in tasks], results))&#10;&#10;    async def _dispatch(self, task: Task) -&gt; Any:&#10;        loop = asyncio.get_running_loop()&#10;        match task.task_type:&#10;            case TaskType.IO:&#10;                # Native coroutine — runs directly in event loop&#10;                return await task.fn(*task.args)&#10;            case TaskType.BLOCKING_IO:&#10;                # Offload to thread pool (avoids blocking event loop)&#10;                return await loop.run_in_executor(&#10;                    self.thread_pool, task.fn, *task.args&#10;                )&#10;            case TaskType.CPU:&#10;                # Offload to process pool (bypasses GIL)&#10;                return await loop.run_in_executor(&#10;                    self.process_pool, task.fn, *task.args&#10;                )&#10;&#10;    def __del__(self):&#10;        self.thread_pool.shutdown(wait=False)&#10;        self.process_pool.shutdown(wait=False)&#10;&#10;&#10;# --- Example usage ---&#10;&#10;async def fetch_url(url: str) -&gt; str:&#10;    &quot;&quot;&quot;Simulated async HTTP call.&quot;&quot;&quot;&#10;    await asyncio.sleep(0.1)  # real: aiohttp.get(url)&#10;    return f&quot;fetched: {url}&quot;&#10;&#10;def compress_data(data: bytes) -&gt; int:&#10;    &quot;&quot;&quot;CPU-bound: simulate compression work.&quot;&quot;&quot;&#10;    time.sleep(0.2)  # real: zlib.compress(data)&#10;    return len(data)&#10;&#10;def read_from_legacy_db(query: str) -&gt; list:&#10;    &quot;&quot;&quot;Blocking IO — legacy sync DB driver.&quot;&quot;&quot;&#10;    time.sleep(0.05)&#10;    return [{&quot;id&quot;: 1, &quot;query&quot;: query}]&#10;&#10;&#10;async def main():&#10;    scheduler = HybridScheduler(max_workers=4)&#10;&#10;    tasks = [&#10;        Task(&quot;fetch_1&quot;, TaskType.IO, fetch_url, (&quot;https://api.example.com/1&quot;,)),&#10;        Task(&quot;fetch_2&quot;, TaskType.IO, fetch_url, (&quot;https://api.example.com/2&quot;,)),&#10;        Task(&quot;compress&quot;, TaskType.CPU, compress_data, (b&quot;x&quot; * 1000,)),&#10;        Task(&quot;db_query&quot;, TaskType.BLOCKING_IO, read_from_legacy_db, (&quot;SELECT 1&quot;,)),&#10;    ]&#10;&#10;    start = time.time()&#10;    results = await scheduler.run(tasks)&#10;    elapsed = time.time() - start&#10;&#10;    for name, result in results.items():&#10;        print(f&quot;{name}: {result}&quot;)&#10;    print(f&quot;\nTotal: {elapsed:.2f}s (sequential would be ~0.45s)&quot;)&#10;&#10;&#10;asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ThreadPoolExecutor, ProcessPoolExecutor
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> enum <span style="color:#c678dd;">import</span> Enum
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Any, Callable
+
+
+<span style="color:#c678dd;">class</span> TaskType(Enum):
+    IO = <span style="color:#e5c07b;">"io"</span>           <span style="color:#5c6370;"># pure async</span>
+    BLOCKING_IO = <span style="color:#e5c07b;">"blocking_io"</span>   <span style="color:#5c6370;"># thread pool</span>
+    CPU = <span style="color:#e5c07b;">"cpu"</span>         <span style="color:#5c6370;"># process pool</span>
+
+
+@dataclass
+<span style="color:#c678dd;">class</span> Task:
+    name: str
+    task_type: TaskType
+    fn: Callable
+    args: tuple = ()
+
+
+<span style="color:#c678dd;">class</span> HybridScheduler:
+    <span style="color:#c678dd;">def</span> __init__(self, max_workers: int = <span style="color:#56b6c2;">4</span>):
+        self.thread_pool = ThreadPoolExecutor(max_workers=max_workers)
+        self.process_pool = ProcessPoolExecutor(max_workers=max_workers)
+        self._results: dict[str, Any] = {}
+
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> run(self, tasks: list[Task]) -&gt; dict[str, Any]:
+        <span style="color:#e5c07b;">"""Run all tasks concurrently, routing each to the right executor."""</span>
+        coros = [self._dispatch(task) <span style="color:#c678dd;">for</span> task <span style="color:#c678dd;">in</span> tasks]
+        results = <span style="color:#c678dd;">await</span> asyncio.gather(*coros, return_exceptions=<span style="color:#c678dd;">True</span>)
+        <span style="color:#c678dd;">return</span> dict(zip([t.name <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> tasks], results))
+
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> _dispatch(self, task: Task) -&gt; Any:
+        loop = asyncio.get_running_loop()
+        match task.task_type:
+            case TaskType.IO:
+                <span style="color:#5c6370;"># Native coroutine — runs directly in event loop</span>
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> task.fn(*task.args)
+            case TaskType.BLOCKING_IO:
+                <span style="color:#5c6370;"># Offload to thread pool (avoids blocking event loop)</span>
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> loop.run_in_executor(
+                    self.thread_pool, task.fn, *task.args
+                )
+            case TaskType.CPU:
+                <span style="color:#5c6370;"># Offload to process pool (bypasses GIL)</span>
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> loop.run_in_executor(
+                    self.process_pool, task.fn, *task.args
+                )
+
+    <span style="color:#c678dd;">def</span> __del__(self):
+        self.thread_pool.shutdown(wait=<span style="color:#c678dd;">False</span>)
+        self.process_pool.shutdown(wait=<span style="color:#c678dd;">False</span>)
+
+
+<span style="color:#5c6370;"># --- Example usage ---</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_url(url: str) -&gt; str:
+    <span style="color:#e5c07b;">"""Simulated async HTTP call."""</span>
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.1</span>)  <span style="color:#5c6370;"># real: aiohttp.get(url)</span>
+    <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">"fetched: {url}"</span>
+
+<span style="color:#c678dd;">def</span> compress_data(data: bytes) -&gt; int:
+    <span style="color:#e5c07b;">"""CPU-bound: simulate compression work."""</span>
+    time.sleep(<span style="color:#56b6c2;">0.2</span>)  <span style="color:#5c6370;"># real: zlib.compress(data)</span>
+    <span style="color:#c678dd;">return</span> len(data)
+
+<span style="color:#c678dd;">def</span> read_from_legacy_db(query: str) -&gt; list:
+    <span style="color:#e5c07b;">"""Blocking IO — legacy sync DB driver."""</span>
+    time.sleep(<span style="color:#56b6c2;">0.05</span>)
+    <span style="color:#c678dd;">return</span> [{<span style="color:#e5c07b;">"id"</span>: <span style="color:#56b6c2;">1</span>, <span style="color:#e5c07b;">"query"</span>: query}]
+
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    scheduler = HybridScheduler(max_workers=<span style="color:#56b6c2;">4</span>)
+
+    tasks = [
+        Task(<span style="color:#e5c07b;">"fetch_1"</span>, TaskType.IO, fetch_url, (<span style="color:#e5c07b;">"https://api.example.com/1"</span>,)),
+        Task(<span style="color:#e5c07b;">"fetch_2"</span>, TaskType.IO, fetch_url, (<span style="color:#e5c07b;">"https://api.example.com/2"</span>,)),
+        Task(<span style="color:#e5c07b;">"compress"</span>, TaskType.CPU, compress_data, (b<span style="color:#e5c07b;">"x"</span> * <span style="color:#56b6c2;">1000</span>,)),
+        Task(<span style="color:#e5c07b;">"db_query"</span>, TaskType.BLOCKING_IO, read_from_legacy_db, (<span style="color:#e5c07b;">"SELECT 1"</span>,)),
+    ]
+
+    start = time.time()
+    results = <span style="color:#c678dd;">await</span> scheduler.run(tasks)
+    elapsed = time.time() - start
+
+    <span style="color:#c678dd;">for</span> name, result <span style="color:#c678dd;">in</span> results.items():
+        print(f<span style="color:#e5c07b;">"{name}: {result}"</span>)
+    print(f<span style="color:#e5c07b;">"\nTotal: {elapsed:.2f}s (sequential would be ~0.45s)"</span>)
+
+
+asyncio.run(main())</code></pre>
+</div>
+
+<p><strong>输出示例</strong>:</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="fetch_1: fetched: https://api.example.com/1&#10;fetch_2: fetched: https://api.example.com/2&#10;compress: 1000&#10;db_query: [{'id': 1, 'query': 'SELECT 1'}]&#10;&#10;Total: 0.21s (sequential would be ~0.45s)">Copy</button>
+  <pre><code class="language-text">fetch_1: fetched: https://api.example.com/1
+fetch_2: fetched: https://api.example.com/2
+compress: 1000
+db_query: [{'id': 1, 'query': 'SELECT 1'}]
+
+Total: 0.21s (sequential would be ~0.45s)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔑 关键洞察 / Key Insights</h2>
+
+<table><thead><tr><th>任务类型</th><th>使用</th><th>原因</th></tr></thead><tbody><tr><td>async IO (aiohttp)</td><td><code>await coroutine</code></td><td>不阻塞事件循环</td></tr><tr><td>同步阻塞IO</td><td><code>run_in_executor(thread_pool)</code></td><td>线程解放事件循环，GIL不影响IO</td></tr><tr><td>CPU密集</td><td><code>run_in_executor(process_pool)</code></td><td>独立进程绕过GIL</td></tr><tr><td>混合任务</td><td>先 process_pool，再 await IO</td><td>分阶段路由</td></tr></tbody></table>
+
+<p><strong>最常见的错误</strong>: 在 asyncio 事件循环里直接调用阻塞函数（<code>requests.get</code>），导致整个事件循环卡死。</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor">asyncio docs — Running in executors</a></li><li><a href="https://realpython.com/python-concurrency/">Python Concurrency: asyncio vs threading vs multiprocessing</a></li><li><a href="https://www.roguelynn.com/words/asyncio-we-did-it-wrong/">asyncio Patterns — Lynn Root</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+<p>你有三种工人：闪电侠（asyncio，等待很多事情但不累）、普通工人开多个窗口（线程，阻塞IO）、克隆人（多进程，CPU重活）。聪明的调度器知道派哪种工人干哪种活。</p>
+
+<p><em>You have 3 worker types: The Flash (asyncio, waits on many things effortlessly), workers in separate booths (threads, blocking IO), and clones (processes, CPU-heavy). A smart scheduler knows who to send for what job.</em></p>
 
       </div>
     </div>

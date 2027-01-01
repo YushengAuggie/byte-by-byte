@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-30</span>
     <h1>Monday, November 30, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1083,6 +1083,162 @@ dynamodb.get_item(
 <ul><li><a href="https://staffeng.com/book">Staff Engineer: Leadership beyond the management track — Will Larson</a></li><li><a href="https://hbr.org/2020/09/how-to-say-no-when-it-matters-most">The Art of Saying No at Work — Harvard Business Review</a></li><li><a href="https://sre.google/sre-book/postmortem-culture/">Blameless Post-Mortems — Google SRE Book</a></li></ul>
 
 <p>🧒 <strong>ELI5</strong>: 想象你在建积木塔，发现底部有块歪了。别直接推倒，也别假装没看见。告诉大家："这块歪了，我们可以现在扶正（慢），或者先撑住继续建等稳了再修（快但有风险）。你们选。"</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Expert Synthesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Expert Synthesis</h1>
+
+<blockquote>Day 161 | Synthesis: Python 内存模型深度 — 对象、引用与 <code><strong>slots</strong></code></blockquote>
+
+<hr/>
+
+<h2>你以为你懂 Python 对象，但你真的懂吗？</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;x = 42&#10;y = 42&#10;print(x is y)      # True — why?&#10;&#10;a = 1000&#10;b = 1000&#10;print(a is b)      # False — why?!&#10;&#10;# CPython intern small integers [-5, 256]&#10;# 42 is cached → same object&#10;# 1000 is NOT cached → different objects every time&#10;print(sys.getrefcount(x))  # count + 1 (for the getrefcount arg itself)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+x = <span style="color:#56b6c2;">42</span>
+y = <span style="color:#56b6c2;">42</span>
+print(x <span style="color:#c678dd;">is</span> y)      <span style="color:#5c6370;"># True — why?</span>
+
+a = <span style="color:#56b6c2;">1000</span>
+b = <span style="color:#56b6c2;">1000</span>
+print(a <span style="color:#c678dd;">is</span> b)      <span style="color:#5c6370;"># False — why?!</span>
+
+<span style="color:#5c6370;"># CPython intern small integers [-5, 256]</span>
+<span style="color:#5c6370;"># 42 is cached → same object</span>
+<span style="color:#5c6370;"># 1000 is NOT cached → different objects every time</span>
+print(sys.getrefcount(x))  <span style="color:#5c6370;"># count + 1 (for the getrefcount arg itself)</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>Python 对象的内存布局</h2>
+
+<p>每个 Python 对象在内存中都有一个 <code>PyObject</code> 头：</p>
+
+<div class="diagram-block">PyObject (基础对象):
+  ┌─────────────────┐
+  │ ob_refcnt (8B)  │  — 引用计数
+  │ ob_type   (8B)  │  — 指向 type 对象的指针
+  └─────────────────┘
+  ... 实际数据 ...
+
+一个空 dict:   240 bytes
+一个空 list:   56 bytes
+一个 int(0):   28 bytes
+一个 str("a"): 50 bytes</div>
+
+<hr/>
+
+<h2><code><strong>slots</strong></code> — 生产级内存优化</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;from dataclasses import dataclass&#10;&#10;# Without __slots__ — each instance has a __dict__&#10;class PointDict:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;# With __slots__ — no __dict__, fixed attribute layout&#10;class PointSlots:&#10;    __slots__ = ('x', 'y')&#10;&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;p1 = PointDict(1.0, 2.0)&#10;p2 = PointSlots(1.0, 2.0)&#10;&#10;print(sys.getsizeof(p1))           # ~48 bytes (+ __dict__ ~232 bytes)&#10;print(sys.getsizeof(p2))           # ~56 bytes total — no __dict__&#10;&#10;# 百万实例场景:&#10;# PointDict:  ~280MB&#10;# PointSlots: ~56MB  — 5x memory reduction&#10;&#10;# Real benchmark:&#10;import tracemalloc&#10;tracemalloc.start()&#10;items = [PointSlots(i, i) for i in range(1_000_000)]&#10;_, peak = tracemalloc.get_traced_memory()&#10;print(f&quot;Peak: {peak / 1024 / 1024:.1f} MB&quot;)  # ~56 MB&#10;tracemalloc.stop()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+
+<span style="color:#5c6370;"># Without __slots__ — each instance has a __dict__</span>
+<span style="color:#c678dd;">class</span> PointDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#5c6370;"># With __slots__ — no __dict__, fixed attribute layout</span>
+<span style="color:#c678dd;">class</span> PointSlots:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+p1 = PointDict(<span style="color:#56b6c2;">1.0</span>, <span style="color:#56b6c2;">2.0</span>)
+p2 = PointSlots(<span style="color:#56b6c2;">1.0</span>, <span style="color:#56b6c2;">2.0</span>)
+
+print(sys.getsizeof(p1))           <span style="color:#5c6370;"># ~48 bytes (+ __dict__ ~232 bytes)</span>
+print(sys.getsizeof(p2))           <span style="color:#5c6370;"># ~56 bytes total — no __dict__</span>
+
+<span style="color:#5c6370;"># 百万实例场景:</span>
+<span style="color:#5c6370;"># PointDict:  ~280MB</span>
+<span style="color:#5c6370;"># PointSlots: ~56MB  — 5x memory reduction</span>
+
+<span style="color:#5c6370;"># Real benchmark:</span>
+<span style="color:#c678dd;">import</span> tracemalloc
+tracemalloc.start()
+items = [PointSlots(i, i) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(1_000_000)]
+_, peak = tracemalloc.get_traced_memory()
+print(f<span style="color:#e5c07b;">"Peak: {peak / 1024 / 1024:.1f} MB"</span>)  <span style="color:#5c6370;"># ~56 MB</span>
+tracemalloc.stop()</code></pre>
+</div>
+
+<hr/>
+
+<h2>循环引用与垃圾回收</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;&#10;class Node:&#10;    def __init__(self, val):&#10;        self.val = val&#10;        self.next = None&#10;&#10;# 循环引用 — refcount 永不归 0&#10;a = Node(1)&#10;b = Node(2)&#10;a.next = b&#10;b.next = a   # cycle!&#10;&#10;del a, b     # refcount drops to 1 (not 0) — NOT freed by refcounting&#10;gc.collect() # generational GC detects and collects the cycle&#10;&#10;# 生产建议: 用 weakref 打破循环&#10;import weakref&#10;&#10;class Node:&#10;    __slots__ = ('val', 'next')&#10;    def __init__(self, val):&#10;        self.val = val&#10;        self.next = None   # use weakref.ref() for back-pointers">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self, val):
+        self.val = val
+        self.next = <span style="color:#c678dd;">None</span>
+
+<span style="color:#5c6370;"># 循环引用 — refcount 永不归 0</span>
+a = Node(<span style="color:#56b6c2;">1</span>)
+b = Node(<span style="color:#56b6c2;">2</span>)
+a.next = b
+b.next = a   <span style="color:#5c6370;"># cycle!</span>
+
+<span style="color:#c678dd;">del</span> a, b     <span style="color:#5c6370;"># refcount drops to 1 (not 0) — NOT freed by refcounting</span>
+gc.collect() <span style="color:#5c6370;"># generational GC detects and collects the cycle</span>
+
+<span style="color:#5c6370;"># 生产建议: 用 weakref 打破循环</span>
+<span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#c678dd;">class</span> Node:
+    __slots__ = (<span style="color:#e5c07b;">'val'</span>, <span style="color:#e5c07b;">'next'</span>)
+    <span style="color:#c678dd;">def</span> __init__(self, val):
+        self.val = val
+        self.next = <span style="color:#c678dd;">None</span>   <span style="color:#5c6370;"># use weakref.ref() for back-pointers</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>🧠 高频面试场景</h2>
+
+<p><strong>Q: 为什么 <code>[] == []</code> 是 True，但 <code>[] is []</code> 是 False？</strong></p>
+<ul><li><code>==</code> 调用 <code><strong>eq</strong></code>，比较内容（结构相等）</li><li><code>is</code> 比较对象 id（内存地址），两个空列表是不同对象</li></ul>
+
+<p><strong>Q: <code>copy.copy</code> vs <code>copy.deepcopy</code> 的区别？</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import copy&#10;a = [[1, 2], [3, 4]]&#10;b = copy.copy(a)      # shallow: b[0] is a[0] → True&#10;c = copy.deepcopy(a)  # deep:    c[0] is a[0] → False">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> copy
+a = [[<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>]]
+b = copy.copy(a)      <span style="color:#5c6370;"># shallow: b[0] is a[0] → True</span>
+c = copy.deepcopy(a)  <span style="color:#5c6370;"># deep:    c[0] is a[0] → False</span></code></pre>
+</div>
+
+<p><strong>Q: 什么时候用 <code><strong>slots</strong></code>？</strong></p>
+<ul><li>大量实例（&gt;10万）的数据容器</li><li>实时系统需要低 GC 压力</li><li><strong>不适用</strong>：需要动态添加属性、需要 <code><strong>dict</strong></code> 的 mixin 场景</li></ul>
+
+<hr/>
+
+<p>📚 <strong>References</strong></p>
+<ul><li><a href="https://realpython.com/python-memory-management/">Python Memory Management — Real Python</a></li><li><a href="https://github.com/python/cpython/blob/main/Objects/object.c">CPython Source: Objects/object.c</a></li><li><a href="https://docs.python.org/3/reference/datamodel.html#slots">Python <code><strong>slots</strong></code> — Python Docs</a></li></ul>
+
+<p>🧒 <strong>ELI5</strong>: Python 里每个变量都是贴着名字标签的盒子。<code><strong>slots</strong></code> 就像预定了固定格子的抽屉，省空间；普通对象则是随时可以加格子的百宝箱，灵活但费空间。</p>
 
       </div>
     </div>

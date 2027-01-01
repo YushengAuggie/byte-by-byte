@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-09</span>
     <h1>Thursday, July 9, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1179,6 +1179,191 @@ Senior 的故事（也很好）
 <p>Staff 工程师说："我修好了水管，还写了一份指南让整栋楼的人都知道怎么提前发现漏水，现在楼里没有人因为漏水被淹了。"</p>
 
 <p><em>Senior says: "I fixed the leaking pipe." Staff says: "I fixed the pipe AND created a system so the whole building catches leaks early — no one gets flooded anymore."</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 86</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 86</h1>
+
+<h2>🎨 前端 / Python Craft — 配置管理：pydantic-settings &amp; 12-Factor App</h2>
+
+<h3>真实场景</h3>
+
+<p>你在做一个后端服务，需要在本地、staging 和 production 环境中使用不同的数据库、API key 和日志级别。如何让配置管理既安全又方便？</p>
+
+<p><em>You're building a backend service that needs different DB URLs, API keys, and log levels across local/staging/production. How do you manage this cleanly and securely?</em></p>
+
+<hr/>
+
+<h3>🌍 12-Factor App 配置原则</h3>
+
+<p>12-Factor App（Heroku 提出的云原生最佳实践）的第三条规则：</p>
+
+<blockquote><strong>"将配置存储在环境变量中"</strong></blockquote>
+
+<p>这意味着：</p>
+<ul><li>❌ 不要把配置写死在代码里 (<code>DB_URL = "localhost:5432"</code>)</li><li>❌ 不要把 secrets 提交到 Git</li><li>✅ 用环境变量 + <code>.env</code> 文件（开发用）+ Secret Manager（生产用）</li></ul>
+
+<hr/>
+
+<h3>🔧 代码示例：pydantic-settings</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install pydantic-settings python-dotenv&#10;&#10;from pydantic_settings import BaseSettings&#10;from pydantic import PostgresDsn, HttpUrl, field_validator&#10;from functools import lru_cache&#10;&#10;class Settings(BaseSettings):&#10;    # Required — will raise error if missing&#10;    database_url: PostgresDsn&#10;    secret_key: str&#10;    &#10;    # Optional with defaults&#10;    debug: bool = False&#10;    log_level: str = &quot;INFO&quot;&#10;    api_rate_limit: int = 100&#10;    &#10;    # Nested config&#10;    redis_url: str = &quot;redis://localhost:6379/0&quot;&#10;    &#10;    @field_validator(&quot;log_level&quot;)&#10;    @classmethod&#10;    def validate_log_level(cls, v: str) -&gt; str:&#10;        allowed = {&quot;DEBUG&quot;, &quot;INFO&quot;, &quot;WARNING&quot;, &quot;ERROR&quot;}&#10;        if v.upper() not in allowed:&#10;            raise ValueError(f&quot;log_level must be one of {allowed}&quot;)&#10;        return v.upper()&#10;    &#10;    class Config:&#10;        # Load from .env file automatically&#10;        env_file = &quot;.env&quot;&#10;        env_file_encoding = &quot;utf-8&quot;&#10;        # Prefix all env vars: APP_DATABASE_URL, APP_SECRET_KEY&#10;        env_prefix = &quot;APP_&quot;&#10;        case_sensitive = False&#10;&#10;# Singleton pattern — parse once, reuse everywhere&#10;@lru_cache()&#10;def get_settings() -&gt; Settings:&#10;    return Settings()&#10;&#10;# Usage&#10;settings = get_settings()&#10;print(settings.database_url)   # postgresql://user:pass@localhost:5432/db&#10;print(settings.debug)           # False (or True if APP_DEBUG=true)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install pydantic-settings python-dotenv</span>
+
+<span style="color:#c678dd;">from</span> pydantic_settings <span style="color:#c678dd;">import</span> BaseSettings
+<span style="color:#c678dd;">from</span> pydantic <span style="color:#c678dd;">import</span> PostgresDsn, HttpUrl, field_validator
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+
+<span style="color:#c678dd;">class</span> Settings(BaseSettings):
+    <span style="color:#5c6370;"># Required — will raise error if missing</span>
+    database_url: PostgresDsn
+    secret_key: str
+    
+    <span style="color:#5c6370;"># Optional with defaults</span>
+    debug: bool = <span style="color:#c678dd;">False</span>
+    log_level: str = <span style="color:#e5c07b;">"INFO"</span>
+    api_rate_limit: int = <span style="color:#56b6c2;">100</span>
+    
+    <span style="color:#5c6370;"># Nested config</span>
+    redis_url: str = <span style="color:#e5c07b;">"redis://localhost:6379/0"</span>
+    
+    @field_validator(<span style="color:#e5c07b;">"log_level"</span>)
+    @classmethod
+    <span style="color:#c678dd;">def</span> validate_log_level(cls, v: str) -&gt; str:
+        allowed = {<span style="color:#e5c07b;">"DEBUG"</span>, <span style="color:#e5c07b;">"INFO"</span>, <span style="color:#e5c07b;">"WARNING"</span>, <span style="color:#e5c07b;">"ERROR"</span>}
+        <span style="color:#c678dd;">if</span> v.upper() <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> allowed:
+            <span style="color:#c678dd;">raise</span> ValueError(f<span style="color:#e5c07b;">"log_level must be one of {allowed}"</span>)
+        <span style="color:#c678dd;">return</span> v.upper()
+    
+    <span style="color:#c678dd;">class</span> Config:
+        <span style="color:#5c6370;"># Load from .env file automatically</span>
+        env_file = <span style="color:#e5c07b;">".env"</span>
+        env_file_encoding = <span style="color:#e5c07b;">"utf-8"</span>
+        <span style="color:#5c6370;"># Prefix all env vars: APP_DATABASE_URL, APP_SECRET_KEY</span>
+        env_prefix = <span style="color:#e5c07b;">"APP_"</span>
+        case_sensitive = <span style="color:#c678dd;">False</span>
+
+<span style="color:#5c6370;"># Singleton pattern — parse once, reuse everywhere</span>
+@lru_cache()
+<span style="color:#c678dd;">def</span> get_settings() -&gt; Settings:
+    <span style="color:#c678dd;">return</span> Settings()
+
+<span style="color:#5c6370;"># Usage</span>
+settings = get_settings()
+print(settings.database_url)   <span style="color:#5c6370;"># postgresql://user:pass@localhost:5432/db</span>
+print(settings.debug)           <span style="color:#5c6370;"># False (or True if APP_DEBUG=true)</span></code></pre>
+</div>
+
+<p><strong>.env 文件（不要提交到 Git！）</strong></p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="APP_DATABASE_URL=postgresql://user:pass@localhost:5432/mydb&#10;APP_SECRET_KEY=dev-secret-not-for-production&#10;APP_DEBUG=true&#10;APP_LOG_LEVEL=DEBUG">Copy</button>
+  <pre><code class="language-env">APP_DATABASE_URL=postgresql://user:pass@localhost:5432/mydb
+APP_SECRET_KEY=dev-secret-not-for-production
+APP_DEBUG=true
+APP_LOG_LEVEL=DEBUG</code></pre>
+</div>
+
+<p><strong>.gitignore：</strong></p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy=".env&#10;.env.local&#10;*.env">Copy</button>
+  <pre><code class="language-text">.env
+.env.local
+*.env</code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ 常见错误 vs ✅ 正确做法</h3>
+
+<p><strong>❌ 错误：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Hardcoded config&#10;DB_URL = &quot;postgresql://admin:password123@prod.db.example.com/mydb&quot;&#10;API_KEY = &quot;sk-abc123def456&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Hardcoded config</span>
+DB_URL = <span style="color:#e5c07b;">"postgresql://admin:password123@prod.db.example.com/mydb"</span>
+API_KEY = <span style="color:#e5c07b;">"sk-abc123def456"</span></code></pre>
+</div>
+
+<p><strong>✅ 正确：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pydantic-settings loads from environment&#10;settings = get_settings()&#10;# DB_URL and API_KEY come from env vars or Secret Manager">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pydantic-settings loads from environment</span>
+settings = get_settings()
+<span style="color:#5c6370;"># DB_URL and API_KEY come from env vars or Secret Manager</span></code></pre>
+</div>
+
+<p><strong>❌ 错误：多套 if/else 判断环境</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="if os.environ.get(&quot;ENV&quot;) == &quot;production&quot;:&#10;    DB_URL = &quot;...&quot;&#10;elif os.environ.get(&quot;ENV&quot;) == &quot;staging&quot;:&#10;    DB_URL = &quot;...&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">if</span> os.environ.get(<span style="color:#e5c07b;">"ENV"</span>) == <span style="color:#e5c07b;">"production"</span>:
+    DB_URL = <span style="color:#e5c07b;">"..."</span>
+<span style="color:#c678dd;">elif</span> os.environ.get(<span style="color:#e5c07b;">"ENV"</span>) == <span style="color:#e5c07b;">"staging"</span>:
+    DB_URL = <span style="color:#e5c07b;">"..."</span></code></pre>
+</div>
+
+<p><strong>✅ 正确：每个环境有自己的环境变量文件</strong></p>
+<div class="diagram-block">.env.local     → 开发
+.env.staging   → staging CI/CD 注入
+production     → Secret Manager (AWS SSM / HashiCorp Vault)</div>
+
+<hr/>
+
+<h3>🧪 猜猜输出什么？</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import os&#10;os.environ[&quot;APP_DEBUG&quot;] = &quot;1&quot;&#10;os.environ[&quot;APP_LOG_LEVEL&quot;] = &quot;debug&quot;&#10;&#10;settings = Settings()&#10;print(type(settings.debug), settings.debug)&#10;print(settings.log_level)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> os
+os.environ[<span style="color:#e5c07b;">"APP_DEBUG"</span>] = <span style="color:#e5c07b;">"1"</span>
+os.environ[<span style="color:#e5c07b;">"APP_LOG_LEVEL"</span>] = <span style="color:#e5c07b;">"debug"</span>
+
+settings = Settings()
+print(type(settings.debug), settings.debug)
+print(settings.log_level)</code></pre>
+</div>
+
+<p><strong>A.</strong> <code>&lt;class 'str'&gt; "1"</code>, <code>"debug"</code></p>
+<p><strong>B.</strong> <code>&lt;class 'bool'&gt; True</code>, <code>"DEBUG"</code></p>
+<p><strong>C.</strong> <code>&lt;class 'bool'&gt; True</code>, <code>"debug"</code></p>
+<p><strong>D.</strong> Error: invalid log_level</p>
+
+<p>&lt;details&gt;&lt;summary&gt;显示答案 / Show Answer&lt;/summary&gt;</p>
+<p><strong>B.</strong> pydantic-settings 会自动将 <code>"1"</code> 强制转换为 <code>bool True</code>，<code>field_validator</code> 将 <code>"debug"</code> 转换为大写 <code>"DEBUG"</code>。类型强制转换是 pydantic 的核心特性。</p>
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>🤔 何时用 / 何时不用</h3>
+
+<p><strong>✅ 用 pydantic-settings 当：</strong></p>
+<ul><li>FastAPI / Django / 任何 Python 后端项目</li><li>需要类型验证的配置</li><li>团队需要清晰的配置文档</li></ul>
+
+<p><strong>⚠️ 考虑额外方案当：</strong></p>
+<ul><li>Production secrets → 用 AWS SSM Parameter Store / GCP Secret Manager + 在启动时注入环境变量</li><li>超复杂的分层配置（多个 override 层）→ 考虑 Dynaconf 或 Hydra (ML 项目)</li><li>微服务配置中心 → 用 Consul / etcd + 动态刷新</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://docs.pydantic.dev/latest/concepts/pydantic_settings/">pydantic-settings 官方文档</a></li><li><a href="https://12factor.net/config">The Twelve-Factor App - Config</a></li><li><a href="https://fastapi.tiangolo.com/advanced/settings/">FastAPI Settings &amp; Environment Variables</a></li><li><a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html">AWS SSM Parameter Store</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>配置就像食谱里的"盐"。不同的厨房（本地/生产）需要不同的量。</p>
+<p>pydantic-settings 就是一个智能容器：你告诉它"我需要盐（类型：克，范围：0-100）"，它去冰箱（环境变量）拿，还会检查你拿的是不是真的盐。</p>
+
+<p><em>Config is like "salt" in a recipe. Different kitchens (local/prod) need different amounts. pydantic-settings is a smart container: you declare what you need (type + validation), it fetches from the environment, and verifies it's actually salt.</em></p>
 
       </div>
     </div>

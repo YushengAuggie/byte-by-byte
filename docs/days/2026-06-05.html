@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-05</span>
     <h1>Friday, June 5, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1156,6 +1156,140 @@ COMBINE: node values 相等 AND 左子树相同 AND 右子树相同</div>
 <p>这就像你发现家里水管老化了，但没人注意。你去计算"如果水管爆了要花多少修理费"，做个小测试证明换管子不贵，然后用这些数据说服家里人现在就换。</p>
 
 <p>It's like discovering the house pipes are old but nobody notices. You calculate "what if they burst?" costs, do a small test to prove fixing it is cheap, then use that data to convince your family to fix it now.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Python Craft — Day 12 (Section 4)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Python Craft — Day 12 (Section 4)</h1>
+<h2>Decorator Pattern (OOP) — 对象包装，不是语法糖</h2>
+<blockquote>⏱️ 预计阅读时间 / Est. read time: 2 min | Design Patterns Week 3</blockquote>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在做一个日志系统：基础 Logger 只写文件，但某些场景需要同时加时间戳、加调用者信息、加颜色。你不想修改 Logger 类，也不想为每种组合创建子类。</p>
+
+<p>You have a base Logger that writes to file. Some cases need timestamps, caller info, and colors added. You don't want to modify Logger or create 12 subclass combinations.</p>
+
+<p><strong>Decorator Pattern</strong> 的核心：<strong>动态地给对象添加职责，而不修改类本身。</strong></p>
+
+<p>The core idea: <strong>attach new responsibilities to an object dynamically, without modifying its class.</strong></p>
+
+<hr/>
+
+<h2>代码示例 / Code</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from abc import ABC, abstractmethod&#10;&#10;# Component interface — 所有对象共享的接口&#10;class Logger(ABC):&#10;    @abstractmethod&#10;    def log(self, message: str) -&gt; None:&#10;        pass&#10;&#10;# Concrete component — 最简单的实现&#10;class FileLogger(Logger):&#10;    def log(self, message: str) -&gt; None:&#10;        print(f&quot;[FILE] {message}&quot;)&#10;&#10;# Base decorator — 持有被包装的对象&#10;class LoggerDecorator(Logger):&#10;    def __init__(self, logger: Logger):&#10;        self._logger = logger  # wrap the inner logger&#10;&#10;    def log(self, message: str) -&gt; None:&#10;        self._logger.log(message)  # delegate by default&#10;&#10;# Concrete decorator 1: adds timestamp&#10;class TimestampDecorator(LoggerDecorator):&#10;    def log(self, message: str) -&gt; None:&#10;        from datetime import datetime&#10;        timestamped = f&quot;[{datetime.now().strftime('%H:%M:%S')}] {message}&quot;&#10;        self._logger.log(timestamped)&#10;&#10;# Concrete decorator 2: adds log level&#10;class LevelDecorator(LoggerDecorator):&#10;    def __init__(self, logger: Logger, level: str = &quot;INFO&quot;):&#10;        super().__init__(logger)&#10;        self.level = level&#10;&#10;    def log(self, message: str) -&gt; None:&#10;        self._logger.log(f&quot;[{self.level}] {message}&quot;)&#10;&#10;# --- Usage ---&#10;# Simple logger&#10;logger = FileLogger()&#10;logger.log(&quot;Server started&quot;)&#10;# → [FILE] Server started&#10;&#10;# Wrap with timestamp&#10;logger = TimestampDecorator(FileLogger())&#10;logger.log(&quot;Server started&quot;)&#10;# → [FILE] [14:30:05] Server started&#10;&#10;# Stack multiple decorators (order matters!)&#10;logger = LevelDecorator(TimestampDecorator(FileLogger()), level=&quot;ERROR&quot;)&#10;logger.log(&quot;Server crashed&quot;)&#10;# → [FILE] [14:30:05] [ERROR] Server crashed">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+
+<span style="color:#5c6370;"># Component interface — 所有对象共享的接口</span>
+<span style="color:#c678dd;">class</span> Logger(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> log(self, message: str) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">pass</span>
+
+<span style="color:#5c6370;"># Concrete component — 最简单的实现</span>
+<span style="color:#c678dd;">class</span> FileLogger(Logger):
+    <span style="color:#c678dd;">def</span> log(self, message: str) -&gt; <span style="color:#c678dd;">None</span>:
+        print(f<span style="color:#e5c07b;">"[FILE] {message}"</span>)
+
+<span style="color:#5c6370;"># Base decorator — 持有被包装的对象</span>
+<span style="color:#c678dd;">class</span> LoggerDecorator(Logger):
+    <span style="color:#c678dd;">def</span> __init__(self, logger: Logger):
+        self._logger = logger  <span style="color:#5c6370;"># wrap the inner logger</span>
+
+    <span style="color:#c678dd;">def</span> log(self, message: str) -&gt; <span style="color:#c678dd;">None</span>:
+        self._logger.log(message)  <span style="color:#5c6370;"># delegate by default</span>
+
+<span style="color:#5c6370;"># Concrete decorator 1: adds timestamp</span>
+<span style="color:#c678dd;">class</span> TimestampDecorator(LoggerDecorator):
+    <span style="color:#c678dd;">def</span> log(self, message: str) -&gt; <span style="color:#c678dd;">None</span>:
+        <span style="color:#c678dd;">from</span> datetime <span style="color:#c678dd;">import</span> datetime
+        timestamped = f<span style="color:#e5c07b;">"[{datetime.now().strftime('%H:%M:%S')}] {message}"</span>
+        self._logger.log(timestamped)
+
+<span style="color:#5c6370;"># Concrete decorator 2: adds log level</span>
+<span style="color:#c678dd;">class</span> LevelDecorator(LoggerDecorator):
+    <span style="color:#c678dd;">def</span> __init__(self, logger: Logger, level: str = <span style="color:#e5c07b;">"INFO"</span>):
+        super().__init__(logger)
+        self.level = level
+
+    <span style="color:#c678dd;">def</span> log(self, message: str) -&gt; <span style="color:#c678dd;">None</span>:
+        self._logger.log(f<span style="color:#e5c07b;">"[{self.level}] {message}"</span>)
+
+<span style="color:#5c6370;"># --- Usage ---</span>
+<span style="color:#5c6370;"># Simple logger</span>
+logger = FileLogger()
+logger.log(<span style="color:#e5c07b;">"Server started"</span>)
+<span style="color:#5c6370;"># → [FILE] Server started</span>
+
+<span style="color:#5c6370;"># Wrap with timestamp</span>
+logger = TimestampDecorator(FileLogger())
+logger.log(<span style="color:#e5c07b;">"Server started"</span>)
+<span style="color:#5c6370;"># → [FILE] [14:30:05] Server started</span>
+
+<span style="color:#5c6370;"># Stack multiple decorators (order matters!)</span>
+logger = LevelDecorator(TimestampDecorator(FileLogger()), level=<span style="color:#e5c07b;">"ERROR"</span>)
+logger.log(<span style="color:#e5c07b;">"Server crashed"</span>)
+<span style="color:#5c6370;"># → [FILE] [14:30:05] [ERROR] Server crashed</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 对比 / Common Mistake</h2>
+
+<p>❌ <strong>用继承解决组合问题</strong>:</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class TimestampFileLogger(FileLogger): ...&#10;class LevelTimestampFileLogger(TimestampFileLogger): ...&#10;# 3 种特性 = 7 个子类！">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> TimestampFileLogger(FileLogger): ...
+<span style="color:#c678dd;">class</span> LevelTimestampFileLogger(TimestampFileLogger): ...
+<span style="color:#5c6370;"># 3 种特性 = 7 个子类！</span></code></pre>
+</div>
+
+<p>✅ <strong>用 Decorator 自由组合</strong>:</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="logger = LevelDecorator(TimestampDecorator(FileLogger()))&#10;# n 种特性 = n 个 decorator，可任意组合">Copy</button>
+  <pre><code class="language-python">logger = LevelDecorator(TimestampDecorator(FileLogger()))
+<span style="color:#5c6370;"># n 种特性 = n 个 decorator，可任意组合</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>什么时候用 / When to Use</h2>
+
+<p>✅ 需要<strong>动态</strong>给对象添加职责（非编译时继承）</p>
+<p>✅ 特性可以<strong>任意组合</strong>（N 种组合用继承会爆炸）</p>
+<p>✅ 不想修改原始类（开闭原则）</p>
+
+<p>❌ 如果只有 1-2 种固定组合，直接子类更简单</p>
+<p>❌ 过度嵌套会让调试栈很深（每层都是包装）</p>
+
+<hr/>
+
+<h2>Python 标准库中的 Decorator Pattern</h2>
+<ul><li><code>io.BufferedWriter(io.FileIO(...))</code> — IO 流包装</li><li><code>functools.lru_cache</code> — 虽然是语法糖，本质也是 wrapper</li><li><code>logging.Handler</code> — 可以叠加 Formatter、Filter</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://refactoring.guru/design-patterns/decorator">Refactoring.Guru - Decorator</a></li><li><a href="https://docs.python.org/3/library/io.html">Python io module</a> — real-world example</li><li><a href="https://www.amazon.com/Design-Patterns-Elements-Reusable-Object-Oriented/dp/0201633612">Design Patterns: Elements of Reusable OO Software</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>Decorator 就像俄罗斯套娃：外层娃娃（Decorator）把内层娃娃（Component）包住，在传球之前加点料。可以套很多层，每层加不同功能。</p>
+
+<p>Decorator is like Russian dolls: the outer doll wraps the inner one, adds something before passing the message through. You can stack as many layers as you want, each adding a different feature.</p>
 
       </div>
     </div>

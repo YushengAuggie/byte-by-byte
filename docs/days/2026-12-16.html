@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-16</span>
     <h1>Wednesday, December 16, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1167,6 +1167,174 @@ overlap = <span style="color:#c678dd;">not</span> (no_overlap_left <span style="
 <h2>🧒 ELI5</h2>
 
 <p>就像班级换老师了，新老师不认识大家。有个同学（你）最了解班级规则，主动帮新老师了解情况，同时告诉担心的同学"新老师其实挺好的，你们的好成绩他都会看到"——这就是在没有老师头衔的情况下做了领导该做的事。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 171 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 171 (Synthesis)</h1>
+<p><strong>深入 asyncio 内部：事件循环、任务调度与取消机制</strong></p>
+
+<hr/>
+
+<h2>场景 / The Scenario</h2>
+
+<p>你在写一个高并发的爬虫服务，同时发出100个 HTTP 请求，并希望设置超时，某个请求失败不影响其他请求，还能优雅地 shutdown。</p>
+
+<p>这道题综合了我们之前学过的：<code>asyncio basics</code>、<code>gather/Semaphore/Queue</code>，今天深入一层——<strong>理解为什么 asyncio 能这样工作</strong>。</p>
+
+<hr/>
+
+<h2>事件循环的本质 / What the Event Loop Really Does</h2>
+
+<div class="diagram-block">┌─────────────────────────────────────────────────┐
+│               Event Loop (单线程)                │
+│                                                  │
+│  ┌──────────┐    ┌──────────┐    ┌──────────┐   │
+│  │ Task 1   │    │ Task 2   │    │ Task 3   │   │
+│  │ await IO │    │ await IO │    │ running  │   │
+│  └────┬─────┘    └────┬─────┘    └────┬─────┘   │
+│       │               │               │          │
+│  等IO完成          等IO完成        正在执行        │
+│  (挂起)            (挂起)         (占用CPU)       │
+│                                                  │
+│  → IO完成后，回调唤醒 Task，重新进入就绪队列       │
+└─────────────────────────────────────────────────┘</div>
+
+<p><strong>核心洞察</strong>：asyncio 不是并行，是<strong>协作式多任务</strong>。  </p>
+<p>CPU 密集型任务会阻塞事件循环；只有 IO 等待时才能切换。</p>
+
+<hr/>
+
+<h2>综合实战：超时 + 并发控制 + 优雅关闭</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;from typing import List&#10;&#10;async def fetch_url(session: aiohttp.ClientSession, url: str, timeout: float = 5.0) -&gt; dict:&#10;    &quot;&quot;&quot;Fetch a URL with timeout; returns result or error dict.&quot;&quot;&quot;&#10;    try:&#10;        # asyncio.wait_for wraps any coroutine with a timeout&#10;        async with asyncio.timeout(timeout):  # Python 3.11+&#10;            async with session.get(url) as resp:&#10;                return {&quot;url&quot;: url, &quot;status&quot;: resp.status, &quot;ok&quot;: True}&#10;    except asyncio.TimeoutError:&#10;        return {&quot;url&quot;: url, &quot;error&quot;: &quot;timeout&quot;, &quot;ok&quot;: False}&#10;    except Exception as e:&#10;        return {&quot;url&quot;: url, &quot;error&quot;: str(e), &quot;ok&quot;: False}&#10;&#10;async def crawl(urls: List[str], concurrency: int = 10) -&gt; List[dict]:&#10;    &quot;&quot;&quot;&#10;    Crawl URLs with bounded concurrency.&#10;    Semaphore = concurrency gate: at most `concurrency` tasks run simultaneously.&#10;    &quot;&quot;&quot;&#10;    semaphore = asyncio.Semaphore(concurrency)&#10;    &#10;    async def bounded_fetch(session, url):&#10;        async with semaphore:   # acquire → run → release&#10;            return await fetch_url(session, url)&#10;    &#10;    async with aiohttp.ClientSession() as session:&#10;        # asyncio.gather runs all tasks; return_exceptions=True&#10;        # means one failure doesn't cancel others&#10;        tasks = [bounded_fetch(session, url) for url in urls]&#10;        results = await asyncio.gather(*tasks, return_exceptions=True)&#10;    &#10;    return [r for r in results if isinstance(r, dict)]&#10;&#10;# --- Graceful Shutdown Pattern ---&#10;async def main():&#10;    urls = [f&quot;https://example.com/page/{i}&quot; for i in range(50)]&#10;    &#10;    # Create a task (not just a coroutine) for cancellation support&#10;    crawl_task = asyncio.create_task(crawl(urls))&#10;    &#10;    try:&#10;        results = await crawl_task&#10;        success = sum(1 for r in results if r.get(&quot;ok&quot;))&#10;        print(f&quot;Done: {success}/{len(results)} succeeded&quot;)&#10;    except asyncio.CancelledError:&#10;        # Happens when SIGINT/SIGTERM triggers cancellation&#10;        print(&quot;Crawl cancelled — cleaning up...&quot;)&#10;        raise  # re-raise so the loop knows to stop&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> List
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_url(session: aiohttp.ClientSession, url: str, timeout: float = <span style="color:#56b6c2;">5.0</span>) -&gt; dict:
+    <span style="color:#e5c07b;">"""Fetch a URL with timeout; returns result or error dict."""</span>
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#5c6370;"># asyncio.wait_for wraps any coroutine with a timeout</span>
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> asyncio.timeout(timeout):  <span style="color:#5c6370;"># Python 3.11+</span>
+            <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> resp:
+                <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"url"</span>: url, <span style="color:#e5c07b;">"status"</span>: resp.status, <span style="color:#e5c07b;">"ok"</span>: <span style="color:#c678dd;">True</span>}
+    <span style="color:#c678dd;">except</span> asyncio.TimeoutError:
+        <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"url"</span>: url, <span style="color:#e5c07b;">"error"</span>: <span style="color:#e5c07b;">"timeout"</span>, <span style="color:#e5c07b;">"ok"</span>: <span style="color:#c678dd;">False</span>}
+    <span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+        <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"url"</span>: url, <span style="color:#e5c07b;">"error"</span>: str(e), <span style="color:#e5c07b;">"ok"</span>: <span style="color:#c678dd;">False</span>}
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> crawl(urls: List[str], concurrency: int = <span style="color:#56b6c2;">10</span>) -&gt; List[dict]:
+    <span style="color:#e5c07b;">"""
+    Crawl URLs with bounded concurrency.
+    Semaphore = concurrency gate: at most `concurrency` tasks run simultaneously.
+    """</span>
+    semaphore = asyncio.Semaphore(concurrency)
+    
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bounded_fetch(session, url):
+        <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> semaphore:   <span style="color:#5c6370;"># acquire → run → release</span>
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> fetch_url(session, url)
+    
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession() <span style="color:#c678dd;">as</span> session:
+        <span style="color:#5c6370;"># asyncio.gather runs all tasks; return_exceptions=True</span>
+        <span style="color:#5c6370;"># means one failure doesn't cancel others</span>
+        tasks = [bounded_fetch(session, url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+        results = <span style="color:#c678dd;">await</span> asyncio.gather(*tasks, return_exceptions=<span style="color:#c678dd;">True</span>)
+    
+    <span style="color:#c678dd;">return</span> [r <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> results <span style="color:#c678dd;">if</span> isinstance(r, dict)]
+
+<span style="color:#5c6370;"># --- Graceful Shutdown Pattern ---</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    urls = [f<span style="color:#e5c07b;">"https://example.com/page/{i}"</span> <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">50</span>)]
+    
+    <span style="color:#5c6370;"># Create a task (not just a coroutine) for cancellation support</span>
+    crawl_task = asyncio.create_task(crawl(urls))
+    
+    <span style="color:#c678dd;">try</span>:
+        results = <span style="color:#c678dd;">await</span> crawl_task
+        success = sum(<span style="color:#56b6c2;">1</span> <span style="color:#c678dd;">for</span> r <span style="color:#c678dd;">in</span> results <span style="color:#c678dd;">if</span> r.get(<span style="color:#e5c07b;">"ok"</span>))
+        print(f<span style="color:#e5c07b;">"Done: {success}/{len(results)} succeeded"</span>)
+    <span style="color:#c678dd;">except</span> asyncio.CancelledError:
+        <span style="color:#5c6370;"># Happens when SIGINT/SIGTERM triggers cancellation</span>
+        print(<span style="color:#e5c07b;">"Crawl cancelled — cleaning up..."</span>)
+        <span style="color:#c678dd;">raise</span>  <span style="color:#5c6370;"># re-raise so the loop knows to stop</span>
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    asyncio.run(main())</code></pre>
+</div>
+
+<hr/>
+
+<h2>任务取消的正确姿势 / Task Cancellation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Wrong: just cancel without handling&#10;task.cancel()&#10;&#10;# Right: cancel + await + handle CancelledError&#10;task.cancel()&#10;try:&#10;    await task&#10;except asyncio.CancelledError:&#10;    pass  # task cleaned up&#10;&#10;# Shield a coroutine from cancellation (e.g., DB write that must complete)&#10;result = await asyncio.shield(critical_db_write())&#10;# If outer task is cancelled, shield keeps inner running">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Wrong: just cancel without handling</span>
+task.cancel()
+
+<span style="color:#5c6370;"># Right: cancel + await + handle CancelledError</span>
+task.cancel()
+<span style="color:#c678dd;">try</span>:
+    <span style="color:#c678dd;">await</span> task
+<span style="color:#c678dd;">except</span> asyncio.CancelledError:
+    <span style="color:#c678dd;">pass</span>  <span style="color:#5c6370;"># task cleaned up</span>
+
+<span style="color:#5c6370;"># Shield a coroutine from cancellation (e.g., DB write that must complete)</span>
+result = <span style="color:#c678dd;">await</span> asyncio.shield(critical_db_write())
+<span style="color:#5c6370;"># If outer task is cancelled, shield keeps inner running</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>易混淆点对比 / Common Confusions</h2>
+
+<table><thead><tr><th></th><th><code>asyncio.gather</code></th><th><code>asyncio.wait</code></th></tr></thead><tbody><tr><td>输入</td><td>coroutines 或 tasks</td><td>必须是 tasks</td></tr><tr><td>取消行为</td><td>一个异常可取消全部（默认）</td><td>细粒度控制</td></tr><tr><td>返回</td><td>结果列表（顺序一致）</td><td>(done_set, pending_set)</td></tr><tr><td>用法</td><td>大多数场景首选</td><td>需要 timeout/FIRST_COMPLETED</td></tr></tbody></table>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# wait 的典型用法：先完成的先处理&#10;done, pending = await asyncio.wait(&#10;    tasks, &#10;    timeout=10, &#10;    return_when=asyncio.FIRST_COMPLETED&#10;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># wait 的典型用法：先完成的先处理</span>
+done, pending = <span style="color:#c678dd;">await</span> asyncio.wait(
+    tasks, 
+    timeout=<span style="color:#56b6c2;">10</span>, 
+    return_when=asyncio.FIRST_COMPLETED
+)</code></pre>
+</div>
+
+<hr/>
+
+<h2>性能陷阱 ⚠️</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 在事件循环中执行 CPU 密集型操作 → 阻塞整个循环&#10;async def bad():&#10;    result = [x**2 for x in range(10_000_000)]  # blocks loop!&#10;&#10;# ✅ 把 CPU 密集型任务放到线程池/进程池&#10;import asyncio&#10;loop = asyncio.get_event_loop()&#10;result = await loop.run_in_executor(None, cpu_heavy_function, arg)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 在事件循环中执行 CPU 密集型操作 → 阻塞整个循环</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bad():
+    result = [x**<span style="color:#56b6c2;">2</span> <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> range(10_000_000)]  <span style="color:#5c6370;"># blocks loop!</span>
+
+<span style="color:#5c6370;"># ✅ 把 CPU 密集型任务放到线程池/进程池</span>
+<span style="color:#c678dd;">import</span> asyncio
+loop = asyncio.get_event_loop()
+result = <span style="color:#c678dd;">await</span> loop.run_in_executor(<span style="color:#c678dd;">None</span>, cpu_heavy_function, arg)</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 深入阅读</h2>
+
+<ul><li><a href="https://docs.python.org/3/library/asyncio.html">asyncio 官方文档</a> — 权威参考</li><li><a href="https://www.roguelynn.com/words/asyncio-we-did-it-wrong/">Inside the asyncio event loop</a> — 经典深度文章</li><li><a href="https://docs.aiohttp.org/">aiohttp 文档</a> — 生产级异步 HTTP</li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>事件循环就像一个超级高效的收银台：只有一个收银员，但他非常聪明。当顾客（任务）需要等待（IO）时，他立刻去服务下一个顾客，等那个任务"好了"再回来处理。这样100个顾客不需要100个收银员，一个就够了。</p>
 
       </div>
     </div>

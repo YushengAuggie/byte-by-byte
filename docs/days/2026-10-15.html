@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-10-15</span>
     <h1>Thursday, October 15, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1112,6 +1112,154 @@ Principal: My org's architecture → company's roadmap</div>
 <h3>🧒 ELI5</h3>
 <p>初级工程师就像一个好厨师——做好每道菜。Staff 工程师就像主厨——不一定亲手做每道菜，但负责整个厨房出品的质量和速度。</p>
 <p>A junior engineer is like a great cook — makes each dish well. A Staff engineer is like a head chef — doesn't personally cook everything, but is responsible for the whole kitchen's output quality and speed.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 139 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 139 (Synthesis)</h1>
+<h2>从语法到系统：Python 内部机制全景回顾</h2>
+<h2>Python Internals: A Bird's Eye Synthesis</h2>
+
+<blockquote><strong>综合回顾 / Synthesis:</strong> 50 个 Python Craft 主题已全部覆盖。今天做一次「从 CPython 底层到生产系统」的纵向整合。</blockquote>
+<blockquote>All 50 Python Craft topics covered. Today: a vertical synthesis from CPython internals to production systems.</blockquote>
+
+<hr/>
+
+<h3>Python 程序运行时，到底发生了什么？</h3>
+
+<div class="diagram-block">你写的代码                CPython 的工作
+──────────────────────    ────────────────────────────────────────
+def foo(x):               1. 词法分析 → Token 流
+    return x * 2          2. 解析 → AST (Abstract Syntax Tree)
+                          3. 编译 → .pyc 字节码 (dis 模块可查看)
+foo(21)                   4. 解释执行 → CPython VM (ceval.c)
+                          5. 引用计数 + GC → 内存回收
+                          6. GIL 保护 CPython 对象 (我们学过这个!)</div>
+
+<hr/>
+
+<h3>关键内部机制连接图 / Internals Connection Map</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 我们覆盖过的核心主题，它们其实是一个整体：&#10;&#10;# [内存层] &#10;# 引用计数 (rc++) → 循环引用 → 分代GC → __del__ 陷阱&#10;import sys&#10;x = []; sys.getrefcount(x)  # 引用计数&#10;&#10;# [对象系统层]&#10;# Descriptor → property → metaclass → class creation&#10;class Meta(type):&#10;    def __new__(mcs, name, bases, ns):&#10;        return super().__new__(mcs, name, bases, ns)&#10;&#10;# [并发层]&#10;# GIL → threading (I/O-bound OK) → multiprocessing (CPU-bound) &#10;# → asyncio (event loop) → concurrent.futures (abstraction)&#10;&#10;# [模式层]&#10;# Strategy / Observer / Command / Builder → &#10;# 都是&quot;解耦变化点&quot;的不同形状&#10;&#10;# [生产层]&#10;# structlog → correlation IDs → 分布式追踪&#10;# pydantic-settings → 12-Factor config&#10;# tenacity retry → circuit breaker → 韧性工程">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 我们覆盖过的核心主题，它们其实是一个整体：</span>
+
+<span style="color:#5c6370;"># [内存层] </span>
+<span style="color:#5c6370;"># 引用计数 (rc++) → 循环引用 → 分代GC → __del__ 陷阱</span>
+<span style="color:#c678dd;">import</span> sys
+x = []; sys.getrefcount(x)  <span style="color:#5c6370;"># 引用计数</span>
+
+<span style="color:#5c6370;"># [对象系统层]</span>
+<span style="color:#5c6370;"># Descriptor → property → metaclass → class creation</span>
+<span style="color:#c678dd;">class</span> Meta(type):
+    <span style="color:#c678dd;">def</span> __new__(mcs, name, bases, ns):
+        <span style="color:#c678dd;">return</span> super().__new__(mcs, name, bases, ns)
+
+<span style="color:#5c6370;"># [并发层]</span>
+<span style="color:#5c6370;"># GIL → threading (I/O-bound OK) → multiprocessing (CPU-bound) </span>
+<span style="color:#5c6370;"># → asyncio (event loop) → concurrent.futures (abstraction)</span>
+
+<span style="color:#5c6370;"># [模式层]</span>
+<span style="color:#5c6370;"># Strategy / Observer / Command / Builder → </span>
+<span style="color:#5c6370;"># 都是"解耦变化点"的不同形状</span>
+
+<span style="color:#5c6370;"># [生产层]</span>
+<span style="color:#5c6370;"># structlog → correlation IDs → 分布式追踪</span>
+<span style="color:#5c6370;"># pydantic-settings → 12-Factor config</span>
+<span style="color:#5c6370;"># tenacity retry → circuit breaker → 韧性工程</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>一个综合实战例子：带熔断的异步 HTTP 客户端</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 综合：asyncio + retry + circuit breaker + structlog + pydantic config&#10;import asyncio&#10;import structlog&#10;from pydantic_settings import BaseSettings&#10;from tenacity import retry, stop_after_attempt, wait_exponential&#10;&#10;log = structlog.get_logger()&#10;&#10;class Settings(BaseSettings):&#10;    api_url: str = &quot;https://api.example.com&quot;&#10;    max_retries: int = 3&#10;    &#10;    class Config:&#10;        env_prefix = &quot;APP_&quot;&#10;&#10;settings = Settings()&#10;&#10;# State machine: CLOSED → OPEN → HALF_OPEN&#10;class CircuitBreaker:&#10;    def __init__(self, threshold=5):&#10;        self.failures = 0&#10;        self.threshold = threshold&#10;        self.state = &quot;CLOSED&quot;&#10;    &#10;    def record_failure(self):&#10;        self.failures += 1&#10;        if self.failures &gt;= self.threshold:&#10;            self.state = &quot;OPEN&quot;&#10;            log.warning(&quot;circuit_opened&quot;, failures=self.failures)&#10;    &#10;    def record_success(self):&#10;        self.failures = 0&#10;        self.state = &quot;CLOSED&quot;&#10;&#10;circuit = CircuitBreaker()&#10;&#10;@retry(stop=stop_after_attempt(settings.max_retries),&#10;       wait=wait_exponential(min=1, max=10))&#10;async def fetch_data(url: str) -&gt; dict:&#10;    if circuit.state == &quot;OPEN&quot;:&#10;        raise RuntimeError(&quot;Circuit open — fast fail&quot;)&#10;    &#10;    # simulate async HTTP&#10;    log.info(&quot;fetching&quot;, url=url, correlation_id=&quot;req-123&quot;)&#10;    circuit.record_success()&#10;    return {&quot;data&quot;: &quot;ok&quot;}&#10;&#10;async def main():&#10;    result = await fetch_data(settings.api_url)&#10;    print(result)&#10;&#10;asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 综合：asyncio + retry + circuit breaker + structlog + pydantic config</span>
+<span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> structlog
+<span style="color:#c678dd;">from</span> pydantic_settings <span style="color:#c678dd;">import</span> BaseSettings
+<span style="color:#c678dd;">from</span> tenacity <span style="color:#c678dd;">import</span> retry, stop_after_attempt, wait_exponential
+
+log = structlog.get_logger()
+
+<span style="color:#c678dd;">class</span> Settings(BaseSettings):
+    api_url: str = <span style="color:#e5c07b;">"https://api.example.com"</span>
+    max_retries: int = <span style="color:#56b6c2;">3</span>
+    
+    <span style="color:#c678dd;">class</span> Config:
+        env_prefix = <span style="color:#e5c07b;">"APP_"</span>
+
+settings = Settings()
+
+<span style="color:#5c6370;"># State machine: CLOSED → OPEN → HALF_OPEN</span>
+<span style="color:#c678dd;">class</span> CircuitBreaker:
+    <span style="color:#c678dd;">def</span> __init__(self, threshold=<span style="color:#56b6c2;">5</span>):
+        self.failures = <span style="color:#56b6c2;">0</span>
+        self.threshold = threshold
+        self.state = <span style="color:#e5c07b;">"CLOSED"</span>
+    
+    <span style="color:#c678dd;">def</span> record_failure(self):
+        self.failures += <span style="color:#56b6c2;">1</span>
+        <span style="color:#c678dd;">if</span> self.failures &gt;= self.threshold:
+            self.state = <span style="color:#e5c07b;">"OPEN"</span>
+            log.warning(<span style="color:#e5c07b;">"circuit_opened"</span>, failures=self.failures)
+    
+    <span style="color:#c678dd;">def</span> record_success(self):
+        self.failures = <span style="color:#56b6c2;">0</span>
+        self.state = <span style="color:#e5c07b;">"CLOSED"</span>
+
+circuit = CircuitBreaker()
+
+@retry(stop=stop_after_attempt(settings.max_retries),
+       wait=wait_exponential(min=<span style="color:#56b6c2;">1</span>, max=<span style="color:#56b6c2;">10</span>))
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_data(url: str) -&gt; dict:
+    <span style="color:#c678dd;">if</span> circuit.state == <span style="color:#e5c07b;">"OPEN"</span>:
+        <span style="color:#c678dd;">raise</span> RuntimeError(<span style="color:#e5c07b;">"Circuit open — fast fail"</span>)
+    
+    <span style="color:#5c6370;"># simulate async HTTP</span>
+    log.info(<span style="color:#e5c07b;">"fetching"</span>, url=url, correlation_id=<span style="color:#e5c07b;">"req-123"</span>)
+    circuit.record_success()
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"data"</span>: <span style="color:#e5c07b;">"ok"</span>}
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    result = <span style="color:#c678dd;">await</span> fetch_data(settings.api_url)
+    print(result)
+
+asyncio.run(main())</code></pre>
+</div>
+
+<p>这段代码综合了：<strong>asyncio + pydantic-settings + tenacity + structlog + circuit breaker + state machine</strong> — 我们学过的每一个主题都在这里用上了。</p>
+
+<hr/>
+
+<h3>📊 50 个主题的领域分布</h3>
+
+<table><thead><tr><th>领域</th><th>覆盖主题数</th><th>代表主题</th></tr></thead><tbody><tr><td>并发/异步</td><td>8</td><td>GIL, threading, asyncio, concurrent.futures</td></tr><tr><td>设计模式</td><td>10</td><td>Strategy, Observer, Builder, Adapter, State...</td></tr><tr><td>生产韧性</td><td>6</td><td>Retry, Circuit Breaker, Rate Limiting, Feature Flags</td></tr><tr><td>语言内部</td><td>7</td><td>GC, Descriptors, Metaclasses, Generators, Import</td></tr><tr><td>测试</td><td>6</td><td>mock, fixtures, property-based, async, integration</td></tr><tr><td>网络/协议</td><td>6</td><td>gRPC, WebSocket, HTTP internals, DNS, WSGI/ASGI</td></tr><tr><td>数据/序列化</td><td>4</td><td>dataclasses/pydantic, Serialization, DB Migrations</td></tr><tr><td>安全</td><td>3</td><td>Secrets, Input Validation, Cryptography Basics</td></tr></tbody></table>
+
+<hr/>
+
+<h3>🔑 给后端工程师的 Python 心法</h3>
+
+<ol><li><strong>先读，再写。</strong> CPython 源码（ceval.c, Objects/）是最好的文档。</li><li><strong>asyncio ≠ 多线程。</strong> I/O 密集 → asyncio；CPU 密集 → multiprocessing；不确定 → benchmark。</li><li><strong>pydantic 是入口网关。</strong> 所有外部输入（API, env, config）都应经过验证。</li><li><strong>日志 &gt; 注释。</strong> 结构化日志 + correlation ID，比任何注释都有价值。</li></ol>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li><a href="https://realpython.com/products/cpython-internals-book/">CPython Internals — Anthony Shaw</a></li><li><a href="https://docs.python.org/3/glossary.html#term-global-interpreter-lock">Python Glossary — GIL</a></li><li><a href="https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/">Fluent Python, 2nd Ed. — Luciano Ramalho</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>Python 就像一个超级翻译——把你写的代码翻译成机器能懂的指令，同时帮你管好内存、并发、对象这些复杂的事。今天我们把翻译的每个环节都串起来看了一遍。</p>
+<p>Python is like a super-translator — it turns your code into machine instructions while managing memory, concurrency, and objects for you. Today we looked at the whole translation pipeline end-to-end.</p>
 
       </div>
     </div>

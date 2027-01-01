@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-28</span>
     <h1>Thursday, May 28, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1213,6 +1213,196 @@ Output: 3 → 2 → 1 → 4 → 5</div>
 <p>面试官问你犯过什么大错，是想看你够不够成熟。最好的回答是：我犯了错，我承担了责任，我快速止损，然后我改变了流程让这件事再也不会发生。</p>
 
 <p>When an interviewer asks about a big mistake, they want to see maturity. The best answer: I made a mistake, I owned it, I stopped the bleeding fast, then I changed the process so it can never happen again.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 7</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 7</h1>
+<h2>Producer-Consumer with queue.Queue</h2>
+<div class="diagram-block">**类别 / Category:** Concurrency &amp; Parallelism — Week 2 | **阶段 / Phase:** Expert | **用时 / Time:** ~2 min</div>
+
+<hr/>
+
+<h2>真实场景 / Real-World Scenario</h2>
+
+<p>你在构建一个<strong>日志处理 pipeline</strong>：</p>
+<ul><li>多个线程持续产生日志事件 (producers)</li><li>几个线程负责批量写入数据库 (consumers)</li></ul>
+
+<p>两者速度不匹配 — 生产者偶尔会爆发，消费者来不及处理。</p>
+<p><code>queue.Queue</code> 是这类问题的标准解：<strong>线程安全的有界缓冲区</strong>。</p>
+
+<p>You're building a <strong>log processing pipeline</strong>:</p>
+<ul><li>Multiple threads constantly produce log events (producers)</li><li>A few threads batch-write them to the database (consumers)</li></ul>
+
+<p>They run at different speeds — producers sometimes burst, consumers can't keep up.</p>
+<p><code>queue.Queue</code> is the standard solution: <strong>a thread-safe bounded buffer</strong>.</p>
+
+<hr/>
+
+<h2>核心 API / Core API</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import queue&#10;&#10;q = queue.Queue(maxsize=100)  # bounded: blocks when full&#10;&#10;# Producer side&#10;q.put(item)           # block if full&#10;q.put(item, block=False)  # raise queue.Full immediately&#10;q.put_nowait(item)    # alias for put(block=False)&#10;&#10;# Consumer side&#10;item = q.get()        # block if empty&#10;item = q.get(timeout=5)  # block up to 5s, then raise queue.Empty&#10;q.task_done()         # signal this item is processed&#10;&#10;# Coordination&#10;q.join()              # block until all items have task_done() called&#10;q.qsize()             # approximate size (not reliable for flow control!)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> queue
+
+q = queue.Queue(maxsize=<span style="color:#56b6c2;">100</span>)  <span style="color:#5c6370;"># bounded: blocks when full</span>
+
+<span style="color:#5c6370;"># Producer side</span>
+q.put(item)           <span style="color:#5c6370;"># block if full</span>
+q.put(item, block=<span style="color:#c678dd;">False</span>)  <span style="color:#5c6370;"># raise queue.Full immediately</span>
+q.put_nowait(item)    <span style="color:#5c6370;"># alias for put(block=False)</span>
+
+<span style="color:#5c6370;"># Consumer side</span>
+item = q.get()        <span style="color:#5c6370;"># block if empty</span>
+item = q.get(timeout=<span style="color:#56b6c2;">5</span>)  <span style="color:#5c6370;"># block up to 5s, then raise queue.Empty</span>
+q.task_done()         <span style="color:#5c6370;"># signal this item is processed</span>
+
+<span style="color:#5c6370;"># Coordination</span>
+q.join()              <span style="color:#5c6370;"># block until all items have task_done() called</span>
+q.qsize()             <span style="color:#5c6370;"># approximate size (not reliable for flow control!)</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>完整示例 / Full Example</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import queue&#10;import threading&#10;import time&#10;import random&#10;&#10;def producer(q: queue.Queue, name: str, count: int):&#10;    for i in range(count):&#10;        item = f&quot;{name}-event-{i}&quot;&#10;        q.put(item)  # blocks if queue is full (backpressure!)&#10;        print(f&quot;[PRODUCE] {item}&quot;)&#10;        time.sleep(random.uniform(0.01, 0.05))&#10;    print(f&quot;[PRODUCE] {name} done&quot;)&#10;&#10;&#10;def consumer(q: queue.Queue, name: str):&#10;    while True:&#10;        try:&#10;            item = q.get(timeout=2)  # wait up to 2s for new items&#10;        except queue.Empty:&#10;            print(f&quot;[CONSUME] {name}: queue empty, exiting&quot;)&#10;            break&#10;        &#10;        # Simulate processing&#10;        time.sleep(random.uniform(0.05, 0.1))&#10;        print(f&quot;[CONSUME] {name} processed: {item}&quot;)&#10;        q.task_done()  # IMPORTANT: signal completion&#10;&#10;&#10;def main():&#10;    q = queue.Queue(maxsize=20)  # bounded buffer — backpressure!&#10;    &#10;    # Start 3 producers&#10;    producers = [&#10;        threading.Thread(target=producer, args=(q, f&quot;P{i}&quot;, 10))&#10;        for i in range(3)&#10;    ]&#10;    &#10;    # Start 2 consumers&#10;    consumers = [&#10;        threading.Thread(target=consumer, args=(q, f&quot;C{i}&quot;))&#10;        for i in range(2)&#10;    ]&#10;    &#10;    for t in producers + consumers:&#10;        t.start()&#10;    &#10;    # Wait for all producers to finish&#10;    for t in producers:&#10;        t.join()&#10;    &#10;    # Wait for queue to drain&#10;    q.join()&#10;    print(&quot;All items processed!&quot;)&#10;    &#10;    for t in consumers:&#10;        t.join()&#10;&#10;&#10;if __name__ == &quot;__main__&quot;:&#10;    main()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> queue
+<span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> random
+
+<span style="color:#c678dd;">def</span> producer(q: queue.Queue, name: str, count: int):
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(count):
+        item = f<span style="color:#e5c07b;">"{name}-event-{i}"</span>
+        q.put(item)  <span style="color:#5c6370;"># blocks if queue is full (backpressure!)</span>
+        print(f<span style="color:#e5c07b;">"[PRODUCE] {item}"</span>)
+        time.sleep(random.uniform(<span style="color:#56b6c2;">0.01</span>, <span style="color:#56b6c2;">0.05</span>))
+    print(f<span style="color:#e5c07b;">"[PRODUCE] {name} done"</span>)
+
+
+<span style="color:#c678dd;">def</span> consumer(q: queue.Queue, name: str):
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+        <span style="color:#c678dd;">try</span>:
+            item = q.get(timeout=<span style="color:#56b6c2;">2</span>)  <span style="color:#5c6370;"># wait up to 2s for new items</span>
+        <span style="color:#c678dd;">except</span> queue.Empty:
+            print(f<span style="color:#e5c07b;">"[CONSUME] {name}: queue empty, exiting"</span>)
+            <span style="color:#c678dd;">break</span>
+        
+        <span style="color:#5c6370;"># Simulate processing</span>
+        time.sleep(random.uniform(<span style="color:#56b6c2;">0.05</span>, <span style="color:#56b6c2;">0.1</span>))
+        print(f<span style="color:#e5c07b;">"[CONSUME] {name} processed: {item}"</span>)
+        q.task_done()  <span style="color:#5c6370;"># IMPORTANT: signal completion</span>
+
+
+<span style="color:#c678dd;">def</span> main():
+    q = queue.Queue(maxsize=<span style="color:#56b6c2;">20</span>)  <span style="color:#5c6370;"># bounded buffer — backpressure!</span>
+    
+    <span style="color:#5c6370;"># Start 3 producers</span>
+    producers = [
+        threading.Thread(target=producer, args=(q, f<span style="color:#e5c07b;">"P{i}"</span>, <span style="color:#56b6c2;">10</span>))
+        <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">3</span>)
+    ]
+    
+    <span style="color:#5c6370;"># Start 2 consumers</span>
+    consumers = [
+        threading.Thread(target=consumer, args=(q, f<span style="color:#e5c07b;">"C{i}"</span>))
+        <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">2</span>)
+    ]
+    
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> producers + consumers:
+        t.start()
+    
+    <span style="color:#5c6370;"># Wait for all producers to finish</span>
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> producers:
+        t.join()
+    
+    <span style="color:#5c6370;"># Wait for queue to drain</span>
+    q.join()
+    print(<span style="color:#e5c07b;">"All items processed!"</span>)
+    
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> consumers:
+        t.join()
+
+
+<span style="color:#c678dd;">if</span> __name__ == <span style="color:#e5c07b;">"__main__"</span>:
+    main()</code></pre>
+</div>
+
+<hr/>
+
+<h2>关键机制 / Key Mechanisms</h2>
+
+<h3>1. 背压 / Backpressure</h3>
+<p><code>Queue(maxsize=20)</code> + <code>q.put(item)</code> 实现自动背压：</p>
+<ul><li>队列满 → producer 自动阻塞，不会把内存打爆</li><li>这比无限队列 <code>Queue()</code> 安全得多</li></ul>
+
+<p><code>Queue(maxsize=20)</code> + <code>q.put(item)</code> = automatic backpressure:</p>
+<ul><li>Queue full → producer automatically blocks, memory won't explode</li><li>Much safer than unbounded <code>Queue()</code></li></ul>
+
+<h3>2. task_done + join 的配合 / task_done + join Pattern</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="生产者放入: unfinished_tasks += 1&#10;消费者 task_done(): unfinished_tasks -= 1&#10;q.join(): 阻塞直到 unfinished_tasks == 0">Copy</button>
+  <pre><code class="language-text">生产者放入: unfinished_tasks += 1
+消费者 task_done(): unfinished_tasks -= 1
+q.join(): 阻塞直到 unfinished_tasks == 0</code></pre>
+</div>
+<p>如果忘记调用 <code>task_done()</code>，<code>q.join()</code> 会永远卡住。</p>
+
+<p>If you forget <code>task_done()</code>, <code>q.join()</code> hangs forever.</p>
+
+<h3>3. 毒丸模式 / Poison Pill Pattern (优雅退出)</h3>
+<p>比用 timeout 更优雅的消费者退出方式：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="SENTINEL = None  # poison pill&#10;&#10;# Producer: after finishing, send one sentinel per consumer&#10;for _ in range(num_consumers):&#10;    q.put(SENTINEL)&#10;&#10;# Consumer:&#10;item = q.get()&#10;if item is SENTINEL:&#10;    q.task_done()&#10;    break  # clean exit">Copy</button>
+  <pre><code class="language-python">SENTINEL = <span style="color:#c678dd;">None</span>  <span style="color:#5c6370;"># poison pill</span>
+
+<span style="color:#5c6370;"># Producer: after finishing, send one sentinel per consumer</span>
+<span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(num_consumers):
+    q.put(SENTINEL)
+
+<span style="color:#5c6370;"># Consumer:</span>
+item = q.get()
+<span style="color:#c678dd;">if</span> item <span style="color:#c678dd;">is</span> SENTINEL:
+    q.task_done()
+    <span style="color:#c678dd;">break</span>  <span style="color:#5c6370;"># clean exit</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>Queue 的变体 / Queue Variants</h2>
+
+<table><thead><tr><th>类型</th><th>行为</th><th>用途</th></tr></thead><tbody><tr><td><code>Queue()</code></td><td>FIFO</td><td>标准 producer-consumer</td></tr><tr><td><code>LifoQueue()</code></td><td>LIFO (stack)</td><td>DFS、撤销历史</td></tr><tr><td><code>PriorityQueue()</code></td><td>最小堆</td><td>任务优先级调度</td></tr><tr><td><code>SimpleQueue()</code></td><td>无界 FIFO，无 task_done</td><td>只需要简单传递</td></tr></tbody></table>
+
+<hr/>
+
+<h2>⚠️ 常见坑 / Common Gotchas</h2>
+
+<p><strong>坑 1:</strong> 忘记 <code>task_done()</code> → <code>q.join()</code> 卡死</p>
+<p><strong>坑 2:</strong> 用 <code>q.qsize()</code> 做流量控制 → 不精确，有竞态</p>
+<p><strong>坑 3:</strong> consumer 数量太少 → 队列持续满，producers 全堵住</p>
+<p><strong>坑 4:</strong> 不设 timeout → consumer 线程永远不退出</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/queue.html">queue — Synchronized queue class (Python docs)</a></li><li><a href="https://realpython.com/intro-to-python-threading/#producer-consumer-threading">Producer-Consumer Problem — Python threading patterns</a></li><li><a href="https://superfastpython.com/queue-in-python/">Python Concurrency — queue.Queue vs asyncio.Queue</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>生产者-消费者就像一个传菜口：厨师（生产者）做好菜放进去，服务员（消费者）从另一头取走。<code>queue.Queue</code> 是那个传菜口——大小有限（防止堆满），线程安全（多个厨师/服务员同时用不会乱）。</p>
+
+<p>Producer-consumer is like a restaurant pass-through window: chefs (producers) put plates in, servers (consumers) take them out. <code>queue.Queue</code> is that window — bounded (prevents overflow), thread-safe (multiple chefs/servers can use it simultaneously without chaos).</p>
 
       </div>
     </div>

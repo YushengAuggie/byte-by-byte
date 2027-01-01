@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-24</span>
     <h1>Thursday, December 24, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1164,6 +1164,192 @@ slow = fast = n
 <p>重写整个系统就像你决定在开车去医院的路上换发动机。渐进式现代化是在路边加个备胎，然后慢慢改进——飞机飞行中修引擎，但每次只换一个零件。</p>
 
 <p><em>Rewriting a system is like swapping the engine while driving to the hospital. Incremental modernization is fixing one part at a time while the plane stays in the air.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Frontend / Python Craft — Day 177 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Frontend / Python Craft — Day 177 (Synthesis)</h1>
+<p><strong>Python 内存模型深度综合：从 GIL 到 GC 到生产优化</strong></p>
+<p><em>Expert synthesis across covered Python internals · ~2 min read</em></p>
+
+<hr/>
+
+<h2>场景 / Real Scenario</h2>
+
+<p>你在做一个高并发 Python 服务，profiler 显示内存占用持续增长，CPU 也没打满。你怀疑有内存泄漏，但不确定是 GC 问题、循环引用、还是线程问题。你怎么系统性诊断？</p>
+
+<p><em>Your Python service has creeping memory and CPU is idle. Memory leak? GC? Reference cycles? Thread issue? Here's the systematic diagnosis flow.</em></p>
+
+<hr/>
+
+<h2>Python 内存模型全景 / Complete Memory Model</h2>
+
+<div class="diagram-block">Python Object Lifecycle:
+┌─────────────────────────────────────────────┐
+│  Reference Counting (Primary GC)            │
+│  ob_refcnt == 0 → immediate deallocation    │
+├─────────────────────────────────────────────┤
+│  Cyclic GC (Secondary — covers Day 73)      │
+│  Detects &amp; breaks reference cycles          │
+│  3 generations: gen0 (new) → gen2 (old)     │
+├─────────────────────────────────────────────┤
+│  Memory Allocator                           │
+│  Small objects (≤512B) → pymalloc arena     │
+│  Large objects → malloc() directly          │
+└─────────────────────────────────────────────┘</div>
+
+<hr/>
+
+<h2>诊断流程 / Diagnosis Runbook</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import tracemalloc&#10;import gc&#10;import sys&#10;&#10;# Step 1: 找出内存增长来自哪里&#10;tracemalloc.start()&#10;# ... run your code ...&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:10]:&#10;    print(stat)&#10;&#10;# Step 2: 找循环引用&#10;gc.collect()&#10;print(f&quot;Unreachable objects: {len(gc.garbage)}&quot;)&#10;&#10;# Step 3: 找大对象&#10;# 看哪些类型占了最多内存&#10;import objgraph&#10;objgraph.show_most_common_types(limit=10)&#10;&#10;# Step 4: 检查引用链（谁持有这个对象？）&#10;import weakref&#10;refs = gc.get_referrers(suspicious_object)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> tracemalloc
+<span style="color:#c678dd;">import</span> gc
+<span style="color:#c678dd;">import</span> sys
+
+<span style="color:#5c6370;"># Step 1: 找出内存增长来自哪里</span>
+tracemalloc.start()
+<span style="color:#5c6370;"># ... run your code ...</span>
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">10</span>]:
+    print(stat)
+
+<span style="color:#5c6370;"># Step 2: 找循环引用</span>
+gc.collect()
+print(f<span style="color:#e5c07b;">"Unreachable objects: {len(gc.garbage)}"</span>)
+
+<span style="color:#5c6370;"># Step 3: 找大对象</span>
+<span style="color:#5c6370;"># 看哪些类型占了最多内存</span>
+<span style="color:#c678dd;">import</span> objgraph
+objgraph.show_most_common_types(limit=<span style="color:#56b6c2;">10</span>)
+
+<span style="color:#5c6370;"># Step 4: 检查引用链（谁持有这个对象？）</span>
+<span style="color:#c678dd;">import</span> weakref
+refs = gc.get_referrers(suspicious_object)</code></pre>
+</div>
+
+<hr/>
+
+<h2>常见内存泄漏模式 / Common Leak Patterns</h2>
+
+<p><strong>❌ Pattern 1: 全局字典无限增长</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BAD: cache grows forever&#10;_cache = {}&#10;def get_data(key):&#10;    if key not in _cache:&#10;        _cache[key] = expensive_fetch(key)&#10;    return _cache[key]&#10;&#10;# GOOD: use LRU cache with size limit&#10;from functools import lru_cache&#10;@lru_cache(maxsize=1000)&#10;def get_data(key): ...">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BAD: cache grows forever</span>
+_cache = {}
+<span style="color:#c678dd;">def</span> get_data(key):
+    <span style="color:#c678dd;">if</span> key <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> _cache:
+        _cache[key] = expensive_fetch(key)
+    <span style="color:#c678dd;">return</span> _cache[key]
+
+<span style="color:#5c6370;"># GOOD: use LRU cache with size limit</span>
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+@lru_cache(maxsize=<span style="color:#56b6c2;">1000</span>)
+<span style="color:#c678dd;">def</span> get_data(key): ...</code></pre>
+</div>
+
+<p><strong>❌ Pattern 2: 循环引用 + <strong>del</strong></strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BAD: Python &lt;3.4 couldn't GC objects with __del__ in cycles&#10;class Node:&#10;    def __init__(self):&#10;        self.children = []&#10;        self.parent = None  # creates cycle&#10;    def __del__(self):       # blocks GC in old Python!&#10;        cleanup()&#10;&#10;# GOOD: use weakref for back-references&#10;import weakref&#10;class Node:&#10;    def __init__(self):&#10;        self.children = []&#10;        self._parent = None&#10;    &#10;    @property&#10;    def parent(self):&#10;        return self._parent() if self._parent else None&#10;    &#10;    @parent.setter&#10;    def parent(self, node):&#10;        self._parent = weakref.ref(node) if node else None">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BAD: Python &lt;3.4 couldn't GC objects with __del__ in cycles</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.children = []
+        self.parent = <span style="color:#c678dd;">None</span>  <span style="color:#5c6370;"># creates cycle</span>
+    <span style="color:#c678dd;">def</span> __del__(self):       <span style="color:#5c6370;"># blocks GC in old Python!</span>
+        cleanup()
+
+<span style="color:#5c6370;"># GOOD: use weakref for back-references</span>
+<span style="color:#c678dd;">import</span> weakref
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.children = []
+        self._parent = <span style="color:#c678dd;">None</span>
+    
+    @property
+    <span style="color:#c678dd;">def</span> parent(self):
+        <span style="color:#c678dd;">return</span> self._parent() <span style="color:#c678dd;">if</span> self._parent <span style="color:#c678dd;">else</span> <span style="color:#c678dd;">None</span>
+    
+    @parent.setter
+    <span style="color:#c678dd;">def</span> parent(self, node):
+        self._parent = weakref.ref(node) <span style="color:#c678dd;">if</span> node <span style="color:#c678dd;">else</span> <span style="color:#c678dd;">None</span></code></pre>
+</div>
+
+<p><strong>❌ Pattern 3: 线程局部存储泄漏</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BAD: ThreadLocal with mutable objects in long-lived threads&#10;import threading&#10;_local = threading.local()&#10;&#10;def process():&#10;    if not hasattr(_local, 'conn'):&#10;        _local.conn = create_db_connection()&#10;    # conn never closed if thread pool reuses threads!&#10;&#10;# GOOD: explicit cleanup via context manager">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BAD: ThreadLocal with mutable objects in long-lived threads</span>
+<span style="color:#c678dd;">import</span> threading
+_local = threading.local()
+
+<span style="color:#c678dd;">def</span> process():
+    <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> hasattr(_local, <span style="color:#e5c07b;">'conn'</span>):
+        _local.conn = create_db_connection()
+    <span style="color:#5c6370;"># conn never closed if thread pool reuses threads!</span>
+
+<span style="color:#5c6370;"># GOOD: explicit cleanup via context manager</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>GIL 对内存的影响 / GIL + Memory</h2>
+
+<div class="diagram-block">线程安全 (covered Day 54):
+- Reference counting is GIL-protected → no race conditions on refcnt
+- Python dict/list operations are mostly atomic (but NOT guaranteed)
+- GIL 释放点: I/O, numpy operations, ctypes calls
+
+内存优化三板斧:
+1. __slots__ → 消除 __dict__，每个对象省 ~200 bytes
+2. array / numpy → 替代 list of floats (10x 内存节省)
+3. generator → 惰性求值，处理大数据集</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# __slots__ example&#10;class Point:&#10;    __slots__ = ['x', 'y']  # no __dict__!&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;# Memory: regular class ~232 bytes, __slots__ ~56 bytes per instance">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># __slots__ example</span>
+<span style="color:#c678dd;">class</span> Point:
+    __slots__ = [<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>]  <span style="color:#5c6370;"># no __dict__!</span>
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#5c6370;"># Memory: regular class ~232 bytes, __slots__ ~56 bytes per instance</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>生产优化检查清单 / Production Checklist</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="□ 使用 tracemalloc 建立内存基线&#10;□ 长进程启用 gc.set_debug(gc.DEBUG_LEAK) 监控&#10;□ 大型缓存用 LRU/TTL，不用裸 dict&#10;□ 循环引用：用 weakref.ref 做 back-references&#10;□ 线程池：确保 ThreadLocal 有 cleanup 路径&#10;□ 定期 gc.collect() in long-running workers">Copy</button>
+  <pre><code class="language-text">□ 使用 tracemalloc 建立内存基线
+□ 长进程启用 gc.set_debug(gc.DEBUG_LEAK) 监控
+□ 大型缓存用 LRU/TTL，不用裸 dict
+□ 循环引用：用 weakref.ref 做 back-references
+□ 线程池：确保 ThreadLocal 有 cleanup 路径
+□ 定期 gc.collect() in long-running workers</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/gc.html — Python GC module</li><li>https://docs.python.org/3/library/tracemalloc.html — Memory tracing</li><li>https://github.com/joerick/pyinstrument — Modern Python profiler</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 追踪每个对象被多少人"引用"。引用数到0，立刻删除——就像图书馆的书，没人借就放回去。但如果两本书互相"借"着对方，谁也不会放回去——这就是循环引用，需要专门的 GC 来处理。</p>
+
+<p><em>Python tracks how many people "hold" each object. Zero holders = delete immediately. But if two objects hold each other, neither gets deleted — that's a reference cycle, and Python's cyclic GC has to untangle it.</em></p>
 
       </div>
     </div>

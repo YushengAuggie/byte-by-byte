@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-10</span>
     <h1>Tuesday, November 10, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1107,6 +1107,156 @@ dp[i][j] = f(neighbors)     dfs(r, c) = 1 + max(dfs(nr, nc))
 <h3>📚 References</h3>
 
 <ul><li>https://staffeng.com/guides/work-on-what-matters — Will Larson on Staff Engineering priorities</li><li>https://lethain.com/staff-engineer-archetypes/ — Staff engineer archetypes</li><li>https://www.amazon.com/Staff-Engineer-Leadership-beyond-management/dp/1736417916 — Staff Engineer book</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python 内存模型深度解析 — 对象、引用、垃圾回收的完整图景</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python 内存模型深度解析 — 对象、引用、垃圾回收的完整图景</h1>
+
+<blockquote>Day 152 | Python Craft Synthesis | 2026-11-10</blockquote>
+
+<hr/>
+
+<p>🐍 <strong>Python 工坊 / Python Craft</strong> <em>(2 min)</em></p>
+
+<p><strong>综合主题：Python 对象模型 + 垃圾回收 + 内存陷阱</strong></p>
+<p><strong>Synthesis: Python Object Model + GC + Memory Gotchas</strong></p>
+
+<hr/>
+
+<h3>一切皆对象，但不是你想的那样 / Everything Is an Object, But Not How You Think</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;import gc&#10;&#10;# --- 1. Reference Counting (Day 73 revisit) ---&#10;a = [1, 2, 3]&#10;b = a          # refcount = 2&#10;print(sys.getrefcount(a))  # 3 (getrefcount itself holds a temp ref)&#10;&#10;del b          # refcount → 2 (getrefcount arg + a)&#10;del a          # refcount → 0 → CPython frees immediately&#10;&#10;# --- 2. Circular Reference — Where refcount FAILS ---&#10;class Node:&#10;    def __init__(self):&#10;        self.ref = None&#10;&#10;x = Node()&#10;y = Node()&#10;x.ref = y     # y refcount = 2&#10;y.ref = x     # x refcount = 2&#10;&#10;del x         # x refcount = 1, NOT 0 — leaked!&#10;del y         # y refcount = 1, NOT 0 — leaked!&#10;# CPython's generational GC (Day 73) detects this cycle&#10;gc.collect()  # force cycle collection&#10;print(gc.garbage)  # [] if __del__ not defined&#10;&#10;# --- 3. Small Integer Interning ---&#10;a = 256&#10;b = 256&#10;print(a is b)  # True — CPython caches -5..256&#10;&#10;a = 257&#10;b = 257&#10;print(a is b)  # False in most cases (implementation-dependent)&#10;# ✅ Always use == for value comparison, never `is` for non-singletons&#10;&#10;# --- 4. String Interning (関键面试坑) ---&#10;s1 = &quot;hello&quot;&#10;s2 = &quot;hello&quot;&#10;print(s1 is s2)   # True — compile-time interning&#10;&#10;s3 = &quot;hello world&quot;&#10;s4 = &quot;hello world&quot;&#10;print(s3 is s4)   # True if compile-time constant, False at runtime&#10;&#10;s5 = &quot;hello&quot; + &quot; world&quot;&#10;s6 = &quot;hello&quot; + &quot; world&quot;&#10;print(s5 is s6)   # True — CPython constant-folds literal concatenation at compile time!&#10;&#10;# ⚠️ Only truly dynamic (runtime) concat avoids interning:&#10;def concat(a, b): return a + b&#10;s7, s8 = concat(&quot;hello&quot;, &quot; world&quot;), concat(&quot;hello&quot;, &quot; world&quot;)&#10;print(s7 is s8)   # False — genuinely runtime, no interning&#10;&#10;# --- 5. __slots__ — Eliminating __dict__ Overhead ---&#10;class RegularPoint:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;class SlottedPoint:&#10;    __slots__ = ('x', 'y')&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;import tracemalloc&#10;tracemalloc.start()&#10;points_regular = [RegularPoint(i, i) for i in range(100_000)]&#10;snap1 = tracemalloc.take_snapshot()&#10;&#10;tracemalloc.clear_traces()&#10;points_slotted = [SlottedPoint(i, i) for i in range(100_000)]&#10;snap2 = tracemalloc.take_snapshot()&#10;&#10;# Slotted uses ~3x less memory — critical for large data structures">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">import</span> gc
+
+<span style="color:#5c6370;"># --- 1. Reference Counting (Day 73 revisit) ---</span>
+a = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+b = a          <span style="color:#5c6370;"># refcount = 2</span>
+print(sys.getrefcount(a))  <span style="color:#5c6370;"># 3 (getrefcount itself holds a temp ref)</span>
+
+<span style="color:#c678dd;">del</span> b          <span style="color:#5c6370;"># refcount → 2 (getrefcount arg + a)</span>
+<span style="color:#c678dd;">del</span> a          <span style="color:#5c6370;"># refcount → 0 → CPython frees immediately</span>
+
+<span style="color:#5c6370;"># --- 2. Circular Reference — Where refcount FAILS ---</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.ref = <span style="color:#c678dd;">None</span>
+
+x = Node()
+y = Node()
+x.ref = y     <span style="color:#5c6370;"># y refcount = 2</span>
+y.ref = x     <span style="color:#5c6370;"># x refcount = 2</span>
+
+<span style="color:#c678dd;">del</span> x         <span style="color:#5c6370;"># x refcount = 1, NOT 0 — leaked!</span>
+<span style="color:#c678dd;">del</span> y         <span style="color:#5c6370;"># y refcount = 1, NOT 0 — leaked!</span>
+<span style="color:#5c6370;"># CPython's generational GC (Day 73) detects this cycle</span>
+gc.collect()  <span style="color:#5c6370;"># force cycle collection</span>
+print(gc.garbage)  <span style="color:#5c6370;"># [] if __del__ not defined</span>
+
+<span style="color:#5c6370;"># --- 3. Small Integer Interning ---</span>
+a = <span style="color:#56b6c2;">256</span>
+b = <span style="color:#56b6c2;">256</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True — CPython caches -5..256</span>
+
+a = <span style="color:#56b6c2;">257</span>
+b = <span style="color:#56b6c2;">257</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># False in most cases (implementation-dependent)</span>
+<span style="color:#5c6370;"># ✅ Always use == for value comparison, never `is` for non-singletons</span>
+
+<span style="color:#5c6370;"># --- 4. String Interning (関键面试坑) ---</span>
+s1 = <span style="color:#e5c07b;">"hello"</span>
+s2 = <span style="color:#e5c07b;">"hello"</span>
+print(s1 <span style="color:#c678dd;">is</span> s2)   <span style="color:#5c6370;"># True — compile-time interning</span>
+
+s3 = <span style="color:#e5c07b;">"hello world"</span>
+s4 = <span style="color:#e5c07b;">"hello world"</span>
+print(s3 <span style="color:#c678dd;">is</span> s4)   <span style="color:#5c6370;"># True if compile-time constant, False at runtime</span>
+
+s5 = <span style="color:#e5c07b;">"hello"</span> + <span style="color:#e5c07b;">" world"</span>
+s6 = <span style="color:#e5c07b;">"hello"</span> + <span style="color:#e5c07b;">" world"</span>
+print(s5 <span style="color:#c678dd;">is</span> s6)   <span style="color:#5c6370;"># True — CPython constant-folds literal concatenation at compile time!</span>
+
+<span style="color:#5c6370;"># ⚠️ Only truly dynamic (runtime) concat avoids interning:</span>
+<span style="color:#c678dd;">def</span> concat(a, b): <span style="color:#c678dd;">return</span> a + b
+s7, s8 = concat(<span style="color:#e5c07b;">"hello"</span>, <span style="color:#e5c07b;">" world"</span>), concat(<span style="color:#e5c07b;">"hello"</span>, <span style="color:#e5c07b;">" world"</span>)
+print(s7 <span style="color:#c678dd;">is</span> s8)   <span style="color:#5c6370;"># False — genuinely runtime, no interning</span>
+
+<span style="color:#5c6370;"># --- 5. __slots__ — Eliminating __dict__ Overhead ---</span>
+<span style="color:#c678dd;">class</span> RegularPoint:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">class</span> SlottedPoint:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">import</span> tracemalloc
+tracemalloc.start()
+points_regular = [RegularPoint(i, i) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(100_000)]
+snap1 = tracemalloc.take_snapshot()
+
+tracemalloc.clear_traces()
+points_slotted = [SlottedPoint(i, i) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(100_000)]
+snap2 = tracemalloc.take_snapshot()
+
+<span style="color:#5c6370;"># Slotted uses ~3x less memory — critical for large data structures</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>知识综合 / Synthesis Map</h3>
+
+<table><thead><tr><th>主题</th><th>今天的连接</th></tr></thead><tbody><tr><td>引用计数 (Day 73)</td><td>循环引用如何绕过它</td></tr><tr><td>垃圾回收 (Day 73)</td><td>分代 GC 填补引用计数的漏洞</td></tr><tr><td>dataclasses (Day 99)</td><td><code><strong>slots</strong></code> + dataclass = 内存高效的数据容器</td></tr><tr><td>序列化 (Day 102)</td><td>内存模型决定 pickle 能/不能序列化什么</td></tr><tr><td>GIL (Day 54)</td><td>GIL 与引用计数的关系：保护 refcount 操作原子性</td></tr></tbody></table>
+
+<hr/>
+
+<h3>常见坑 / Common Gotchas</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Mutable default argument — classic Python gotcha&#10;def append_to(element, to=[]):  # `to` created ONCE at function definition&#10;    to.append(element)&#10;    return to&#10;&#10;print(append_to(1))  # [1]&#10;print(append_to(2))  # [1, 2] ← NOT [2]!&#10;&#10;# ✅ Correct: use None sentinel&#10;def append_to(element, to=None):&#10;    if to is None:&#10;        to = []&#10;    to.append(element)&#10;    return to">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Mutable default argument — classic Python gotcha</span>
+<span style="color:#c678dd;">def</span> append_to(element, to=[]):  <span style="color:#5c6370;"># `to` created ONCE at function definition</span>
+    to.append(element)
+    <span style="color:#c678dd;">return</span> to
+
+print(append_to(<span style="color:#56b6c2;">1</span>))  <span style="color:#5c6370;"># [1]</span>
+print(append_to(<span style="color:#56b6c2;">2</span>))  <span style="color:#5c6370;"># [1, 2] ← NOT [2]!</span>
+
+<span style="color:#5c6370;"># ✅ Correct: use None sentinel</span>
+<span style="color:#c678dd;">def</span> append_to(element, to=<span style="color:#c678dd;">None</span>):
+    <span style="color:#c678dd;">if</span> to <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+        to = []
+    to.append(element)
+    <span style="color:#c678dd;">return</span> to</code></pre>
+</div>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 变量不是盒子，是便利贴。每个对象是一个盒子，变量是贴在盒子上的标签。<code>del x</code> 只是撕掉标签，不是砸碎盒子。当一个盒子上没有任何标签，Python 才回收它。</p>
+
+<p><em>Python variables aren't boxes, they're sticky notes. Objects are boxes; variables are labels attached to them. <code>del x</code> removes the label, not the box. Python recycles the box only when it has zero labels.</em></p>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li>https://docs.python.org/3/c-api/refcounts.html — CPython reference counting internals</li><li>https://devguide.python.org/internals/garbage-collector/ — Python GC deep dive</li><li>https://wiki.python.org/moin/PythonSpeed/PerformanceTips#Use<strong>_slots</strong> — <strong>slots</strong> performance</li></ul>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-31</span>
     <h1>Thursday, December 31, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1084,6 +1084,170 @@ Leader 选举             Dist. Lock, Raft        etcd / ZooKeeper
 
 <h2>🧒 ELI5</h2>
 <p>Staff 工程师的面试回答就像写年度报告——不是说"我做了什么"，而是说"我带来了什么改变，改变了多少人，我从失败中学到了什么"。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft / Frontend — Day 179 (Expert Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft / Frontend — Day 179 (Expert Synthesis)</h1>
+
+<h2>Python 性能调优全景图 — Expert 阶段最终综合</h2>
+<h2>Python Performance Tuning Panorama — Expert Phase Final Synthesis</h2>
+
+<blockquote><strong>Expert Synthesis</strong>: 50 curated Python Craft topics done. Today: a battle-tested mental model for diagnosing and fixing Python performance issues end-to-end.</blockquote>
+
+<hr/>
+
+<h2>🔍 场景 / Scenario</h2>
+
+<p>你接到一张 ticket：<strong>"用户反馈 API 响应时间 p95 超过 3 秒，请排查。"</strong></p>
+<p>你会怎么做？</p>
+
+<p>You get a ticket: <strong>"Users report p95 API response time exceeds 3 seconds. Investigate."</strong></p>
+<p>Where do you start?</p>
+
+<hr/>
+
+<h2>🌳 诊断决策树 / Diagnostic Decision Tree</h2>
+
+<div class="diagram-block">p95 &gt; 3s
+ ├─ CPU 100%?
+ │   ├─ 是 → cProfile / py-spy → 找热点函数
+ │   └─ 否 → 大概率 IO bound
+ │
+ ├─ 大量 DB 查询?
+ │   ├─ 是 → EXPLAIN ANALYZE → N+1? 缺索引?
+ │   └─ 否 → 看外部 API 调用
+ │
+ ├─ 内存爆了?
+ │   ├─ 是 → memory_profiler → 大对象? 循环引用?
+ │   └─ 否 → 看 GC pause (gc.set_debug)
+ │
+ └─ 一切正常但就是慢?
+     └─ 看 Python GIL → 换 asyncio / ProcessPool</div>
+
+<hr/>
+
+<h2>🛠️ 工具箱 / Toolkit</h2>
+
+<h3>1. CPU 热点 — cProfile + snakeviz</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import cProfile&#10;import pstats&#10;&#10;with cProfile.Profile() as pr:&#10;    your_slow_function()&#10;&#10;stats = pstats.Stats(pr)&#10;stats.sort_stats('cumulative').print_stats(20)&#10;# Install: pip install snakeviz&#10;# Then: snakeviz output.prof  (opens browser flamegraph)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> cProfile
+<span style="color:#c678dd;">import</span> pstats
+
+<span style="color:#c678dd;">with</span> cProfile.Profile() <span style="color:#c678dd;">as</span> pr:
+    your_slow_function()
+
+stats = pstats.Stats(pr)
+stats.sort_stats(<span style="color:#e5c07b;">'cumulative'</span>).print_stats(<span style="color:#56b6c2;">20</span>)
+<span style="color:#5c6370;"># Install: pip install snakeviz</span>
+<span style="color:#5c6370;"># Then: snakeviz output.prof  (opens browser flamegraph)</span></code></pre>
+</div>
+
+<h3>2. 生产采样 — py-spy (zero-overhead)</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# No code change needed — attach to running process&#10;pip install py-spy&#10;py-spy top --pid &lt;PID&gt;&#10;py-spy record -o profile.svg --pid &lt;PID&gt;">Copy</button>
+  <pre><code class="language-bash"><span style="color:#5c6370;"># No code change needed — attach to running process</span>
+<span style="color:#98c379;">pip</span> install py-spy
+<span style="color:#98c379;">py-spy</span> top <span style="color:#56b6c2;">--pid</span> &lt;PID&gt;
+<span style="color:#98c379;">py-spy</span> record <span style="color:#56b6c2;">-o</span> profile.svg <span style="color:#56b6c2;">--pid</span> &lt;PID&gt;</code></pre>
+</div>
+
+<h3>3. 内存泄漏 — tracemalloc</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import tracemalloc&#10;&#10;tracemalloc.start()&#10;# ... run your code ...&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:5]:&#10;    print(stat)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> tracemalloc
+
+tracemalloc.start()
+<span style="color:#5c6370;"># ... run your code ...</span>
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">5</span>]:
+    print(stat)</code></pre>
+</div>
+
+<h3>4. 异步 IO 瓶颈 — asyncio debug mode</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import logging&#10;&#10;logging.basicConfig(level=logging.DEBUG)&#10;asyncio.get_event_loop().set_debug(True)&#10;# Logs any coroutine that takes &gt; 100ms">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> logging
+
+logging.basicConfig(level=logging.DEBUG)
+asyncio.get_event_loop().set_debug(<span style="color:#c678dd;">True</span>)
+<span style="color:#5c6370;"># Logs any coroutine that takes &gt; 100ms</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>📊 常见瓶颈 &amp; 修复 / Common Bottlenecks &amp; Fixes</h2>
+
+<table><thead><tr><th>症状</th><th>根因</th><th>修复方案</th></tr></thead><tbody><tr><td>每个请求 N 次 DB 查</td><td>N+1 ORM</td><td><code>select_related</code> / 批量 <code>IN</code> 查询</td></tr><tr><td>大列表频繁 <code>in</code> 操作</td><td>O(n) 查找</td><td>换 <code>set</code> → O(1)</td></tr><tr><td>重复计算同一结果</td><td>无缓存</td><td><code>@lru_cache</code> / Redis</td></tr><tr><td>大文件一次性读入</td><td>内存爆</td><td>generator + <code>yield</code></td></tr><tr><td>多线程但不快</td><td>GIL</td><td>CPU密集→ProcessPool, IO密集→asyncio</td></tr><tr><td>启动慢</td><td>顶层 import 副作用</td><td>lazy import / 推迟初始化</td></tr></tbody></table>
+
+<hr/>
+
+<h2>⚡ 一行优化技巧 / One-liner Optimizations</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ Slow: string concatenation in loop&#10;result = &quot;&quot;&#10;for s in items:&#10;    result += s  # O(n²) total&#10;&#10;# ✅ Fast: join&#10;result = &quot;&quot;.join(items)  # O(n)&#10;&#10;# ❌ Eager: list comprehension evaluates every check before any()&#10;exists = any([check(x) for x in items])&#10;&#10;# ✅ Lazy: any() stops at the first truthy result&#10;# Equivalent truth value if check() has no relevant side effects or later errors.&#10;exists = any(check(x) for x in items)&#10;&#10;# ❌ Slow: dict lookup in hot loop&#10;for x in million_items:&#10;    if x in some_dict:  # dict is recreated? No, but function call overhead matters&#10;&#10;# ✅ Fast: cache method lookup&#10;get = some_dict.get  # bind once&#10;for x in million_items:&#10;    val = get(x)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ Slow: string concatenation in loop</span>
+result = <span style="color:#e5c07b;">""</span>
+<span style="color:#c678dd;">for</span> s <span style="color:#c678dd;">in</span> items:
+    result += s  <span style="color:#5c6370;"># O(n²) total</span>
+
+<span style="color:#5c6370;"># ✅ Fast: join</span>
+result = <span style="color:#e5c07b;">""</span>.join(items)  <span style="color:#5c6370;"># O(n)</span>
+
+<span style="color:#5c6370;"># ❌ Eager: list comprehension evaluates every check before any()</span>
+exists = any([check(x) <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> items])
+
+<span style="color:#5c6370;"># ✅ Lazy: any() stops at the first truthy result</span>
+<span style="color:#5c6370;"># Equivalent truth value if check() has no relevant side effects or later errors.</span>
+exists = any(check(x) <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> items)
+
+<span style="color:#5c6370;"># ❌ Slow: dict lookup in hot loop</span>
+<span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> million_items:
+    <span style="color:#c678dd;">if</span> x <span style="color:#c678dd;">in</span> some_dict:  <span style="color:#5c6370;"># dict is recreated? No, but function call overhead matters</span>
+
+<span style="color:#5c6370;"># ✅ Fast: cache method lookup</span>
+get = some_dict.get  <span style="color:#5c6370;"># bind once</span>
+<span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> million_items:
+    val = get(x)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔄 过去 50 天的知识图谱 / The Knowledge Map</h2>
+
+<div class="diagram-block">并发模型          设计模式          工程实践
+─────────         ─────────         ─────────
+threading         Strategy          cProfile / py-spy
+multiprocessing   Observer          structlog
+asyncio           Factory           pydantic-settings
+concurrent.futures Builder           Feature flags
+GIL deep dive     Repository        Retry with backoff
+                  State Machine     Circuit breaker
+                                    DB migrations</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://realpython.com/python-performance-tips/">Python Performance Tips — Real Python</a></li><li><a href="https://www.oreilly.com/library/view/high-performance-python/9781492055013/">High Performance Python — Micha Gorelick</a></li><li><a href="https://github.com/benfred/py-spy">py-spy GitHub</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 慢了，就像房间乱了——先看是哪里乱（CPU？内存？IO？），再针对性清理。别凭感觉优化，先量化，再下手。</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-09</span>
     <h1>Tuesday, June 9, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1202,6 +1202,199 @@ Space: O(h)      — h = height of root (recursion stack)
 <p>如果你的同学总是没做完作业，聪明的做法是先问他"是不是哪里不懂？"而不是马上告诉老师。搞清楚原因，然后一起想办法。如果每次都帮他做作业，他永远学不会；如果马上告诉老师，他会很生气。最好的办法是帮他学会自己完成。</p>
 
 <p>If your classmate keeps forgetting homework, the smart move is to ask "do you need help understanding something?" instead of telling the teacher right away. Find the reason, then fix it together. Doing it for them doesn't help; escalating too fast hurts trust. The goal is helping them succeed on their own.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 61</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 61</h1>
+<p><strong>Topic:</strong> Singleton Pattern — And Why You Usually Shouldn't</p>
+<div class="diagram-block">**Date:** 2026-06-09 | **Phase:** Expert | **Week:** 4 — Design Patterns</div>
+
+<hr/>
+
+<h2>🐍 Python Craft</h2>
+<h3>Singleton 模式 — 以及为什么你通常不应该用它</h3>
+<h3>Singleton Pattern — And Why You Usually Shouldn't</h3>
+
+<hr/>
+
+<h2>🎯 真实场景 / Real Scenario</h2>
+
+<p>你在做一个 backend service，需要一个全局配置对象。你听说用 Singleton 可以保证只有一个实例。听起来很合理对吧？</p>
+
+<p>You're building a backend service and need a single global config object. Someone says "use a Singleton." Sounds reasonable... until it isn't.</p>
+
+<hr/>
+
+<h2>📖 什么是 Singleton / What Is a Singleton</h2>
+
+<p>Singleton 保证一个类 <strong>只有一个实例</strong>，并提供全局访问点。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 最简单的 Python Singleton: 用 __new__ 控制实例化&#10;class Singleton:&#10;    _instance = None&#10;    &#10;    def __new__(cls):&#10;        if cls._instance is None:&#10;            cls._instance = super().__new__(cls)&#10;        return cls._instance&#10;    &#10;    def __init__(self):&#10;        # 注意: __init__ 会被多次调用! 用 hasattr 防止重复初始化&#10;        if not hasattr(self, '_initialized'):&#10;            self.value = 42&#10;            self._initialized = True&#10;&#10;# Usage&#10;a = Singleton()&#10;b = Singleton()&#10;print(a is b)  # True — 同一个对象">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 最简单的 Python Singleton: 用 __new__ 控制实例化</span>
+<span style="color:#c678dd;">class</span> Singleton:
+    _instance = <span style="color:#c678dd;">None</span>
+    
+    <span style="color:#c678dd;">def</span> __new__(cls):
+        <span style="color:#c678dd;">if</span> cls._instance <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+            cls._instance = super().__new__(cls)
+        <span style="color:#c678dd;">return</span> cls._instance
+    
+    <span style="color:#c678dd;">def</span> __init__(self):
+        <span style="color:#5c6370;"># 注意: __init__ 会被多次调用! 用 hasattr 防止重复初始化</span>
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> hasattr(self, <span style="color:#e5c07b;">'_initialized'</span>):
+            self.value = <span style="color:#56b6c2;">42</span>
+            self._initialized = <span style="color:#c678dd;">True</span>
+
+<span style="color:#5c6370;"># Usage</span>
+a = Singleton()
+b = Singleton()
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True — 同一个对象</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>🏭 更 Pythonic 的实现 / More Pythonic Approaches</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 方式 1: Module-level singleton (最 Pythonic)&#10;# config.py&#10;class _Config:&#10;    def __init__(self):&#10;        self.debug = False&#10;        self.db_url = &quot;postgres://localhost/mydb&quot;&#10;&#10;config = _Config()  # 模块只加载一次，天然单例&#10;&#10;# 其他模块:&#10;from config import config&#10;print(config.debug)&#10;&#10;# -------------------------&#10;&#10;# 方式 2: 用 @classmethod + class variable&#10;class DatabasePool:&#10;    _pool = None&#10;    &#10;    @classmethod&#10;    def get_instance(cls):&#10;        if cls._pool is None:&#10;            cls._pool = cls._create_pool()&#10;        return cls._pool&#10;    &#10;    @classmethod&#10;    def _create_pool(cls):&#10;        print(&quot;Creating connection pool...&quot;)&#10;        return {&quot;connections&quot;: []}&#10;&#10;pool1 = DatabasePool.get_instance()&#10;pool2 = DatabasePool.get_instance()&#10;print(pool1 is pool2)  # True&#10;&#10;# -------------------------&#10;&#10;# 方式 3: Metaclass (最&quot;正规&quot;但最复杂)&#10;class SingletonMeta(type):&#10;    _instances = {}&#10;    &#10;    def __call__(cls, *args, **kwargs):&#10;        if cls not in cls._instances:&#10;            cls._instances[cls] = super().__call__(*args, **kwargs)&#10;        return cls._instances[cls]&#10;&#10;class Logger(metaclass=SingletonMeta):&#10;    def __init__(self):&#10;        self.logs = []">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 方式 1: Module-level singleton (最 Pythonic)</span>
+<span style="color:#5c6370;"># config.py</span>
+<span style="color:#c678dd;">class</span> _Config:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.debug = <span style="color:#c678dd;">False</span>
+        self.db_url = <span style="color:#e5c07b;">"postgres://localhost/mydb"</span>
+
+config = _Config()  <span style="color:#5c6370;"># 模块只加载一次，天然单例</span>
+
+<span style="color:#5c6370;"># 其他模块:</span>
+<span style="color:#c678dd;">from</span> config <span style="color:#c678dd;">import</span> config
+print(config.debug)
+
+<span style="color:#5c6370;"># -------------------------</span>
+
+<span style="color:#5c6370;"># 方式 2: 用 @classmethod + class variable</span>
+<span style="color:#c678dd;">class</span> DatabasePool:
+    _pool = <span style="color:#c678dd;">None</span>
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> get_instance(cls):
+        <span style="color:#c678dd;">if</span> cls._pool <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+            cls._pool = cls._create_pool()
+        <span style="color:#c678dd;">return</span> cls._pool
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> _create_pool(cls):
+        print(<span style="color:#e5c07b;">"Creating connection pool..."</span>)
+        <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"connections"</span>: []}
+
+pool1 = DatabasePool.get_instance()
+pool2 = DatabasePool.get_instance()
+print(pool1 <span style="color:#c678dd;">is</span> pool2)  <span style="color:#5c6370;"># True</span>
+
+<span style="color:#5c6370;"># -------------------------</span>
+
+<span style="color:#5c6370;"># 方式 3: Metaclass (最"正规"但最复杂)</span>
+<span style="color:#c678dd;">class</span> SingletonMeta(type):
+    _instances = {}
+    
+    <span style="color:#c678dd;">def</span> __call__(cls, *args, **kwargs):
+        <span style="color:#c678dd;">if</span> cls <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> cls._instances:
+            cls._instances[cls] = super().__call__(*args, **kwargs)
+        <span style="color:#c678dd;">return</span> cls._instances[cls]
+
+<span style="color:#c678dd;">class</span> Logger(metaclass=SingletonMeta):
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.logs = []</code></pre>
+</div>
+
+<hr/>
+
+<h2>⚠️ 为什么你通常不应该用 Singleton / Why You Usually Shouldn't</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 问题 1: 测试困难 — 全局状态污染测试&#10;class UserService:&#10;    def get_user(self, user_id):&#10;        return Database.get_instance().query(f&quot;SELECT * FROM users WHERE id={user_id}&quot;)&#10;&#10;# 你怎么在测试里替换 Database？很难！&#10;&#10;# ✅ 更好的做法: 依赖注入&#10;class UserService:&#10;    def __init__(self, db):  # 注入依赖&#10;        self.db = db&#10;    &#10;    def get_user(self, user_id):&#10;        return self.db.query(f&quot;SELECT * FROM users WHERE id={user_id}&quot;)&#10;&#10;# 测试里:&#10;mock_db = MockDatabase()&#10;service = UserService(db=mock_db)  # 轻松 mock!&#10;&#10;# -------------------------&#10;&#10;# ❌ 问题 2: 并发问题 — 线程不安全的懒初始化&#10;import threading&#10;&#10;class UnsafeSingleton:&#10;    _instance = None&#10;    &#10;    @classmethod&#10;    def get_instance(cls):&#10;        if cls._instance is None:  # 两个线程可能同时通过这里!&#10;            cls._instance = cls()&#10;        return cls._instance&#10;&#10;# ✅ 线程安全版本:&#10;import threading&#10;&#10;class ThreadSafeSingleton:&#10;    _instance = None&#10;    _lock = threading.Lock()&#10;    &#10;    @classmethod&#10;    def get_instance(cls):&#10;        if cls._instance is None:&#10;            with cls._lock:&#10;                if cls._instance is None:  # 双重检查锁&#10;                    cls._instance = cls()&#10;        return cls._instance">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 问题 1: 测试困难 — 全局状态污染测试</span>
+<span style="color:#c678dd;">class</span> UserService:
+    <span style="color:#c678dd;">def</span> get_user(self, user_id):
+        <span style="color:#c678dd;">return</span> Database.get_instance().query(f<span style="color:#e5c07b;">"SELECT * FROM users WHERE id={user_id}"</span>)
+
+<span style="color:#5c6370;"># 你怎么在测试里替换 Database？很难！</span>
+
+<span style="color:#5c6370;"># ✅ 更好的做法: 依赖注入</span>
+<span style="color:#c678dd;">class</span> UserService:
+    <span style="color:#c678dd;">def</span> __init__(self, db):  <span style="color:#5c6370;"># 注入依赖</span>
+        self.db = db
+    
+    <span style="color:#c678dd;">def</span> get_user(self, user_id):
+        <span style="color:#c678dd;">return</span> self.db.query(f<span style="color:#e5c07b;">"SELECT * FROM users WHERE id={user_id}"</span>)
+
+<span style="color:#5c6370;"># 测试里:</span>
+mock_db = MockDatabase()
+service = UserService(db=mock_db)  <span style="color:#5c6370;"># 轻松 mock!</span>
+
+<span style="color:#5c6370;"># -------------------------</span>
+
+<span style="color:#5c6370;"># ❌ 问题 2: 并发问题 — 线程不安全的懒初始化</span>
+<span style="color:#c678dd;">import</span> threading
+
+<span style="color:#c678dd;">class</span> UnsafeSingleton:
+    _instance = <span style="color:#c678dd;">None</span>
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> get_instance(cls):
+        <span style="color:#c678dd;">if</span> cls._instance <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:  <span style="color:#5c6370;"># 两个线程可能同时通过这里!</span>
+            cls._instance = cls()
+        <span style="color:#c678dd;">return</span> cls._instance
+
+<span style="color:#5c6370;"># ✅ 线程安全版本:</span>
+<span style="color:#c678dd;">import</span> threading
+
+<span style="color:#c678dd;">class</span> ThreadSafeSingleton:
+    _instance = <span style="color:#c678dd;">None</span>
+    _lock = threading.Lock()
+    
+    @classmethod
+    <span style="color:#c678dd;">def</span> get_instance(cls):
+        <span style="color:#c678dd;">if</span> cls._instance <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+            <span style="color:#c678dd;">with</span> cls._lock:
+                <span style="color:#c678dd;">if</span> cls._instance <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:  <span style="color:#5c6370;"># 双重检查锁</span>
+                    cls._instance = cls()
+        <span style="color:#c678dd;">return</span> cls._instance</code></pre>
+</div>
+
+<hr/>
+
+<h2>✅ 何时应该用 Singleton / When to Actually Use It</h2>
+
+<table><thead><tr><th>场景</th><th>理由</th></tr></thead><tbody><tr><td>连接池 (DB, Redis)</td><td>连接是昂贵的全局资源</td></tr><tr><td>日志器</td><td>全局写入点，可接受</td></tr><tr><td>配置对象</td><td>只读，没有状态变更问题</td></tr><tr><td>缓存</td><td>全局共享缓存合理</td></tr></tbody></table>
+
+<p><strong>何时绝对不用:</strong></p>
+<ul><li>业务逻辑对象（User, Order, Product）</li><li>任何需要在测试中 mock 的对象</li><li>多进程环境（每个进程有自己的内存空间，Singleton 不跨进程）</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://python-patterns.guide/gang-of-four/singleton/">Python Design Patterns — Singleton</a></li><li><a href="https://stackoverflow.com/questions/137975/what-are-drawbacks-or-disadvantages-of-singleton-pattern">Why Singleton is Considered Anti-Pattern</a></li><li><a href="https://docs.python.org/3/reference/datamodel.html#metaclasses">Python Docs — Metaclasses</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>Singleton 就像学校里只有一个校长办公室——不管谁去问，都去同一间办公室找同一个人。这听起来很方便，但问题是：如果你在做作业测验，你没办法假装一个"假校长"来测试不同情况。真正好的设计是把校长作为参数传入，这样测验时可以用"模拟校长"。</p>
+
+<p>Singleton is like a school with one principal's office — everyone goes to the same place to get the same person. Sounds convenient, but the problem is: when testing, you can't swap in a "fake principal." Better design passes the principal as a parameter, so tests can use a mock one.</p>
 
       </div>
     </div>

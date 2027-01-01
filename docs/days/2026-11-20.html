@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-20</span>
     <h1>Friday, November 20, 2026</h1>
     <div class="page-header-meta">
-      <span>6 sections</span>
+      <span>7 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a> <a href="#section-week-review" class="nav-day-btn">📅 Week in Review</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a> <a href="#section-week-review" class="nav-day-btn">📅 Week in Review</a>
     </div>
   </div>
 </div>
@@ -1114,6 +1114,159 @@ Month 3-6: 进度可视化
 
 <h2>🧒 ELI5</h2>
 <p>技术债就像信用卡债。新 CTO 说"6 个月还清"。聪明的 Staff Engineer 会说："我们先看看欠了多少、利率多少，把高利贷先还了，同时设置自动还款防止继续刷卡，而不是所有收入都拿去还债导致生活停摆。"</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 153 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 153 (Synthesis)</h1>
+<p><strong>深度：Python 内存模型 + 对象生命周期全景图</strong></p>
+
+<hr/>
+
+<h2>综合主题</h2>
+
+<p>我们覆盖过 GIL（Day 54）、垃圾回收（Day 73）、描述符（Day 68）、元类（Day 69）。今天串联成一张完整的<strong>对象生命周期地图</strong>：从创建到销毁，Python 在内存里做了什么？</p>
+
+<hr/>
+
+<h2>Python 对象生命周期全景</h2>
+
+<div class="diagram-block">创建阶段:
+  MyClass()
+    → type.__call__()
+    → MyClass.__new__()   ← 分配内存 (PyObject_Malloc)
+    → MyClass.__init__()  ← 初始化状态
+    → 引用计数 refcount = 1
+
+存活阶段:
+  x = obj    → refcount = 2
+  del x      → refcount = 1
+  func(obj)  → refcount 临时 +1，调用结束 -1
+
+销毁阶段:
+  refcount → 0
+    → __del__() 调用 (finalizer)
+    → PyObject_Free() 释放内存
+  
+  循环引用:
+    a.ref = b; b.ref = a → 两个 refcount 永远 ≥ 1
+    → 分代 GC (gc module) 检测并清理</div>
+
+<hr/>
+
+<h2>运行示例：追踪对象生命</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;import gc&#10;&#10;class Tracked:&#10;    def __init__(self, name):&#10;        self.name = name&#10;        print(f&quot;[CREATE] {name}&quot;)&#10;    &#10;    def __del__(self):&#10;        # Note: __del__ not guaranteed to be called on interpreter shutdown&#10;        print(f&quot;[DESTROY] {self.name}&quot;)&#10;&#10;# --- 引用计数演示 ---&#10;a = Tracked(&quot;Alpha&quot;)           # refcount = 1&#10;print(sys.getrefcount(a))      # 2 (getrefcount itself adds 1 temp ref)&#10;&#10;b = a                          # refcount = 2&#10;del a                          # refcount = 1, NOT destroyed yet&#10;del b                          # refcount = 0, DESTROY now&#10;&#10;# --- 循环引用演示 ---&#10;class Node:&#10;    def __init__(self, name):&#10;        self.name = name&#10;        self.next = None&#10;&#10;n1 = Node(&quot;n1&quot;)&#10;n2 = Node(&quot;n2&quot;)&#10;n1.next = n2   # n2 refcount = 2&#10;n2.next = n1   # n1 refcount = 2&#10;del n1         # n1 refcount = 1 (still alive via n2.next)&#10;del n2         # n2 refcount = 1 (still alive via n1.next)&#10;# Both are leaked! Manual GC:&#10;collected = gc.collect()&#10;print(f&quot;GC collected {collected} objects&quot;)  # GC collected 2 objects&#10;&#10;# --- 分代 GC 参数 ---&#10;# gc.get_threshold() → (700, 10, 10)&#10;# Gen 0: 新对象，每 700 次分配触发一次&#10;# Gen 1: Gen 0 幸存者，每 10 次 Gen 0 触发一次&#10;# Gen 2: 长期对象，每 10 次 Gen 1 触发一次&#10;print(gc.get_threshold())  # (700, 10, 10)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">import</span> gc
+
+<span style="color:#c678dd;">class</span> Tracked:
+    <span style="color:#c678dd;">def</span> __init__(self, name):
+        self.name = name
+        print(f<span style="color:#e5c07b;">"[CREATE] {name}"</span>)
+    
+    <span style="color:#c678dd;">def</span> __del__(self):
+        <span style="color:#5c6370;"># Note: __del__ not guaranteed to be called on interpreter shutdown</span>
+        print(f<span style="color:#e5c07b;">"[DESTROY] {self.name}"</span>)
+
+<span style="color:#5c6370;"># --- 引用计数演示 ---</span>
+a = Tracked(<span style="color:#e5c07b;">"Alpha"</span>)           <span style="color:#5c6370;"># refcount = 1</span>
+print(sys.getrefcount(a))      <span style="color:#5c6370;"># 2 (getrefcount itself adds 1 temp ref)</span>
+
+b = a                          <span style="color:#5c6370;"># refcount = 2</span>
+<span style="color:#c678dd;">del</span> a                          <span style="color:#5c6370;"># refcount = 1, NOT destroyed yet</span>
+<span style="color:#c678dd;">del</span> b                          <span style="color:#5c6370;"># refcount = 0, DESTROY now</span>
+
+<span style="color:#5c6370;"># --- 循环引用演示 ---</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self, name):
+        self.name = name
+        self.next = <span style="color:#c678dd;">None</span>
+
+n1 = Node(<span style="color:#e5c07b;">"n1"</span>)
+n2 = Node(<span style="color:#e5c07b;">"n2"</span>)
+n1.next = n2   <span style="color:#5c6370;"># n2 refcount = 2</span>
+n2.next = n1   <span style="color:#5c6370;"># n1 refcount = 2</span>
+<span style="color:#c678dd;">del</span> n1         <span style="color:#5c6370;"># n1 refcount = 1 (still alive via n2.next)</span>
+<span style="color:#c678dd;">del</span> n2         <span style="color:#5c6370;"># n2 refcount = 1 (still alive via n1.next)</span>
+<span style="color:#5c6370;"># Both are leaked! Manual GC:</span>
+collected = gc.collect()
+print(f<span style="color:#e5c07b;">"GC collected {collected} objects"</span>)  <span style="color:#5c6370;"># GC collected 2 objects</span>
+
+<span style="color:#5c6370;"># --- 分代 GC 参数 ---</span>
+<span style="color:#5c6370;"># gc.get_threshold() → (700, 10, 10)</span>
+<span style="color:#5c6370;"># Gen 0: 新对象，每 700 次分配触发一次</span>
+<span style="color:#5c6370;"># Gen 1: Gen 0 幸存者，每 10 次 Gen 0 触发一次</span>
+<span style="color:#5c6370;"># Gen 2: 长期对象，每 10 次 Gen 1 触发一次</span>
+print(gc.get_threshold())  <span style="color:#5c6370;"># (700, 10, 10)</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>实战：weakref 打破循环引用</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;&#10;class Cache:&#10;    def __init__(self):&#10;        # Strong ref: prevents GC&#10;        # self._items = {}&#10;        &#10;        # Weak ref: allows GC when no other references exist&#10;        self._items = weakref.WeakValueDictionary()&#10;    &#10;    def set(self, key, value):&#10;        self._items[key] = value&#10;    &#10;    def get(self, key):&#10;        return self._items.get(key)  # Returns None if GC'd&#10;&#10;cache = Cache()&#10;obj = SomeExpensiveObject()&#10;cache.set(&quot;key&quot;, obj)&#10;del obj  # Cache doesn't prevent GC → memory freed">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#c678dd;">class</span> Cache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        <span style="color:#5c6370;"># Strong ref: prevents GC</span>
+        <span style="color:#5c6370;"># self._items = {}</span>
+        
+        <span style="color:#5c6370;"># Weak ref: allows GC when no other references exist</span>
+        self._items = weakref.WeakValueDictionary()
+    
+    <span style="color:#c678dd;">def</span> set(self, key, value):
+        self._items[key] = value
+    
+    <span style="color:#c678dd;">def</span> get(self, key):
+        <span style="color:#c678dd;">return</span> self._items.get(key)  <span style="color:#5c6370;"># Returns None if GC'd</span>
+
+cache = Cache()
+obj = SomeExpensiveObject()
+cache.set(<span style="color:#e5c07b;">"key"</span>, obj)
+<span style="color:#c678dd;">del</span> obj  <span style="color:#5c6370;"># Cache doesn't prevent GC → memory freed</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>性能陷阱 + 最佳实践</h2>
+
+<table><thead><tr><th>场景</th><th>❌ 问题</th><th>✅ 修复</th></tr></thead><tbody><tr><td>大量临时对象</td><td>GC 压力大，STW pause</td><td>用对象池 / <code><strong>slots</strong></code></td></tr><tr><td>循环引用</td><td>内存泄漏</td><td>weakref 或重构依赖方向</td></tr><tr><td><code><strong>del</strong></code> 依赖顺序</td><td>不可靠（解释器退出时顺序无保证）</td><td>用 <code>contextlib.closing</code> 或 with 语句</td></tr><tr><td>长期运行服务</td><td>Gen 2 积累，GC pause 变长</td><td><code>gc.freeze()</code> 冻结稳定对象到 Gen 2</td></tr></tbody></table>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Production tip: freeze long-lived objects to avoid GC overhead&#10;# (Used by Instagram to reduce GC pause by ~10%)&#10;import gc&#10;gc.collect()   # Force collect before freeze&#10;gc.freeze()    # Move all current objects to permanent generation">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Production tip: freeze long-lived objects to avoid GC overhead</span>
+<span style="color:#5c6370;"># (Used by Instagram to reduce GC pause by ~10%)</span>
+<span style="color:#c678dd;">import</span> gc
+gc.collect()   <span style="color:#5c6370;"># Force collect before freeze</span>
+gc.freeze()    <span style="color:#5c6370;"># Move all current objects to permanent generation</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>连接之前的知识</h2>
+
+<ul><li><strong>GIL（Day 54）</strong>：GIL 保护引用计数操作是原子的，refcount++ 不会 race condition</li><li><strong>垃圾回收（Day 73）</strong>：分代 GC 只处理循环引用，refcount 处理其余</li><li><strong>描述符（Day 68）</strong>：<code><strong>get</strong>/<strong>set</strong></code> 触发时对象已经存活（refcount ≥ 1）</li><li><strong>元类（Day 69）</strong>：<code>type.<strong>call</strong></code> 控制 <code><strong>new</strong></code> + <code><strong>init</strong></code> 的调用顺序</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://devguide.python.org/internals/garbage-collector/</li><li>https://instagram-engineering.com/dismissing-python-garbage-collection-at-instagram-4dca40b29172</li><li>https://docs.python.org/3/library/gc.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 追踪每个对象被多少个变量"指向"。指向数变成 0，对象立刻被删除——就像一个蜡烛，所有人都松手它就熄灭。但如果两个蜡烛互相抓住对方，就算没人拿着它们也不会熄灭——这就是循环引用，需要专门的"循环检测员"（GC）来打破。</p>
 
       </div>
     </div>
