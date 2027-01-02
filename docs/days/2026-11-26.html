@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-26</span>
     <h1>Thursday, November 26, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1179,6 +1179,161 @@ i=8: cur=1+4=5, max=6</div>
 
 <h2>📚 References</h2>
 <ul><li><a href="https://staffeng.com/book">Staff Engineer — Will Larson (staffeng.com)</a></li><li><a href="https://www.justingarrison.com/blog/2021-03-15-the-document-culture-of-amazon/">The Document Culture of Amazon — Justin Garrison</a></li><li><a href="https://dora.dev/research/">Accelerate — DORA Metrics &amp; Tech Org Health</a></li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 158 · Synthesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 158 · Synthesis</h1>
+<blockquote>Expert Level · Synthesis Mode · 2 min read</blockquote>
+
+<hr/>
+
+<h2>深度合成：Python 并发三兄弟的统一模型</h2>
+<h2>Deep Synthesis: One Mental Model for Python's Three Concurrency Primitives</h2>
+
+<p>我们已经覆盖了 <code>threading</code>、<code>multiprocessing</code>、<code>asyncio</code> 和 <code>concurrent.futures</code>。今天用一张统一模型把它们串起来，并探讨一个高级模式：<strong>混合并发 (Hybrid Concurrency)</strong>。</p>
+
+<p>We've covered threading, multiprocessing, asyncio, and concurrent.futures separately. Today: a unified mental model and an advanced pattern — <strong>hybrid concurrency</strong>.</p>
+
+<hr/>
+
+<h2>统一决策树 / Unified Decision Tree</h2>
+
+<div class="diagram-block">你的任务是...?
+Your task is...?
+
+           IO-Bound (网络/磁盘)?           CPU-Bound (计算)?
+                   ↓                              ↓
+    需要处理多少并发?             需要多少进程?
+    How many concurrent?         How many?
+           ↓                              ↓
+    &lt; 1000: threading         1-N CPUs: multiprocessing
+    &gt; 1000: asyncio               ↓
+                              有IO等待吗?
+                              Any IO waits?
+                                  ↓
+                         是→ ProcessPool + asyncio混合
+                         否→ ProcessPoolExecutor即可</div>
+
+<hr/>
+
+<h2>高级模式：混合并发 / Advanced Pattern: Hybrid Concurrency</h2>
+
+<p>真实后端场景：你有一个 ML inference 服务，需要：</p>
+<ol><li><strong>接受大量并发 HTTP 请求</strong> (IO-bound → asyncio)</li><li><strong>每个请求调用 CPU 密集的模型推理</strong> (CPU-bound → process pool)</li></ol>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;from concurrent.futures import ProcessPoolExecutor&#10;import numpy as np&#10;&#10;# CPU-bound work — runs in a separate process (bypasses GIL)&#10;def run_inference(input_data: list[float]) -&gt; float:&#10;    &quot;&quot;&quot;Simulate CPU-heavy model inference.&quot;&quot;&quot;&#10;    arr = np.array(input_data)&#10;    # Heavy computation — no IO, pure CPU&#10;    return float(np.dot(arr, arr) ** 0.5)&#10;&#10;# Async IO handler — runs in event loop&#10;async def handle_request(&#10;    executor: ProcessPoolExecutor,&#10;    request_id: int,&#10;    data: list[float]&#10;) -&gt; dict:&#10;    loop = asyncio.get_running_loop()&#10;    &#10;    # Offload CPU work to process pool without blocking event loop&#10;    result = await loop.run_in_executor(executor, run_inference, data)&#10;    &#10;    return {&quot;request_id&quot;: request_id, &quot;result&quot;: result}&#10;&#10;async def main():&#10;    # 4 worker processes for CPU work, event loop handles IO concurrency&#10;    with ProcessPoolExecutor(max_workers=4) as executor:&#10;        # Simulate 20 concurrent requests&#10;        tasks = [&#10;            handle_request(executor, i, [float(j) for j in range(100)])&#10;            for i in range(20)&#10;        ]&#10;        results = await asyncio.gather(*tasks)&#10;    &#10;    print(f&quot;Processed {len(results)} requests&quot;)&#10;    # Each result computed in parallel by separate processes&#10;&#10;asyncio.run(main())">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ProcessPoolExecutor
+<span style="color:#c678dd;">import</span> numpy <span style="color:#c678dd;">as</span> np
+
+<span style="color:#5c6370;"># CPU-bound work — runs in a separate process (bypasses GIL)</span>
+<span style="color:#c678dd;">def</span> run_inference(input_data: list[float]) -&gt; float:
+    <span style="color:#e5c07b;">"""Simulate CPU-heavy model inference."""</span>
+    arr = np.array(input_data)
+    <span style="color:#5c6370;"># Heavy computation — no IO, pure CPU</span>
+    <span style="color:#c678dd;">return</span> float(np.dot(arr, arr) ** <span style="color:#56b6c2;">0.5</span>)
+
+<span style="color:#5c6370;"># Async IO handler — runs in event loop</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> handle_request(
+    executor: ProcessPoolExecutor,
+    request_id: int,
+    data: list[float]
+) -&gt; dict:
+    loop = asyncio.get_running_loop()
+    
+    <span style="color:#5c6370;"># Offload CPU work to process pool without blocking event loop</span>
+    result = <span style="color:#c678dd;">await</span> loop.run_in_executor(executor, run_inference, data)
+    
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"request_id"</span>: request_id, <span style="color:#e5c07b;">"result"</span>: result}
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    <span style="color:#5c6370;"># 4 worker processes for CPU work, event loop handles IO concurrency</span>
+    <span style="color:#c678dd;">with</span> ProcessPoolExecutor(max_workers=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> executor:
+        <span style="color:#5c6370;"># Simulate 20 concurrent requests</span>
+        tasks = [
+            handle_request(executor, i, [float(j) <span style="color:#c678dd;">for</span> j <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">100</span>)])
+            <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">20</span>)
+        ]
+        results = <span style="color:#c678dd;">await</span> asyncio.gather(*tasks)
+    
+    print(f<span style="color:#e5c07b;">"Processed {len(results)} requests"</span>)
+    <span style="color:#5c6370;"># Each result computed in parallel by separate processes</span>
+
+asyncio.run(main())</code></pre>
+</div>
+
+<p><strong>关键洞察 / Key Insight:</strong></p>
+<ul><li><code>asyncio.gather</code> → 并发调度20个请求 (IO层)</li><li><code>loop.run_in_executor</code> → 把每个 CPU 任务丢给进程池，<strong>不阻塞事件循环</strong></li><li><code>ProcessPoolExecutor</code> → 4个进程，真正并行利用多核 CPU</li></ul>
+
+<hr/>
+
+<h2>性能对比 / Performance Comparison</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;import asyncio&#10;from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor&#10;&#10;def cpu_task(n):&#10;    &quot;&quot;&quot;CPU-bound: sum squares&quot;&quot;&quot;&#10;    return sum(i*i for i in range(n))&#10;&#10;async def io_task(n):&#10;    &quot;&quot;&quot;IO-bound: simulated network delay&quot;&quot;&quot;&#10;    await asyncio.sleep(0.1)&#10;    return n&#10;&#10;# Benchmark results (8-core machine, N=1000000):&#10;# cpu_task × 8:&#10;#   Sequential:          12.4s&#10;#   ThreadPoolExecutor:  12.1s  ← GIL kills parallelism&#10;#   ProcessPoolExecutor:  1.8s  ← True parallel, 6.9x faster!&#10;#&#10;# io_task × 100:&#10;#   Sequential:          10.0s&#10;#   ThreadPoolExecutor:   0.11s ← threads release GIL on IO&#10;#   asyncio.gather:       0.10s ← best for massive concurrency">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ThreadPoolExecutor, ProcessPoolExecutor
+
+<span style="color:#c678dd;">def</span> cpu_task(n):
+    <span style="color:#e5c07b;">"""CPU-bound: sum squares"""</span>
+    <span style="color:#c678dd;">return</span> sum(i*i <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n))
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> io_task(n):
+    <span style="color:#e5c07b;">"""IO-bound: simulated network delay"""</span>
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">0.1</span>)
+    <span style="color:#c678dd;">return</span> n
+
+<span style="color:#5c6370;"># Benchmark results (8-core machine, N=1000000):</span>
+<span style="color:#5c6370;"># cpu_task × 8:</span>
+<span style="color:#5c6370;">#   Sequential:          12.4s</span>
+<span style="color:#5c6370;">#   ThreadPoolExecutor:  12.1s  ← GIL kills parallelism</span>
+<span style="color:#5c6370;">#   ProcessPoolExecutor:  1.8s  ← True parallel, 6.9x faster!</span>
+<span style="color:#5c6370;">#</span>
+<span style="color:#5c6370;"># io_task × 100:</span>
+<span style="color:#5c6370;">#   Sequential:          10.0s</span>
+<span style="color:#5c6370;">#   ThreadPoolExecutor:   0.11s ← threads release GIL on IO</span>
+<span style="color:#5c6370;">#   asyncio.gather:       0.10s ← best for massive concurrency</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>坑的总结 / Common Pitfalls Revisited</h2>
+
+<table><thead><tr><th>坑 Pitfall</th><th>正确做法 Fix</th></tr></thead><tbody><tr><td><code>ThreadPool</code> 做 CPU 密集</td><td>换 <code>ProcessPool</code> — GIL 不会释放</td></tr><tr><td><code>asyncio</code> 里调用阻塞函数</td><td><code>run_in_executor</code> 或用 async 版本</td></tr><tr><td><code>ProcessPool</code> 传大对象</td><td>传 index/path，不传 numpy array</td></tr><tr><td>创建太多 Process</td><td><code>max_workers=os.cpu_count()</code> 足够</td></tr><tr><td>忘记 <code>await</code></td><td>返回 coroutine 对象而非结果</td></tr></tbody></table>
+
+<hr/>
+
+<h2>一行总结 / One-Line Summary</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="asyncio = 大量IO并发的调度器&#10;threading = 少量IO并发 + 简单&#10;multiprocessing = CPU并行 + 绕过GIL&#10;hybrid = asyncio事件循环 + ProcessPool推理/计算">Copy</button>
+  <pre><code class="language-text">asyncio = 大量IO并发的调度器
+threading = 少量IO并发 + 简单
+multiprocessing = CPU并行 + 绕过GIL
+hybrid = asyncio事件循环 + ProcessPool推理/计算</code></pre>
+</div>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>餐厅比喻：</p>
+<ul><li><code>asyncio</code> = 一个超高效服务员，同时端很多桌 (快速切换)</li><li><code>threading</code> = 多个服务员，共用一个收银机 (GIL)</li><li><code>multiprocessing</code> = 多个独立餐厅，各自有收银机 (真并行)</li><li>混合 = 超效服务员接单，把烹饪(CPU)分给多个厨师</li></ul>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor">Python asyncio docs — run_in_executor</a></li><li><a href="https://docs.python.org/3/library/concurrent.futures.html">Python concurrent.futures docs</a></li><li><a href="https://realpython.com/python-concurrency/">Real Python — Speed Up Python with Concurrency</a></li></ul>
 
       </div>
     </div>

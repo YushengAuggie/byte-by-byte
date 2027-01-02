@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-03</span>
     <h1>Thursday, December 3, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1172,6 +1172,198 @@ result = [<span style="color:#56b6c2;">0</span>, <span style="color:#56b6c2;">0<
 <ul><li>https://staffeng.com/guides/being-the-staff-in-staff-meeting</li><li>https://www.amazon.com/Accelerate-Software-Performing-Technology-Organizations/dp/1942788339 (DORA metrics for tech decisions)</li><li>https://www.rfc-editor.org/rfc/rfc2119 (RFC culture in tech)</li></ul>
 
 <p><strong>🧒 ELI5:</strong> 两个小朋友争玩什么游戏。聪明的老师不直接说玩什么，而是先问"你们最想要什么感觉？" ——然后找一个满足大家需求的游戏。规则比裁判更重要。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft 综合 / Python Craft Synthesis — Day 164</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft 综合 / Python Craft Synthesis — Day 164</h1>
+<p><strong>主题：Python 性能调优全景 — 从 GIL 到 C 扩展</strong></p>
+
+<hr/>
+
+<p>🐍 <strong>Python Craft 综合 / Expert Synthesis</strong></p>
+
+<blockquote>我们已经覆盖了50个 Python Craft 主题。今天综合整理：<strong>写出高性能 Python 的完整工具链</strong>。</blockquote>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你的 Python 服务在压测时 P99 延迟飙升。你需要系统地找到瓶颈并解决，而不是靠猜测。</p>
+
+<hr/>
+
+<h2>性能问题定位金字塔 / Profiling Pyramid</h2>
+
+<div class="diagram-block">           ┌────────────────┐
+           │  Application   │  ← 算法复杂度、N+1 查询
+           ├────────────────┤
+           │  Python Level  │  ← GIL、对象创建、内存
+           ├────────────────┤
+           │  I/O Bound     │  ← 网络、磁盘、DB 查询
+           └────────────────┘
+  先确认瓶颈在哪一层，再选工具！</div>
+
+<hr/>
+
+<h2>工具链全景 / The Full Toolkit</h2>
+
+<h3>1. 找热点函数 — cProfile + snakeviz</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 我们在 Day 97 覆盖过&#10;import cProfile&#10;cProfile.run('your_function()', '/tmp/profile.prof')&#10;# snakeviz /tmp/profile.prof  # visual flame graph">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 我们在 Day 97 覆盖过</span>
+<span style="color:#c678dd;">import</span> cProfile
+cProfile.run(<span style="color:#e5c07b;">'your_function()'</span>, <span style="color:#e5c07b;">'/tmp/profile.prof'</span>)
+<span style="color:#5c6370;"># snakeviz /tmp/profile.prof  # visual flame graph</span></code></pre>
+</div>
+
+<h3>2. 找内存泄漏 — tracemalloc</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import tracemalloc&#10;&#10;tracemalloc.start()&#10;# ... run your code ...&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:5]:&#10;    print(stat)&#10;# Output: mymodule.py:42: 1.5 MiB (10 objects)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> tracemalloc
+
+tracemalloc.start()
+<span style="color:#5c6370;"># ... run your code ...</span>
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">5</span>]:
+    print(stat)
+<span style="color:#5c6370;"># Output: mymodule.py:42: 1.5 MiB (10 objects)</span></code></pre>
+</div>
+
+<h3>3. GIL 瓶颈 — 我们在 Day 54 深入过</h3>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# CPU-bound: GIL 是瓶颈 → multiprocessing&#10;# I/O-bound: GIL 自动释放 → asyncio or threading&#10;&#10;import asyncio&#10;# asyncio (Day 48-49): I/O 并发的黄金标准&#10;# 我们学过 gather, Semaphore, Queue&#10;&#10;from concurrent.futures import ProcessPoolExecutor  # Day 52&#10;# CPU-bound 任务专用">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># CPU-bound: GIL 是瓶颈 → multiprocessing</span>
+<span style="color:#5c6370;"># I/O-bound: GIL 自动释放 → asyncio or threading</span>
+
+<span style="color:#c678dd;">import</span> asyncio
+<span style="color:#5c6370;"># asyncio (Day 48-49): I/O 并发的黄金标准</span>
+<span style="color:#5c6370;"># 我们学过 gather, Semaphore, Queue</span>
+
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ProcessPoolExecutor  <span style="color:#5c6370;"># Day 52</span>
+<span style="color:#5c6370;"># CPU-bound 任务专用</span></code></pre>
+</div>
+
+<h3>4. 对象创建优化 — slots + dataclasses</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 普通 class: 每个实例有 __dict__，大量内存&#10;class Point:&#10;    def __init__(self, x, y):&#10;        self.x, self.y = x, y&#10;&#10;# ✅ __slots__: 固定属性，节省 ~40% 内存&#10;class Point:&#10;    __slots__ = ('x', 'y')&#10;    def __init__(self, x, y):&#10;        self.x, self.y = x, y&#10;&#10;# ✅ dataclass + slots (Python 3.10+)&#10;from dataclasses import dataclass&#10;&#10;@dataclass(slots=True)&#10;class Point:&#10;    x: float&#10;    y: float&#10;&#10;# 百万对象时差距显著：&#10;# 普通: ~56 bytes/obj → slots: ~32 bytes/obj">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 普通 class: 每个实例有 __dict__，大量内存</span>
+<span style="color:#c678dd;">class</span> Point:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x, self.y = x, y
+
+<span style="color:#5c6370;"># ✅ __slots__: 固定属性，节省 ~40% 内存</span>
+<span style="color:#c678dd;">class</span> Point:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x, self.y = x, y
+
+<span style="color:#5c6370;"># ✅ dataclass + slots (Python 3.10+)</span>
+<span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+
+@dataclass(slots=<span style="color:#c678dd;">True</span>)
+<span style="color:#c678dd;">class</span> Point:
+    x: float
+    y: float
+
+<span style="color:#5c6370;"># 百万对象时差距显著：</span>
+<span style="color:#5c6370;"># 普通: ~56 bytes/obj → slots: ~32 bytes/obj</span></code></pre>
+</div>
+
+<h3>5. 生成器 vs 列表 — 我们在 Day 98 覆盖过</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 一次性加载全部到内存&#10;def process_large_file(path):&#10;    return [line.strip() for line in open(path)]  # 全部进内存&#10;&#10;# ✅ 生成器：流式处理&#10;def process_large_file(path):&#10;    for line in open(path):  # 每次只读一行&#10;        yield line.strip()&#10;&#10;# itertools 组合器：Day 98&#10;import itertools&#10;# chain, islice, groupby, takewhile — 零内存开销">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 一次性加载全部到内存</span>
+<span style="color:#c678dd;">def</span> process_large_file(path):
+    <span style="color:#c678dd;">return</span> [line.strip() <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> open(path)]  <span style="color:#5c6370;"># 全部进内存</span>
+
+<span style="color:#5c6370;"># ✅ 生成器：流式处理</span>
+<span style="color:#c678dd;">def</span> process_large_file(path):
+    <span style="color:#c678dd;">for</span> line <span style="color:#c678dd;">in</span> open(path):  <span style="color:#5c6370;"># 每次只读一行</span>
+        <span style="color:#c678dd;">yield</span> line.strip()
+
+<span style="color:#5c6370;"># itertools 组合器：Day 98</span>
+<span style="color:#c678dd;">import</span> itertools
+<span style="color:#5c6370;"># chain, islice, groupby, takewhile — 零内存开销</span></code></pre>
+</div>
+
+<h3>6. NumPy / 向量化 — C 速度的 Python</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import numpy as np&#10;&#10;# ❌ Python loop: O(n) Python ops&#10;result = [x**2 for x in range(1_000_000)]  # ~200ms&#10;&#10;# ✅ NumPy vectorization: C underneath&#10;arr = np.arange(1_000_000)&#10;result = arr ** 2  # ~1ms — 200x faster!&#10;&#10;# 关键规则：能向量化的绝不用 for loop">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> numpy <span style="color:#c678dd;">as</span> np
+
+<span style="color:#5c6370;"># ❌ Python loop: O(n) Python ops</span>
+result = [x**<span style="color:#56b6c2;">2</span> <span style="color:#c678dd;">for</span> x <span style="color:#c678dd;">in</span> range(1_000_000)]  <span style="color:#5c6370;"># ~200ms</span>
+
+<span style="color:#5c6370;"># ✅ NumPy vectorization: C underneath</span>
+arr = np.arange(1_000_000)
+result = arr ** <span style="color:#56b6c2;">2</span>  <span style="color:#5c6370;"># ~1ms — 200x faster!</span>
+
+<span style="color:#5c6370;"># 关键规则：能向量化的绝不用 for loop</span></code></pre>
+</div>
+
+<h3>7. 缓存策略综合 — 我们在 Day 101 覆盖过</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from functools import lru_cache&#10;&#10;# lru_cache: 进程内缓存，重启消失&#10;@lru_cache(maxsize=1000)&#10;def expensive_computation(n):&#10;    ...&#10;&#10;# Redis (Day 101): 跨进程、跨机器、可设 TTL&#10;# 缓存失效三大策略:&#10;# - TTL (time-based): 简单，可能短暂不一致&#10;# - Write-through: 写 DB 同时写缓存&#10;# - Cache-aside: 读时 miss 才写缓存 (最常用)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> lru_cache
+
+<span style="color:#5c6370;"># lru_cache: 进程内缓存，重启消失</span>
+@lru_cache(maxsize=<span style="color:#56b6c2;">1000</span>)
+<span style="color:#c678dd;">def</span> expensive_computation(n):
+    ...
+
+<span style="color:#5c6370;"># Redis (Day 101): 跨进程、跨机器、可设 TTL</span>
+<span style="color:#5c6370;"># 缓存失效三大策略:</span>
+<span style="color:#5c6370;"># - TTL (time-based): 简单，可能短暂不一致</span>
+<span style="color:#5c6370;"># - Write-through: 写 DB 同时写缓存</span>
+<span style="color:#5c6370;"># - Cache-aside: 读时 miss 才写缓存 (最常用)</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>综合决策树 / Decision Tree</h2>
+
+<div class="diagram-block">性能问题？
+  │
+  ├─ 算法层：复杂度是否最优？
+  │          → 先优化算法，再优化常数
+  │
+  ├─ I/O 层：是否 I/O-bound？
+  │          → asyncio + connection pooling (Day 78)
+  │
+  ├─ CPU 层：是否 CPU-bound？
+  │          → multiprocessing or NumPy vectorize
+  │          → 极端情况：Cython/ctypes
+  │
+  └─ 内存层：是否内存过高？
+             → generators + __slots__ + tracemalloc</div>
+
+<hr/>
+
+<h2>一条核心原则 / The One Rule</h2>
+
+<blockquote><strong>"先 measure，后 optimize。"</strong></blockquote>
+<blockquote>过早优化是万恶之源 (Knuth)。</blockquote>
+<blockquote>Python 的慢通常在你意想不到的地方。</blockquote>
+
+<p><strong>📚 References:</strong></p>
+<ul><li>https://docs.python.org/3/library/tracemalloc.html</li><li>https://numpy.org/doc/stable/user/whatisnumpy.html</li><li>https://wiki.python.org/moin/PythonSpeed/PerformanceTips</li></ul>
+
+<p><strong>🧒 ELI5:</strong> 厨房很乱，不知从哪下手。聪明的做法：先看哪个环节最慢（量化），再专门改进那一步。不要因为觉得某处"可能慢"就盲目重写。</p>
 
       </div>
     </div>

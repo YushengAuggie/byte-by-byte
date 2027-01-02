@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-28</span>
     <h1>Tuesday, July 28, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1188,6 +1188,185 @@ Return: 3</div>
 <p>想象你的班级里有一个聪明的同学，每次别人说答案都说"你说错了，好蔗啊"。其实他自己的答案是对的，但其他人开始不敢举手了。你作为班长，要私下告诉他："你的答案确实好，但我注意到小明最近不举手了。你觉得我们能换种方式？"</p>
 
 <p>Imagine the smartest kid in class who is always right but makes others afraid to speak. Your job isn't to silence them—it's to channel their energy so everyone wins.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 42: Serialization — JSON, msgpack, pickle, pro...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 42: Serialization — JSON, msgpack, pickle, protobuf</h1>
+
+<div class="diagram-block">**Category:** Data &amp; Performance | **Week 11** | **Phase:** Expert</div>
+
+<hr/>
+
+<h2>为什么序列化很重要 / Why Serialization Matters</h2>
+
+<p>你在构建一个微服务平台，服务间需要传递复杂的 Python 对象。选错序列化方案会导致：</p>
+<ul><li>性能瓶颈（高吞吐场景慢 10x）</li><li>跨语言兼容问题</li><li>安全漏洞（pickle 反序列化攻击）</li><li>版本兼容噩梦</li></ul>
+
+<p>You're building a microservices platform. Choosing the wrong serialization can create 10x performance bottlenecks, security vulnerabilities, or versioning nightmares.</p>
+
+<hr/>
+
+<h2>四种方案对比 / Four Approaches</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import json&#10;import pickle&#10;import msgpack&#10;# pip install msgpack protobuf&#10;&#10;data = {&#10;    &quot;user_id&quot;: 12345,&#10;    &quot;name&quot;: &quot;Yusheng&quot;,&#10;    &quot;scores&quot;: [98, 87, 95, 100],&#10;    &quot;active&quot;: True&#10;}&#10;&#10;# ─── 1. JSON ───────────────────────────────────────&#10;# Human-readable, universal, but slow and verbose&#10;json_bytes = json.dumps(data).encode(&quot;utf-8&quot;)&#10;# Size: ~80 bytes, any language can read it&#10;&#10;# ─── 2. msgpack ────────────────────────────────────&#10;# pip install msgpack&#10;# Binary JSON — 2-4x faster, 20-40% smaller&#10;msgpack_bytes = msgpack.packb(data, use_bin_type=True)&#10;# Size: ~50 bytes, still schema-less&#10;&#10;# ─── 3. pickle ─────────────────────────────────────&#10;# Python-native, can serialize ANYTHING&#10;# ⚠️ NEVER unpickle untrusted data (code execution)&#10;pickle_bytes = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)&#10;# Size: ~100 bytes, Python-only&#10;&#10;# ─── 4. protobuf ───────────────────────────────────&#10;# Schema-first, strongly typed, fastest at scale&#10;# Define schema in .proto file, generate Python classes&#10;# Size: ~30 bytes, any language, schema enforced&#10;&#10;# Quick benchmark comparison:&#10;import timeit&#10;import sys&#10;&#10;print(f&quot;JSON size:    {len(json_bytes)} bytes&quot;)&#10;print(f&quot;msgpack size: {len(msgpack_bytes)} bytes&quot;)&#10;print(f&quot;pickle size:  {sys.getsizeof(pickle_bytes)} bytes&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> json
+<span style="color:#c678dd;">import</span> pickle
+<span style="color:#c678dd;">import</span> msgpack
+<span style="color:#5c6370;"># pip install msgpack protobuf</span>
+
+data = {
+    <span style="color:#e5c07b;">"user_id"</span>: <span style="color:#56b6c2;">12345</span>,
+    <span style="color:#e5c07b;">"name"</span>: <span style="color:#e5c07b;">"Yusheng"</span>,
+    <span style="color:#e5c07b;">"scores"</span>: [<span style="color:#56b6c2;">98</span>, <span style="color:#56b6c2;">87</span>, <span style="color:#56b6c2;">95</span>, <span style="color:#56b6c2;">100</span>],
+    <span style="color:#e5c07b;">"active"</span>: <span style="color:#c678dd;">True</span>
+}
+
+<span style="color:#5c6370;"># ─── 1. JSON ───────────────────────────────────────</span>
+<span style="color:#5c6370;"># Human-readable, universal, but slow and verbose</span>
+json_bytes = json.dumps(data).encode(<span style="color:#e5c07b;">"utf-8"</span>)
+<span style="color:#5c6370;"># Size: ~80 bytes, any language can read it</span>
+
+<span style="color:#5c6370;"># ─── 2. msgpack ────────────────────────────────────</span>
+<span style="color:#5c6370;"># pip install msgpack</span>
+<span style="color:#5c6370;"># Binary JSON — 2-4x faster, 20-40% smaller</span>
+msgpack_bytes = msgpack.packb(data, use_bin_type=<span style="color:#c678dd;">True</span>)
+<span style="color:#5c6370;"># Size: ~50 bytes, still schema-less</span>
+
+<span style="color:#5c6370;"># ─── 3. pickle ─────────────────────────────────────</span>
+<span style="color:#5c6370;"># Python-native, can serialize ANYTHING</span>
+<span style="color:#5c6370;"># ⚠️ NEVER unpickle untrusted data (code execution)</span>
+pickle_bytes = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)
+<span style="color:#5c6370;"># Size: ~100 bytes, Python-only</span>
+
+<span style="color:#5c6370;"># ─── 4. protobuf ───────────────────────────────────</span>
+<span style="color:#5c6370;"># Schema-first, strongly typed, fastest at scale</span>
+<span style="color:#5c6370;"># Define schema in .proto file, generate Python classes</span>
+<span style="color:#5c6370;"># Size: ~30 bytes, any language, schema enforced</span>
+
+<span style="color:#5c6370;"># Quick benchmark comparison:</span>
+<span style="color:#c678dd;">import</span> timeit
+<span style="color:#c678dd;">import</span> sys
+
+print(f<span style="color:#e5c07b;">"JSON size:    {len(json_bytes)} bytes"</span>)
+print(f<span style="color:#e5c07b;">"msgpack size: {len(msgpack_bytes)} bytes"</span>)
+print(f<span style="color:#e5c07b;">"pickle size:  {sys.getsizeof(pickle_bytes)} bytes"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>性能实测 / Performance Benchmark</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import timeit&#10;&#10;n = 100_000&#10;&#10;json_time = timeit.timeit(&#10;    lambda: json.dumps(data), number=n&#10;)&#10;msgpack_time = timeit.timeit(&#10;    lambda: msgpack.packb(data, use_bin_type=True), number=n&#10;)&#10;&#10;print(f&quot;JSON:    {json_time:.3f}s for {n} ops&quot;)&#10;print(f&quot;msgpack: {msgpack_time:.3f}s for {n} ops&quot;)&#10;# Typical: msgpack is 2-3x faster than json">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> timeit
+
+n = 100_000
+
+json_time = timeit.timeit(
+    <span style="color:#c678dd;">lambda</span>: json.dumps(data), number=n
+)
+msgpack_time = timeit.timeit(
+    <span style="color:#c678dd;">lambda</span>: msgpack.packb(data, use_bin_type=<span style="color:#c678dd;">True</span>), number=n
+)
+
+print(f<span style="color:#e5c07b;">"JSON:    {json_time:.3f}s for {n} ops"</span>)
+print(f<span style="color:#e5c07b;">"msgpack: {msgpack_time:.3f}s for {n} ops"</span>)
+<span style="color:#5c6370;"># Typical: msgpack is 2-3x faster than json</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>决策框架 / When to Use What</h2>
+
+<div class="diagram-block">需要人类可读 / debugging / REST API?
+  → JSON ✅
+
+跨语言通信，需要 schema 验证，高吞吐？
+  → Protobuf ✅ (gRPC 默认)
+
+Python 内部缓存 / 短期任务队列？
+  → msgpack (安全) 或 pickle (仅限受信任数据)
+
+⚠️ 危险区 / NEVER DO:
+  - unpickle(redis.get("user_data"))  # 如果 Redis 被攻破
+  - pickle.loads(request.body)        # RCE 漏洞！</div>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 错误：pickle 序列化用户输入的数据存到 Redis&#10;import redis&#10;r = redis.Redis()&#10;user_object = get_user_from_request()&#10;r.set(&quot;user:123&quot;, pickle.dumps(user_object))  # 危险！&#10;&#10;# ✅ 正确：JSON 或 msgpack 用于外部数据&#10;import json&#10;r.set(&quot;user:123&quot;, json.dumps(user_object.__dict__))&#10;&#10;# ✅ 高性能内部服务用 msgpack&#10;r.set(&quot;user:123&quot;, msgpack.packb(user_object.__dict__, use_bin_type=True))">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 错误：pickle 序列化用户输入的数据存到 Redis</span>
+<span style="color:#c678dd;">import</span> redis
+r = redis.Redis()
+user_object = get_user_from_request()
+r.set(<span style="color:#e5c07b;">"user:123"</span>, pickle.dumps(user_object))  <span style="color:#5c6370;"># 危险！</span>
+
+<span style="color:#5c6370;"># ✅ 正确：JSON 或 msgpack 用于外部数据</span>
+<span style="color:#c678dd;">import</span> json
+r.set(<span style="color:#e5c07b;">"user:123"</span>, json.dumps(user_object.__dict__))
+
+<span style="color:#5c6370;"># ✅ 高性能内部服务用 msgpack</span>
+r.set(<span style="color:#e5c07b;">"user:123"</span>, msgpack.packb(user_object.__dict__, use_bin_type=<span style="color:#c678dd;">True</span>))</code></pre>
+</div>
+
+<hr/>
+
+<h2>Protobuf 快速入门 / Protobuf Quickstart</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="// user.proto&#10;syntax = &quot;proto3&quot;;&#10;message User {&#10;  int32 user_id = 1;&#10;  string name = 2;&#10;  repeated int32 scores = 3;&#10;  bool active = 4;&#10;}">Copy</button>
+  <pre><code class="language-protobuf">// user.proto
+syntax = "proto3";
+message User {
+  int32 user_id = 1;
+  string name = 2;
+  repeated int32 scores = 3;
+  bool active = 4;
+}</code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# After: protoc --python_out=. user.proto&#10;from user_pb2 import User&#10;&#10;user = User(user_id=12345, name=&quot;Yusheng&quot;, &#10;            scores=[98, 87, 95], active=True)&#10;proto_bytes = user.SerializeToString()&#10;# ~30 bytes, strongly typed, backward compatible">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># After: protoc --python_out=. user.proto</span>
+<span style="color:#c678dd;">from</span> user_pb2 <span style="color:#c678dd;">import</span> User
+
+user = User(user_id=<span style="color:#56b6c2;">12345</span>, name=<span style="color:#e5c07b;">"Yusheng"</span>, 
+            scores=[<span style="color:#56b6c2;">98</span>, <span style="color:#56b6c2;">87</span>, <span style="color:#56b6c2;">95</span>], active=<span style="color:#c678dd;">True</span>)
+proto_bytes = user.SerializeToString()
+<span style="color:#5c6370;"># ~30 bytes, strongly typed, backward compatible</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>总结 / Summary</h2>
+
+<table><thead><tr><th>方案</th><th>速度</th><th>大小</th><th>跨语言</th><th>安全</th><th>使用场景</th></tr></thead><tbody><tr><td>JSON</td><td>⭐⭐</td><td>⭐⭐</td><td>✅</td><td>✅</td><td>REST API, 调试</td></tr><tr><td>msgpack</td><td>⭐⭐⭐⭐</td><td>⭐⭐⭐⭐</td><td>✅</td><td>✅</td><td>内部服务, 缓存</td></tr><tr><td>pickle</td><td>⭐⭐⭐</td><td>⭐⭐⭐</td><td>❌</td><td>⚠️</td><td>Python 任务队列</td></tr><tr><td>protobuf</td><td>⭐⭐⭐⭐⭐</td><td>⭐⭐⭐⭐⭐</td><td>✅</td><td>✅</td><td>gRPC, 高吞吐</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://msgpack-python.readthedocs.io/">Python msgpack docs</a></li><li><a href="https://protobuf.dev/getting-started/pythontutorial/">Protocol Buffers Python Tutorial</a></li><li><a href="https://docs.python.org/3/library/pickle.html#restricting-globals">Python pickle security warning</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>序列化就是把 Python 字典"打包"成快递箱，发给另一台服务器。  </p>
+<ul><li>JSON = 用纸盒，人人都能开</li><li>msgpack = 用泡沫箱，更小更快</li><li>pickle = 用魔法箱，只有 Python 能开，如果邮差是坏人会爆炸</li><li>protobuf = 用定制模具，最紧凑，但要先定义模具形状</li></ul>
+
+<p>Serialization is packing your Python objects into a box to ship across the network. JSON is a cardboard box (universal), msgpack is a foam box (smaller, faster), pickle is a magic box (Python-only, dangerous from strangers), and protobuf is a custom mold (smallest, fastest, but needs a schema first).</p>
 
       </div>
     </div>

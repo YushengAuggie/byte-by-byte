@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-15</span>
     <h1>Wednesday, July 15, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1243,6 +1243,221 @@ Step 4: Make debt visible
 
 <p>Tech debt is like a messy room. You can keep playing new games (new features), but eventually you can't find anything (system fails).  </p>
 <p>The smart move: <strong>play new games AND tidy a little each day</strong> — don't wait for a big cleanup.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 91</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 91</h1>
+<div class="diagram-block">**Date:** 2026-07-15 | **Category:** Testing | **Topic:** Fixtures &amp; Factories — pytest, factory_boy</div>
+
+<hr/>
+
+<h2>🎨 前端 / Python Craft</h2>
+<p><strong>Fixtures &amp; Factories — pytest, factory_boy</strong></p>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在测试一个 UserService，每个测试需要不同状态的用户（新用户/老用户/管理员/封禁用户）。  </p>
+<p><strong>你在做什么？</strong>重复写 <code>User(name="test", email="...", role="admin", ...)</code> 20 遍？</p>
+
+<p>You're testing a UserService; each test needs users in different states.  </p>
+<p><strong>What are you doing?</strong> Writing <code>User(name="test", email="...", role="admin", ...)</code> 20 times?</p>
+
+<hr/>
+
+<h3>pytest Fixtures — 依赖注入的测试工具 / DI for Tests</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# conftest.py — shared fixtures live here&#10;import pytest&#10;from myapp.models import User, db&#10;&#10;@pytest.fixture&#10;def db_session():&#10;    &quot;&quot;&quot;每个测试得到干净的 DB / Clean DB per test&quot;&quot;&quot;&#10;    db.create_all()&#10;    yield db.session&#10;    db.session.rollback()&#10;    db.drop_all()&#10;&#10;@pytest.fixture  &#10;def basic_user(db_session):&#10;    &quot;&quot;&quot;普通用户 fixture / Basic user fixture&quot;&quot;&quot;&#10;    user = User(name=&quot;Alice&quot;, email=&quot;alice@example.com&quot;, role=&quot;user&quot;)&#10;    db_session.add(user)&#10;    db_session.commit()&#10;    return user&#10;&#10;@pytest.fixture&#10;def admin_user(db_session):&#10;    &quot;&quot;&quot;管理员 fixture / Admin user fixture&quot;&quot;&quot;&#10;    user = User(name=&quot;Bob&quot;, email=&quot;bob@example.com&quot;, role=&quot;admin&quot;)&#10;    db_session.add(user)&#10;    db_session.commit()&#10;    return user&#10;&#10;# test_user_service.py&#10;def test_regular_user_cannot_delete(basic_user, user_service):&#10;    with pytest.raises(PermissionError):&#10;        user_service.delete_user(basic_user.id, actor=basic_user)&#10;&#10;def test_admin_can_delete(admin_user, basic_user, user_service):&#10;    user_service.delete_user(basic_user.id, actor=admin_user)&#10;    assert User.query.get(basic_user.id) is None">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># conftest.py — shared fixtures live here</span>
+<span style="color:#c678dd;">import</span> pytest
+<span style="color:#c678dd;">from</span> myapp.models <span style="color:#c678dd;">import</span> User, db
+
+@pytest.fixture
+<span style="color:#c678dd;">def</span> db_session():
+    <span style="color:#e5c07b;">"""每个测试得到干净的 DB / Clean DB per test"""</span>
+    db.create_all()
+    <span style="color:#c678dd;">yield</span> db.session
+    db.session.rollback()
+    db.drop_all()
+
+@pytest.fixture  
+<span style="color:#c678dd;">def</span> basic_user(db_session):
+    <span style="color:#e5c07b;">"""普通用户 fixture / Basic user fixture"""</span>
+    user = User(name=<span style="color:#e5c07b;">"Alice"</span>, email=<span style="color:#e5c07b;">"alice@example.com"</span>, role=<span style="color:#e5c07b;">"user"</span>)
+    db_session.add(user)
+    db_session.commit()
+    <span style="color:#c678dd;">return</span> user
+
+@pytest.fixture
+<span style="color:#c678dd;">def</span> admin_user(db_session):
+    <span style="color:#e5c07b;">"""管理员 fixture / Admin user fixture"""</span>
+    user = User(name=<span style="color:#e5c07b;">"Bob"</span>, email=<span style="color:#e5c07b;">"bob@example.com"</span>, role=<span style="color:#e5c07b;">"admin"</span>)
+    db_session.add(user)
+    db_session.commit()
+    <span style="color:#c678dd;">return</span> user
+
+<span style="color:#5c6370;"># test_user_service.py</span>
+<span style="color:#c678dd;">def</span> test_regular_user_cannot_delete(basic_user, user_service):
+    <span style="color:#c678dd;">with</span> pytest.raises(PermissionError):
+        user_service.delete_user(basic_user.id, actor=basic_user)
+
+<span style="color:#c678dd;">def</span> test_admin_can_delete(admin_user, basic_user, user_service):
+    user_service.delete_user(basic_user.id, actor=admin_user)
+    <span style="color:#c678dd;">assert</span> User.query.get(basic_user.id) <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span></code></pre>
+</div>
+
+<p><strong>Fixture 作用域 / Scope:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="@pytest.fixture(scope=&quot;session&quot;)   # 整个测试会话共享 / shared across session&#10;@pytest.fixture(scope=&quot;module&quot;)    # 模块内共享 / shared per module&#10;@pytest.fixture(scope=&quot;function&quot;)  # 默认：每个测试独立 / default: per test">Copy</button>
+  <pre><code class="language-python">@pytest.fixture(scope=<span style="color:#e5c07b;">"session"</span>)   <span style="color:#5c6370;"># 整个测试会话共享 / shared across session</span>
+@pytest.fixture(scope=<span style="color:#e5c07b;">"module"</span>)    <span style="color:#5c6370;"># 模块内共享 / shared per module</span>
+@pytest.fixture(scope=<span style="color:#e5c07b;">"function"</span>)  <span style="color:#5c6370;"># 默认：每个测试独立 / default: per test</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>factory_boy — 工厂模式生成测试数据</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install factory-boy&#10;import factory&#10;from factory.faker import Faker&#10;from myapp.models import User, Post&#10;&#10;class UserFactory(factory.Factory):&#10;    class Meta:&#10;        model = User&#10;    &#10;    # 默认值 — 每次调用自动生成不重复的数据&#10;    name = Faker(&quot;name&quot;)              # &quot;John Smith&quot;, &quot;Maria Garcia&quot;...&#10;    email = factory.LazyAttribute(&#10;        lambda o: f&quot;{o.name.lower().replace(' ', '.')}@example.com&quot;&#10;    )&#10;    role = &quot;user&quot;&#10;    is_active = True&#10;    created_at = factory.Faker(&quot;date_time_this_year&quot;)&#10;&#10;class AdminUserFactory(UserFactory):&#10;    &quot;&quot;&quot;继承 UserFactory，只覆盖 role / Inherit, override role&quot;&quot;&quot;&#10;    role = &quot;admin&quot;&#10;&#10;class PostFactory(factory.Factory):&#10;    class Meta:&#10;        model = Post&#10;    &#10;    title = Faker(&quot;sentence&quot;, nb_words=6)&#10;    author = factory.SubFactory(UserFactory)  # 自动创建关联对象!&#10;    published = True&#10;&#10;# 使用 / Usage&#10;user = UserFactory()                  # 一个随机用户&#10;admin = AdminUserFactory()            # 一个随机管理员&#10;banned = UserFactory(is_active=False) # 覆盖某字段&#10;users = UserFactory.create_batch(10)  # 批量创建 10 个&#10;&#10;# pytest 里结合使用 / Combine with pytest&#10;@pytest.fixture&#10;def user():&#10;    return UserFactory()&#10;&#10;def test_post_by_user(user):&#10;    post = PostFactory(author=user)&#10;    assert post.author.role == &quot;user&quot;">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install factory-boy</span>
+<span style="color:#c678dd;">import</span> factory
+<span style="color:#c678dd;">from</span> factory.faker <span style="color:#c678dd;">import</span> Faker
+<span style="color:#c678dd;">from</span> myapp.models <span style="color:#c678dd;">import</span> User, Post
+
+<span style="color:#c678dd;">class</span> UserFactory(factory.Factory):
+    <span style="color:#c678dd;">class</span> Meta:
+        model = User
+    
+    <span style="color:#5c6370;"># 默认值 — 每次调用自动生成不重复的数据</span>
+    name = Faker(<span style="color:#e5c07b;">"name"</span>)              <span style="color:#5c6370;"># "John Smith", "Maria Garcia"...</span>
+    email = factory.LazyAttribute(
+        <span style="color:#c678dd;">lambda</span> o: f<span style="color:#e5c07b;">"{o.name.lower().replace(' ', '.')}@example.com"</span>
+    )
+    role = <span style="color:#e5c07b;">"user"</span>
+    is_active = <span style="color:#c678dd;">True</span>
+    created_at = factory.Faker(<span style="color:#e5c07b;">"date_time_this_year"</span>)
+
+<span style="color:#c678dd;">class</span> AdminUserFactory(UserFactory):
+    <span style="color:#e5c07b;">"""继承 UserFactory，只覆盖 role / Inherit, override role"""</span>
+    role = <span style="color:#e5c07b;">"admin"</span>
+
+<span style="color:#c678dd;">class</span> PostFactory(factory.Factory):
+    <span style="color:#c678dd;">class</span> Meta:
+        model = Post
+    
+    title = Faker(<span style="color:#e5c07b;">"sentence"</span>, nb_words=<span style="color:#56b6c2;">6</span>)
+    author = factory.SubFactory(UserFactory)  <span style="color:#5c6370;"># 自动创建关联对象!</span>
+    published = <span style="color:#c678dd;">True</span>
+
+<span style="color:#5c6370;"># 使用 / Usage</span>
+user = UserFactory()                  <span style="color:#5c6370;"># 一个随机用户</span>
+admin = AdminUserFactory()            <span style="color:#5c6370;"># 一个随机管理员</span>
+banned = UserFactory(is_active=<span style="color:#c678dd;">False</span>) <span style="color:#5c6370;"># 覆盖某字段</span>
+users = UserFactory.create_batch(<span style="color:#56b6c2;">10</span>)  <span style="color:#5c6370;"># 批量创建 10 个</span>
+
+<span style="color:#5c6370;"># pytest 里结合使用 / Combine with pytest</span>
+@pytest.fixture
+<span style="color:#c678dd;">def</span> user():
+    <span style="color:#c678dd;">return</span> UserFactory()
+
+<span style="color:#c678dd;">def</span> test_post_by_user(user):
+    post = PostFactory(author=user)
+    <span style="color:#c678dd;">assert</span> post.author.role == <span style="color:#e5c07b;">"user"</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>❌ 常见错误 vs ✅ 正确做法</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 硬编码测试数据 — 脆弱，维护噩梦&#10;def test_something():&#10;    user = User(&#10;        id=1, name=&quot;Test User&quot;, email=&quot;test@test.com&quot;,&#10;        role=&quot;admin&quot;, created_at=datetime(2024, 1, 1)&#10;    )&#10;    # ... 20 个测试，每个都这样写&#10;&#10;# ✅ 工厂 + 只指定测试关心的字段&#10;def test_admin_action():&#10;    admin = AdminUserFactory()        # 其他字段自动填充&#10;    assert admin.role == &quot;admin&quot;      # 只测你关心的&#10;&#10;# ❌ 测试间共享可变 fixture 状态&#10;@pytest.fixture(scope=&quot;session&quot;)&#10;def user():&#10;    return User(name=&quot;Shared&quot;)  # 危险！测试互相影响&#10;&#10;# ✅ 默认 function scope，每测试新实例&#10;@pytest.fixture  # scope=&quot;function&quot; 默认&#10;def user():&#10;    return UserFactory()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 硬编码测试数据 — 脆弱，维护噩梦</span>
+<span style="color:#c678dd;">def</span> test_something():
+    user = User(
+        id=<span style="color:#56b6c2;">1</span>, name=<span style="color:#e5c07b;">"Test User"</span>, email=<span style="color:#e5c07b;">"test@test.com"</span>,
+        role=<span style="color:#e5c07b;">"admin"</span>, created_at=datetime(<span style="color:#56b6c2;">2024</span>, <span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">1</span>)
+    )
+    <span style="color:#5c6370;"># ... 20 个测试，每个都这样写</span>
+
+<span style="color:#5c6370;"># ✅ 工厂 + 只指定测试关心的字段</span>
+<span style="color:#c678dd;">def</span> test_admin_action():
+    admin = AdminUserFactory()        <span style="color:#5c6370;"># 其他字段自动填充</span>
+    <span style="color:#c678dd;">assert</span> admin.role == <span style="color:#e5c07b;">"admin"</span>      <span style="color:#5c6370;"># 只测你关心的</span>
+
+<span style="color:#5c6370;"># ❌ 测试间共享可变 fixture 状态</span>
+@pytest.fixture(scope=<span style="color:#e5c07b;">"session"</span>)
+<span style="color:#c678dd;">def</span> user():
+    <span style="color:#c678dd;">return</span> User(name=<span style="color:#e5c07b;">"Shared"</span>)  <span style="color:#5c6370;"># 危险！测试互相影响</span>
+
+<span style="color:#5c6370;"># ✅ 默认 function scope，每测试新实例</span>
+@pytest.fixture  <span style="color:#5c6370;"># scope="function" 默认</span>
+<span style="color:#c678dd;">def</span> user():
+    <span style="color:#c678dd;">return</span> UserFactory()</code></pre>
+</div>
+
+<hr/>
+
+<h3>猜输出 / Guess the Output</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class SequenceUserFactory(factory.Factory):&#10;    class Meta:&#10;        model = User&#10;    name = factory.Sequence(lambda n: f&quot;User {n}&quot;)&#10;&#10;u1 = SequenceUserFactory()&#10;u2 = SequenceUserFactory()&#10;print(u1.name, u2.name)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> SequenceUserFactory(factory.Factory):
+    <span style="color:#c678dd;">class</span> Meta:
+        model = User
+    name = factory.Sequence(<span style="color:#c678dd;">lambda</span> n: f<span style="color:#e5c07b;">"User {n}"</span>)
+
+u1 = SequenceUserFactory()
+u2 = SequenceUserFactory()
+print(u1.name, u2.name)</code></pre>
+</div>
+
+<p><strong>A)</strong> <code>User 0</code>, <code>User 0</code>  </p>
+<p><strong>B)</strong> <code>User 0</code>, <code>User 1</code>  </p>
+<p><strong>C)</strong> <code>User 1</code>, <code>User 2</code>  </p>
+<p><strong>D)</strong> Error</p>
+
+<p>&lt;details&gt;&lt;summary&gt;答案 / Answer&lt;/summary&gt;</p>
+
+<p><strong>B) <code>User 0</code>, <code>User 1</code></strong>  </p>
+<p><code>factory.Sequence</code> 维护全局计数器，每次调用递增。适合需要唯一值的字段（如 email、username）。</p>
+
+<p>&lt;/details&gt;</p>
+
+<hr/>
+
+<h3>何时用 / When to Use</h3>
+
+<table><thead><tr><th>场景</th><th>工具</th></tr></thead><tbody><tr><td>简单 unit test，不需要 DB</td><td><code>factory.Factory</code> (non-Django/SQLAlchemy)</td></tr><tr><td>需要 DB 写入</td><td><code>factory.DjangoModelFactory</code> 或 SQLAlchemy 版</td></tr><tr><td>共享 setup/teardown</td><td>pytest fixture</td></tr><tr><td>需要唯一字段</td><td><code>factory.Sequence</code> 或 <code>factory.Faker</code></td></tr><tr><td>关联对象</td><td><code>factory.SubFactory</code></td></tr></tbody></table>
+
+<p><strong>何时 NOT 用 factory_boy:</strong></p>
+<ul><li>测试只需要简单 dict/对象，直接构造即可</li><li>数据结构非常简单（用 dataclass 或 namedtuple）</li></ul>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://docs.pytest.org/en/stable/reference/fixtures.html">pytest fixtures docs</a></li><li><a href="https://factoryboy.readthedocs.io/">factory_boy docs</a></li><li><a href="https://realpython.com/testing-third-party-apis-with-mock-servers/">Testing with factory_boy — Real Python</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>Fixture = 每次测试前自动摆好桌子、测试后收拾干净  </p>
+<p>Factory = 一个"生成器"，帮你造测试需要的假数据，想要几个就造几个，每个都不重样</p>
+
+<p>Fixture = automatically set up the table before each test, clean up after  </p>
+<p>Factory = a "generator" that creates fake test data on demand, each one unique</p>
 
       </div>
     </div>

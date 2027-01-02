@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-16</span>
     <h1>Thursday, July 16, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1218,6 +1218,206 @@ Month 2-3: 执行 + 可见进展
 
 <h3>🧒 ELI5</h3>
 <p>Imagine your bedroom is super messy. You can either: (A) stop everything and clean for a week, (B) clean a little every time you're in your room. Option B is "technical debt management." The trick is convincing your parents (PM) that cleaning while you go actually means you can find your toys faster — which is like 2x speed!</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Property-Based Testing with hypothesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Property-Based Testing with hypothesis</h1>
+
+<blockquote>Day 92 · Expert · Testing · Week 9</blockquote>
+
+<hr/>
+
+<h2>🎨 前端 → Python Craft — 属性基础测试 / Property-Based Testing with <code>hypothesis</code></h2>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在做一个 JSON 序列化库，unit tests 只测了 3 个 case。用户发现：当 key 包含 Unicode 字符（比如 emoji 🎉）时，序列化后反序列化得到的不是原始数据。<strong>普通测试覆盖不到这种 edge case，但 hypothesis 会自动找到它。</strong></p>
+
+<p>You're building a JSON serialization library. Unit tests cover 3 cases. A user discovers: when a key contains Unicode (like emoji 🎉), serialize → deserialize doesn't round-trip. Regular tests miss this; <strong>hypothesis finds it automatically.</strong></p>
+
+<hr/>
+
+<h3>什么是属性基础测试 / What Is Property-Based Testing</h3>
+
+<p>不是写"给定这个输入，期望这个输出"，而是写<strong>属性</strong>：</p>
+<p>"对于<strong>任意</strong>有效输入，这个性质都应该成立。"</p>
+
+<p>Instead of "given THIS input, expect THIS output" — you write <strong>properties</strong>:</p>
+<p>"For ANY valid input, this invariant must hold."</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="传统测试 (Example-based):         属性测试 (Property-based):&#10;assert add(2, 3) == 5             For all x, y: add(x, y) == add(y, x)&#10;assert add(0, 0) == 0             For all x: add(x, 0) == x&#10;assert add(-1, 1) == 0            For all x, y, z: add(add(x,y),z) == add(x,add(y,z))">Copy</button>
+  <pre><code class="language-text">传统测试 (Example-based):         属性测试 (Property-based):
+assert add(2, 3) == 5             For all x, y: add(x, y) == add(y, x)
+assert add(0, 0) == 0             For all x: add(x, 0) == x
+assert add(-1, 1) == 0            For all x, y, z: add(add(x,y),z) == add(x,add(y,z))</code></pre>
+</div>
+
+<p><code>hypothesis</code> 会自动生成数百个测试用例，并在失败时<strong>缩小到最小复现用例（shrinking）</strong>。</p>
+
+<hr/>
+
+<h3>代码示例 / Code Example</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install hypothesis&#10;from hypothesis import given, settings, assume&#10;from hypothesis import strategies as st&#10;from typing import List&#10;import json&#10;&#10;# === Example 1: Round-trip property ===&#10;# Property: serialize then deserialize == original&#10;@given(st.dictionaries(&#10;    keys=st.text(min_size=1),    # any non-empty string key&#10;    values=st.one_of(&#10;        st.integers(),&#10;        st.floats(allow_nan=False, allow_infinity=False),&#10;        st.text(),&#10;        st.booleans(),&#10;        st.none()&#10;    )&#10;))&#10;def test_json_roundtrip(data: dict):&#10;    &quot;&quot;&quot;Property: JSON roundtrip preserves data&quot;&quot;&quot;&#10;    serialized = json.dumps(data)&#10;    deserialized = json.loads(serialized)&#10;    assert deserialized == data  # hypothesis will find any dict that breaks this!&#10;&#10;# === Example 2: Sorting properties ===&#10;@given(st.lists(st.integers()))&#10;def test_sort_properties(lst: List[int]):&#10;    &quot;&quot;&quot;Multiple invariants about sorted output&quot;&quot;&quot;&#10;    result = sorted(lst)&#10;    &#10;    # Property 1: same length&#10;    assert len(result) == len(lst)&#10;    &#10;    # Property 2: same elements (just reordered)&#10;    assert sorted(result) == result  # idempotent&#10;    assert set(result) == set(lst)&#10;    &#10;    # Property 3: actually sorted&#10;    for i in range(len(result) - 1):&#10;        assert result[i] &lt;= result[i + 1]&#10;&#10;# === Example 3: Stateful testing — finding race conditions ===&#10;from hypothesis.stateful import RuleBasedStateMachine, rule, initialize&#10;&#10;class BankAccountMachine(RuleBasedStateMachine):&#10;    &quot;&quot;&quot;hypothesis generates random sequences of deposits/withdrawals&quot;&quot;&quot;&#10;    &#10;    @initialize()&#10;    def create_account(self):&#10;        self.balance = 0&#10;    &#10;    @rule(amount=st.integers(min_value=1, max_value=1000))&#10;    def deposit(self, amount):&#10;        self.balance += amount&#10;        assert self.balance &gt;= 0  # invariant: never negative&#10;    &#10;    @rule(amount=st.integers(min_value=1, max_value=1000))&#10;    def withdraw(self, amount):&#10;        assume(self.balance &gt;= amount)  # precondition&#10;        self.balance -= amount&#10;        assert self.balance &gt;= 0  # invariant: never negative&#10;&#10;BankAccountTest = BankAccountMachine.TestCase&#10;&#10;# === Example 4: Find the bug hypothesis discovers ===&#10;def buggy_median(lst: List[float]) -&gt; float:&#10;    &quot;&quot;&quot;Buggy: fails when list has even length and mixed signs&quot;&quot;&quot;&#10;    lst = sorted(lst)&#10;    n = len(lst)&#10;    if n % 2 == 0:&#10;        return (lst[n//2] + lst[n//2 - 1]) / 2  # actually correct!&#10;    return lst[n // 2]&#10;&#10;@given(st.lists(st.floats(allow_nan=False, allow_infinity=False), min_size=1))&#10;def test_median_properties(lst):&#10;    median = buggy_median(lst)&#10;    # Property: median must be between min and max&#10;    assert min(lst) &lt;= median &lt;= max(lst)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install hypothesis</span>
+<span style="color:#c678dd;">from</span> hypothesis <span style="color:#c678dd;">import</span> given, settings, assume
+<span style="color:#c678dd;">from</span> hypothesis <span style="color:#c678dd;">import</span> strategies <span style="color:#c678dd;">as</span> st
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> List
+<span style="color:#c678dd;">import</span> json
+
+<span style="color:#5c6370;"># === Example 1: Round-trip property ===</span>
+<span style="color:#5c6370;"># Property: serialize then deserialize == original</span>
+@given(st.dictionaries(
+    keys=st.text(min_size=<span style="color:#56b6c2;">1</span>),    <span style="color:#5c6370;"># any non-empty string key</span>
+    values=st.one_of(
+        st.integers(),
+        st.floats(allow_nan=<span style="color:#c678dd;">False</span>, allow_infinity=<span style="color:#c678dd;">False</span>),
+        st.text(),
+        st.booleans(),
+        st.none()
+    )
+))
+<span style="color:#c678dd;">def</span> test_json_roundtrip(data: dict):
+    <span style="color:#e5c07b;">"""Property: JSON roundtrip preserves data"""</span>
+    serialized = json.dumps(data)
+    deserialized = json.loads(serialized)
+    <span style="color:#c678dd;">assert</span> deserialized == data  <span style="color:#5c6370;"># hypothesis will find any dict that breaks this!</span>
+
+<span style="color:#5c6370;"># === Example 2: Sorting properties ===</span>
+@given(st.lists(st.integers()))
+<span style="color:#c678dd;">def</span> test_sort_properties(lst: List[int]):
+    <span style="color:#e5c07b;">"""Multiple invariants about sorted output"""</span>
+    result = sorted(lst)
+    
+    <span style="color:#5c6370;"># Property 1: same length</span>
+    <span style="color:#c678dd;">assert</span> len(result) == len(lst)
+    
+    <span style="color:#5c6370;"># Property 2: same elements (just reordered)</span>
+    <span style="color:#c678dd;">assert</span> sorted(result) == result  <span style="color:#5c6370;"># idempotent</span>
+    <span style="color:#c678dd;">assert</span> set(result) == set(lst)
+    
+    <span style="color:#5c6370;"># Property 3: actually sorted</span>
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(len(result) - <span style="color:#56b6c2;">1</span>):
+        <span style="color:#c678dd;">assert</span> result[i] &lt;= result[i + <span style="color:#56b6c2;">1</span>]
+
+<span style="color:#5c6370;"># === Example 3: Stateful testing — finding race conditions ===</span>
+<span style="color:#c678dd;">from</span> hypothesis.stateful <span style="color:#c678dd;">import</span> RuleBasedStateMachine, rule, initialize
+
+<span style="color:#c678dd;">class</span> BankAccountMachine(RuleBasedStateMachine):
+    <span style="color:#e5c07b;">"""hypothesis generates random sequences of deposits/withdrawals"""</span>
+    
+    @initialize()
+    <span style="color:#c678dd;">def</span> create_account(self):
+        self.balance = <span style="color:#56b6c2;">0</span>
+    
+    @rule(amount=st.integers(min_value=<span style="color:#56b6c2;">1</span>, max_value=<span style="color:#56b6c2;">1000</span>))
+    <span style="color:#c678dd;">def</span> deposit(self, amount):
+        self.balance += amount
+        <span style="color:#c678dd;">assert</span> self.balance &gt;= <span style="color:#56b6c2;">0</span>  <span style="color:#5c6370;"># invariant: never negative</span>
+    
+    @rule(amount=st.integers(min_value=<span style="color:#56b6c2;">1</span>, max_value=<span style="color:#56b6c2;">1000</span>))
+    <span style="color:#c678dd;">def</span> withdraw(self, amount):
+        assume(self.balance &gt;= amount)  <span style="color:#5c6370;"># precondition</span>
+        self.balance -= amount
+        <span style="color:#c678dd;">assert</span> self.balance &gt;= <span style="color:#56b6c2;">0</span>  <span style="color:#5c6370;"># invariant: never negative</span>
+
+BankAccountTest = BankAccountMachine.TestCase
+
+<span style="color:#5c6370;"># === Example 4: Find the bug hypothesis discovers ===</span>
+<span style="color:#c678dd;">def</span> buggy_median(lst: List[float]) -&gt; float:
+    <span style="color:#e5c07b;">"""Buggy: fails when list has even length and mixed signs"""</span>
+    lst = sorted(lst)
+    n = len(lst)
+    <span style="color:#c678dd;">if</span> n % <span style="color:#56b6c2;">2</span> == <span style="color:#56b6c2;">0</span>:
+        <span style="color:#c678dd;">return</span> (lst[n//<span style="color:#56b6c2;">2</span>] + lst[n//<span style="color:#56b6c2;">2</span> - <span style="color:#56b6c2;">1</span>]) / <span style="color:#56b6c2;">2</span>  <span style="color:#5c6370;"># actually correct!</span>
+    <span style="color:#c678dd;">return</span> lst[n // <span style="color:#56b6c2;">2</span>]
+
+@given(st.lists(st.floats(allow_nan=<span style="color:#c678dd;">False</span>, allow_infinity=<span style="color:#c678dd;">False</span>), min_size=<span style="color:#56b6c2;">1</span>))
+<span style="color:#c678dd;">def</span> test_median_properties(lst):
+    median = buggy_median(lst)
+    <span style="color:#5c6370;"># Property: median must be between min and max</span>
+    <span style="color:#c678dd;">assert</span> min(lst) &lt;= median &lt;= max(lst)</code></pre>
+</div>
+
+<hr/>
+
+<h3>Hypothesis 核心概念 / Core Concepts</h3>
+
+<div class="diagram-block">策略 (Strategies) — 描述怎么生成测试数据:
+  st.integers()           # 整数 (含负数、极值、0)
+  st.text()               # Unicode 字符串 (含 emoji, 控制字符!)
+  st.lists(st.integers()) # 整数列表 (含空列表, 单元素, 大列表)
+  st.floats()             # 浮点数 (含 NaN, inf, -0.0!)
+  st.builds(MyClass, ...) # 构造自定义对象
+
+收缩 (Shrinking) — 找到最小失败用例:
+  hypothesis 发现 [1,2,3,4,5,6,7,8] 失败
+  → 自动尝试 [1,2,3,4], [1,2], [1], ...
+  → 最终报告: 最小失败用例是 [5, -1]
+  这让调试变得极其容易!
+
+数据库 (Database) — 记住曾经失败的用例:
+  默认保存到 .hypothesis/
+  下次运行时优先测试这些用例 (regression prevention)</div>
+
+<hr/>
+
+<h3>何时用 / When to Use</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="✅ 适合属性测试:&#10;  - 数据转换 (序列化/反序列化、编解码)&#10;  - 算法 (排序、搜索、数据结构)&#10;  - 数学运算 (加法交换律、逆运算)&#10;  - 状态机 / 协议&#10;&#10;❌ 不太适合:&#10;  - 有外部副作用 (API calls, DB writes) — 用 mock 隔离&#10;  - 业务规则测试 (&quot;用户 ID=5 时返回 Premium&quot;) — 用 example-based&#10;  - 性能测试 — hypothesis 不关心速度">Copy</button>
+  <pre><code class="language-text">✅ 适合属性测试:
+  - 数据转换 (序列化/反序列化、编解码)
+  - 算法 (排序、搜索、数据结构)
+  - 数学运算 (加法交换律、逆运算)
+  - 状态机 / 协议
+
+❌ 不太适合:
+  - 有外部副作用 (API calls, DB writes) — 用 mock 隔离
+  - 业务规则测试 ("用户 ID=5 时返回 Premium") — 用 example-based
+  - 性能测试 — hypothesis 不关心速度</code></pre>
+</div>
+
+<hr/>
+
+<h3>生产最佳实践 / Production Tips</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 1. 设置 max_examples 避免 CI 太慢&#10;@settings(max_examples=200)  # default=100&#10;@given(st.text())&#10;def test_something(s): ...&#10;&#10;# 2. 固定数据库路径 (reproduce in CI)&#10;# pytest.ini:&#10;# [pytest]&#10;# hypothesis_database = .hypothesis&#10;&#10;# 3. 标记已知 bug，先跳过&#10;from hypothesis import HealthCheck&#10;@settings(suppress_health_check=[HealthCheck.too_slow])">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 1. 设置 max_examples 避免 CI 太慢</span>
+@settings(max_examples=<span style="color:#56b6c2;">200</span>)  <span style="color:#5c6370;"># default=100</span>
+@given(st.text())
+<span style="color:#c678dd;">def</span> test_something(s): ...
+
+<span style="color:#5c6370;"># 2. 固定数据库路径 (reproduce in CI)</span>
+<span style="color:#5c6370;"># pytest.ini:</span>
+<span style="color:#5c6370;"># [pytest]</span>
+<span style="color:#5c6370;"># hypothesis_database = .hypothesis</span>
+
+<span style="color:#5c6370;"># 3. 标记已知 bug，先跳过</span>
+<span style="color:#c678dd;">from</span> hypothesis <span style="color:#c678dd;">import</span> HealthCheck
+@settings(suppress_health_check=[HealthCheck.too_slow])</code></pre>
+</div>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://hypothesis.readthedocs.io/en/latest/</li><li>https://hypothesis.works/articles/</li><li>https://fsharpforfunandprofit.com/posts/property-based-testing/ (concepts, language-agnostic)</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>Normal tests are like asking "does this recipe work with chocolate?" Property-based tests are like: "For ANY flavor, cake must be taller than 2cm and have the same ingredients going in as coming out." hypothesis is a robot that tries 1000 random flavors to break your recipe — and when it finds one that fails, it tells you the simplest failing flavor.</p>
 
       </div>
     </div>

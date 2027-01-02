@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-09</span>
     <h1>Monday, November 9, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1168,6 +1168,160 @@ e    5  4  4  3   ← answer: 3</div>
 <p>聪明的做法不是偷偷改掉，也不是大哭大闹说"全错了"——</p>
 <p>而是去找老师说："这里有个问题，我有三个方案，你来选。"</p>
 <p>这就是 senior 的处理方式：把问题变成决策，而不是让别人解决你的焦虑。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 151 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 151 (Synthesis)</h1>
+
+<blockquote><strong>综合深化 / Expert Synthesis:</strong> 50个 Python Craft 话题全部完成。今天深度对比——Python 异步编程的三个时代。</blockquote>
+
+<hr/>
+
+<h2>Python 并发模型全景：threading vs multiprocessing vs asyncio — 最终决战</h2>
+
+<p>50个话题学完了，今天把所有并发相关知识串成一张清晰的决策图。</p>
+
+<hr/>
+
+<h3>三种模型的本质区别</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="threading           multiprocessing        asyncio&#10;    |                      |                  |&#10;共享内存             独立内存空间            单线程事件循环&#10;OS线程调度           OS进程调度             协作式调度&#10;受 GIL 限制          绕过 GIL              无 GIL 问题&#10;I/O密集型OK          CPU密集型OK           I/O密集型最优">Copy</button>
+  <pre><code class="language-text">threading           multiprocessing        asyncio
+    |                      |                  |
+共享内存             独立内存空间            单线程事件循环
+OS线程调度           OS进程调度             协作式调度
+受 GIL 限制          绕过 GIL              无 GIL 问题
+I/O密集型OK          CPU密集型OK           I/O密集型最优</code></pre>
+</div>
+
+<p><strong>GIL 的本质:</strong> CPython 在任意时刻只允许一个线程执行 Python 字节码。</p>
+<ul><li>threading: 多线程，但 GIL 让 CPU 密集任务无法真正并行</li><li>multiprocessing: 多进程，每个进程有自己的 GIL，真正并行</li><li>asyncio: 单线程，根本不需要 GIL，通过协作式切换避免竞争</li></ul>
+
+<hr/>
+
+<h3>决策树（收藏这个）</h3>
+
+<div class="diagram-block">任务类型是什么?
+    │
+    ├── I/O 密集 (网络、文件、DB)
+    │       │
+    │       ├── 需要高并发 (&gt;1000 connections)?
+    │       │       └── asyncio + aiohttp/asyncpg ✅
+    │       │
+    │       └── 普通并发 (&lt;100)?
+    │               └── ThreadPoolExecutor ✅
+    │
+    └── CPU 密集 (数学运算、图像处理、ML推理)
+            │
+            ├── 任务可分片?
+            │       └── ProcessPoolExecutor / multiprocessing.Pool ✅
+            │
+            └── NumPy/Pandas?
+                    └── 它们释放 GIL，threading 也行 ✅</div>
+
+<hr/>
+
+<h3>实战代码对比: 抓取100个 URL</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import aiohttp&#10;import time&#10;from concurrent.futures import ThreadPoolExecutor&#10;import requests&#10;&#10;URLS = [f&quot;https://httpbin.org/delay/0.1&quot; for _ in range(20)]&#10;&#10;# ---- Method 1: Sequential (baseline) ----&#10;def fetch_sequential():&#10;    results = [requests.get(url).status_code for url in URLS]&#10;    return results&#10;# ~2+ seconds for 20 requests&#10;&#10;# ---- Method 2: ThreadPoolExecutor ----&#10;def fetch_threaded():&#10;    with ThreadPoolExecutor(max_workers=10) as pool:&#10;        results = list(pool.map(lambda u: requests.get(u).status_code, URLS))&#10;    return results&#10;# ~0.3 seconds — 10x speedup&#10;&#10;# ---- Method 3: asyncio (best for I/O) ----&#10;async def fetch_one(session, url):&#10;    async with session.get(url) as resp:&#10;        return resp.status&#10;&#10;async def fetch_async():&#10;    async with aiohttp.ClientSession() as session:&#10;        tasks = [fetch_one(session, url) for url in URLS]&#10;        return await asyncio.gather(*tasks)&#10;# ~0.15 seconds — 20x speedup, lower memory than threading">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> aiohttp
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ThreadPoolExecutor
+<span style="color:#c678dd;">import</span> requests
+
+URLS = [f<span style="color:#e5c07b;">"https://httpbin.org/delay/0.1"</span> <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">20</span>)]
+
+<span style="color:#5c6370;"># ---- Method 1: Sequential (baseline) ----</span>
+<span style="color:#c678dd;">def</span> fetch_sequential():
+    results = [requests.get(url).status_code <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> URLS]
+    <span style="color:#c678dd;">return</span> results
+<span style="color:#5c6370;"># ~2+ seconds for 20 requests</span>
+
+<span style="color:#5c6370;"># ---- Method 2: ThreadPoolExecutor ----</span>
+<span style="color:#c678dd;">def</span> fetch_threaded():
+    <span style="color:#c678dd;">with</span> ThreadPoolExecutor(max_workers=<span style="color:#56b6c2;">10</span>) <span style="color:#c678dd;">as</span> pool:
+        results = list(pool.map(<span style="color:#c678dd;">lambda</span> u: requests.get(u).status_code, URLS))
+    <span style="color:#c678dd;">return</span> results
+<span style="color:#5c6370;"># ~0.3 seconds — 10x speedup</span>
+
+<span style="color:#5c6370;"># ---- Method 3: asyncio (best for I/O) ----</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_one(session, url):
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> session.get(url) <span style="color:#c678dd;">as</span> resp:
+        <span style="color:#c678dd;">return</span> resp.status
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> fetch_async():
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> aiohttp.ClientSession() <span style="color:#c678dd;">as</span> session:
+        tasks = [fetch_one(session, url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> URLS]
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">await</span> asyncio.gather(*tasks)
+<span style="color:#5c6370;"># ~0.15 seconds — 20x speedup, lower memory than threading</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>asyncio 的隐藏陷阱（高频面试点）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 常见错误: 在 async 函数里用同步阻塞调用&#10;async def bad():&#10;    import time&#10;    time.sleep(1)  # 阻塞整个事件循环！所有协程都卡住&#10;    &#10;# ✅ 正确: 使用 asyncio.sleep 或在 executor 中运行同步代码&#10;async def good():&#10;    await asyncio.sleep(1)  # 释放控制权，其他协程可以运行&#10;&#10;async def good_sync():&#10;    loop = asyncio.get_event_loop()&#10;    # 把 CPU 密集或阻塞操作放到线程池&#10;    result = await loop.run_in_executor(None, blocking_function)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 常见错误: 在 async 函数里用同步阻塞调用</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bad():
+    <span style="color:#c678dd;">import</span> time
+    time.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># 阻塞整个事件循环！所有协程都卡住</span>
+    
+<span style="color:#5c6370;"># ✅ 正确: 使用 asyncio.sleep 或在 executor 中运行同步代码</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> good():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># 释放控制权，其他协程可以运行</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> good_sync():
+    loop = asyncio.get_event_loop()
+    <span style="color:#5c6370;"># 把 CPU 密集或阻塞操作放到线程池</span>
+    result = <span style="color:#c678dd;">await</span> loop.run_in_executor(<span style="color:#c678dd;">None</span>, blocking_function)</code></pre>
+</div>
+
+<p><strong>关键理解:</strong> <code>async/await</code> 只是语法糖，本质是在单线程中的协作式切换。</p>
+<p>你不能在异步代码里混同步阻塞，就像你不能在协程里睡觉。</p>
+
+<hr/>
+
+<h3>Python 3.12+ 的新变化: Sub-Interpreters</h3>
+
+<p>Python 3.12 开始引入 per-interpreter GIL，允许多个解释器各有独立 GIL 运行在同一进程内。这是继 asyncio 后最重要的并发进化。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 未来的写法 (PEP 684, Python 3.12+)&#10;import _interpreters  # experimental API&#10;# Eventually: 在同一进程内真正并行运行 Python 代码&#10;# 内存隔离比 threading，但比 multiprocessing 轻量">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 未来的写法 (PEP 684, Python 3.12+)</span>
+<span style="color:#c678dd;">import</span> _interpreters  <span style="color:#5c6370;"># experimental API</span>
+<span style="color:#5c6370;"># Eventually: 在同一进程内真正并行运行 Python 代码</span>
+<span style="color:#5c6370;"># 内存隔离比 threading，但比 multiprocessing 轻量</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>面试考点速记</h3>
+
+<table><thead><tr><th>问题</th><th>答案</th></tr></thead><tbody><tr><td>GIL 是什么?</td><td>CPython 全局解释器锁，保护内存管理</td></tr><tr><td>threading 能做 CPU 并行吗?</td><td>不能（GIL），但 I/O 可以</td></tr><tr><td>asyncio 用几个线程?</td><td>1个（事件循环线程），可以配合 executor</td></tr><tr><td>1000个 DB 连接用什么?</td><td>asyncio + asyncpg/aiomysql</td></tr><tr><td>图像批量处理用什么?</td><td>ProcessPoolExecutor</td></tr></tbody></table>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.python.org/3/library/asyncio.html — asyncio official docs</li><li>https://realpython.com/async-io-python/ — Real Python asyncio guide</li><li>https://www.youtube.com/watch?v=X7vBbelRXn0 — Python GIL explained (David Beazley)</li><li>https://peps.python.org/pep-0703/ — PEP 703: Making the GIL Optional</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>三种并发就像餐厅的三种服务模式：</p>
+<ul><li><strong>threading</strong>: 多个服务员，但厨房只有一把刀（GIL），还是得排队切菜</li><li><strong>multiprocessing</strong>: 开多家分店，每家都有自己的厨房，真的独立</li><li><strong>asyncio</strong>: 一个超级服务员，同时照顾所有桌，趁客人看菜单的时候去给别桌倒水</li></ul>
+<p>大多数后端服务是"等网络"，所以 asyncio 那个超级服务员最高效。</p>
 
       </div>
     </div>

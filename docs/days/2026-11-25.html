@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-25</span>
     <h1>Wednesday, November 25, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1221,6 +1221,273 @@ b   F   F   F   F   F   T  ← 答案！</div>
 
 <h2>🧒 ELI5</h2>
 <p>工程判断力就像学开车：初学者看红绿灯（规则）；有经验的驾驶员会读路况、预判其他车、决定什么时候可以"在规则边缘"加速通过。最好的工程师不只是遵守规则，他们能解释为什么某个情况下打破"最佳实践"反而是对的——而且事后被证明确实是对的。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Day 157 — Python Craft Expert Synthesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Day 157 — Python Craft Expert Synthesis</h1>
+<h2>Python 内存模型深挖：对象、引用与 CPython 内部</h2>
+<h3>Python Memory Model Deep Dive: Objects, References &amp; CPython Internals</h3>
+
+<hr/>
+
+<p>🐍 <strong>Python Craft 综合 / Python Craft — Expert Synthesis</strong></p>
+
+<p><em>50 个 Python 话题走完，今天穿透表面，直击 CPython 内存模型——理解这个，你才真正懂 Python 为什么这样工作。</em></p>
+
+<hr/>
+
+<h2>想象你在调试一个神秘的内存泄漏...</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;&#10;class Node:&#10;    def __init__(self, val):&#10;        self.val = val&#10;        self.next = None&#10;&#10;# 创建循环引用&#10;a = Node(1)&#10;b = Node(2)&#10;a.next = b&#10;b.next = a  # 循环！&#10;&#10;del a&#10;del b&#10;# 问题：内存释放了吗？&#10;print(gc.collect())  # 输出什么？为什么？">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self, val):
+        self.val = val
+        self.next = <span style="color:#c678dd;">None</span>
+
+<span style="color:#5c6370;"># 创建循环引用</span>
+a = Node(<span style="color:#56b6c2;">1</span>)
+b = Node(<span style="color:#56b6c2;">2</span>)
+a.next = b
+b.next = a  <span style="color:#5c6370;"># 循环！</span>
+
+<span style="color:#c678dd;">del</span> a
+<span style="color:#c678dd;">del</span> b
+<span style="color:#5c6370;"># 问题：内存释放了吗？</span>
+print(gc.collect())  <span style="color:#5c6370;"># 输出什么？为什么？</span></code></pre>
+</div>
+
+<p>答案：<code>gc.collect()</code> 会返回 2（收集到了 2 个对象）——因为 CPython 的引用计数无法处理循环引用，需要靠<strong>循环垃圾收集器</strong>。</p>
+
+<hr/>
+
+<h2>核心概念 1：一切皆对象，引用计数是第一道防线</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;x = [1, 2, 3]&#10;print(sys.getrefcount(x))  # 2（x + getrefcount参数）&#10;&#10;y = x&#10;print(sys.getrefcount(x))  # 3&#10;&#10;del y&#10;print(sys.getrefcount(x))  # 2（回到2）">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(sys.getrefcount(x))  <span style="color:#5c6370;"># 2（x + getrefcount参数）</span>
+
+y = x
+print(sys.getrefcount(x))  <span style="color:#5c6370;"># 3</span>
+
+<span style="color:#c678dd;">del</span> y
+print(sys.getrefcount(x))  <span style="color:#5c6370;"># 2（回到2）</span></code></pre>
+</div>
+
+<p><strong>CPython 对象头（C struct 视角）：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="typedef struct _object {&#10;    Py_ssize_t ob_refcnt;    // 引用计数&#10;    PyTypeObject *ob_type;   // 类型指针&#10;} PyObject;">Copy</button>
+  <pre><code class="language-c">typedef struct _object {
+    Py_ssize_t ob_refcnt;    // 引用计数
+    PyTypeObject *ob_type;   // 类型指针
+} PyObject;</code></pre>
+</div>
+
+<p>每次赋值 <code>y = x</code> → <code>ob_refcnt++</code></p>
+<p>每次 <code>del y</code> 或超出作用域 → <code>ob_refcnt--</code></p>
+<p>当 <code>ob_refcnt == 0</code> → 立即释放内存</p>
+
+<hr/>
+
+<h2>核心概念 2：小整数缓存（让你的面试官眼前一亮）</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="a = 256&#10;b = 256&#10;print(a is b)  # True — 同一对象！&#10;&#10;a = 257&#10;b = 257&#10;print(a is b)  # False — 不同对象！（通常情况下）&#10;&#10;# 为什么？CPython 预分配 -5 到 256 的整数对象&#10;# 节省频繁创建小整数的开销">Copy</button>
+  <pre><code class="language-python">a = <span style="color:#56b6c2;">256</span>
+b = <span style="color:#56b6c2;">256</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True — 同一对象！</span>
+
+a = <span style="color:#56b6c2;">257</span>
+b = <span style="color:#56b6c2;">257</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># False — 不同对象！（通常情况下）</span>
+
+<span style="color:#5c6370;"># 为什么？CPython 预分配 -5 到 256 的整数对象</span>
+<span style="color:#5c6370;"># 节省频繁创建小整数的开销</span></code></pre>
+</div>
+
+<p><strong>字符串驻留（String Interning）：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="s1 = &quot;hello&quot;&#10;s2 = &quot;hello&quot;&#10;print(s1 is s2)  # True — 驻留！&#10;&#10;s1 = &quot;hello world&quot;&#10;s2 = &quot;hello world&quot;  &#10;print(s1 is s2)  # 可能 False — 含空格的字符串不自动驻留&#10;&#10;# 显式驻留&#10;import sys&#10;s1 = sys.intern(&quot;hello world&quot;)&#10;s2 = sys.intern(&quot;hello world&quot;)&#10;print(s1 is s2)  # True">Copy</button>
+  <pre><code class="language-python">s1 = <span style="color:#e5c07b;">"hello"</span>
+s2 = <span style="color:#e5c07b;">"hello"</span>
+print(s1 <span style="color:#c678dd;">is</span> s2)  <span style="color:#5c6370;"># True — 驻留！</span>
+
+s1 = <span style="color:#e5c07b;">"hello world"</span>
+s2 = <span style="color:#e5c07b;">"hello world"</span>  
+print(s1 <span style="color:#c678dd;">is</span> s2)  <span style="color:#5c6370;"># 可能 False — 含空格的字符串不自动驻留</span>
+
+<span style="color:#5c6370;"># 显式驻留</span>
+<span style="color:#c678dd;">import</span> sys
+s1 = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+s2 = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+print(s1 <span style="color:#c678dd;">is</span> s2)  <span style="color:#5c6370;"># True</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>核心概念 3：分代垃圾收集器</h2>
+
+<div class="diagram-block">Generation 0（新生代） → Generation 1 → Generation 2（老生代）
+
+新创建对象进 Gen 0
+Gen 0 满了触发 GC → 存活者晋升到 Gen 1
+Gen 1 满了触发 GC → 存活者晋升到 Gen 2
+Gen 2 是完整 GC（最慢，最少触发）</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;&#10;# 查看各代阈值&#10;print(gc.get_threshold())   # (700, 10, 10) 默认值&#10;# Gen0: 700次分配触发；Gen1: Gen0收集10次触发；Gen2同理&#10;&#10;# 查看各代当前对象数&#10;print(gc.get_count())       # (当前gen0, gen1, gen2)&#10;&#10;# 手动触发（生产代码里几乎不需要）&#10;collected = gc.collect(0)   # 只收集gen0&#10;collected = gc.collect()    # 完整收集">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+
+<span style="color:#5c6370;"># 查看各代阈值</span>
+print(gc.get_threshold())   <span style="color:#5c6370;"># (700, 10, 10) 默认值</span>
+<span style="color:#5c6370;"># Gen0: 700次分配触发；Gen1: Gen0收集10次触发；Gen2同理</span>
+
+<span style="color:#5c6370;"># 查看各代当前对象数</span>
+print(gc.get_count())       <span style="color:#5c6370;"># (当前gen0, gen1, gen2)</span>
+
+<span style="color:#5c6370;"># 手动触发（生产代码里几乎不需要）</span>
+collected = gc.collect(<span style="color:#56b6c2;">0</span>)   <span style="color:#5c6370;"># 只收集gen0</span>
+collected = gc.collect()    <span style="color:#5c6370;"># 完整收集</span></code></pre>
+</div>
+
+<p><strong>实战应用 — 处理大量临时对象时：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;&#10;def process_large_dataset(items):&#10;    results = []&#10;    for i, item in enumerate(items):&#10;        result = expensive_transform(item)&#10;        results.append(result)&#10;        &#10;        # 每 10000 个触发一次 GC，防止内存峰值过高&#10;        if i % 10000 == 0:&#10;            gc.collect(0)  # 只收年轻代，开销小&#10;    &#10;    return results">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+
+<span style="color:#c678dd;">def</span> process_large_dataset(items):
+    results = []
+    <span style="color:#c678dd;">for</span> i, item <span style="color:#c678dd;">in</span> enumerate(items):
+        result = expensive_transform(item)
+        results.append(result)
+        
+        <span style="color:#5c6370;"># 每 10000 个触发一次 GC，防止内存峰值过高</span>
+        <span style="color:#c678dd;">if</span> i % <span style="color:#56b6c2;">10000</span> == <span style="color:#56b6c2;">0</span>:
+            gc.collect(<span style="color:#56b6c2;">0</span>)  <span style="color:#5c6370;"># 只收年轻代，开销小</span>
+    
+    <span style="color:#c678dd;">return</span> results</code></pre>
+</div>
+
+<hr/>
+
+<h2>核心概念 4：<code><strong>slots</strong></code> — 节省 40-50% 内存</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 普通 class：每个实例有个 __dict__（哈希表）&#10;class Point:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;# 百万个 Point 对象 → 大量 __dict__ 开销&#10;&#10;# __slots__：用固定内存布局替代 __dict__&#10;class PointSlotted:&#10;    __slots__ = ('x', 'y')&#10;    &#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;import sys&#10;p1 = Point(1, 2)&#10;p2 = PointSlotted(1, 2)&#10;print(sys.getsizeof(p1))  # ~56 bytes（不含 __dict__ 本身）&#10;print(sys.getsizeof(p2))  # ~48 bytes&#10;&#10;# __dict__ 额外占用约 232 bytes！&#10;print(sys.getsizeof(p1.__dict__))  # 232 bytes&#10;# p2 没有 __dict__">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 普通 class：每个实例有个 __dict__（哈希表）</span>
+<span style="color:#c678dd;">class</span> Point:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#5c6370;"># 百万个 Point 对象 → 大量 __dict__ 开销</span>
+
+<span style="color:#5c6370;"># __slots__：用固定内存布局替代 __dict__</span>
+<span style="color:#c678dd;">class</span> PointSlotted:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+    
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">import</span> sys
+p1 = Point(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+p2 = PointSlotted(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+print(sys.getsizeof(p1))  <span style="color:#5c6370;"># ~56 bytes（不含 __dict__ 本身）</span>
+print(sys.getsizeof(p2))  <span style="color:#5c6370;"># ~48 bytes</span>
+
+<span style="color:#5c6370;"># __dict__ 额外占用约 232 bytes！</span>
+print(sys.getsizeof(p1.__dict__))  <span style="color:#5c6370;"># 232 bytes</span>
+<span style="color:#5c6370;"># p2 没有 __dict__</span></code></pre>
+</div>
+
+<p><strong>什么时候用 <code><strong>slots</strong></code>：</strong></p>
+<ul><li>✅ 创建大量（&gt;10万）的简单数据对象</li><li>✅ 属性固定，不需要动态添加</li><li>❌ 需要多重继承（会让 slots 变复杂）</li><li>❌ 需要 <code><strong>dict</strong></code>（pickling、动态属性等）</li></ul>
+
+<hr/>
+
+<h2>核心概念 5：弱引用 — 打破循环，不阻止 GC</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import weakref&#10;&#10;class Cache:&#10;    def __init__(self):&#10;        # 普通 dict：强引用，对象不会被 GC&#10;        # self._cache = {}&#10;        &#10;        # WeakValueDictionary：弱引用，对象没有其他引用时会被 GC&#10;        self._cache = weakref.WeakValueDictionary()&#10;    &#10;    def get(self, key, factory):&#10;        if key not in self._cache:&#10;            obj = factory()&#10;            self._cache[key] = obj&#10;        return self._cache[key]&#10;&#10;# 实践：监听器/回调注册，避免 observer 阻止 被观察对象 GC&#10;class EventEmitter:&#10;    def __init__(self):&#10;        self._listeners = weakref.WeakSet()&#10;    &#10;    def add_listener(self, listener):&#10;        self._listeners.add(listener)&#10;    &#10;    def emit(self, event):&#10;        # 已 GC 的 listener 自动从 WeakSet 消失&#10;        for listener in self._listeners:&#10;            listener.on_event(event)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> weakref
+
+<span style="color:#c678dd;">class</span> Cache:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        <span style="color:#5c6370;"># 普通 dict：强引用，对象不会被 GC</span>
+        <span style="color:#5c6370;"># self._cache = {}</span>
+        
+        <span style="color:#5c6370;"># WeakValueDictionary：弱引用，对象没有其他引用时会被 GC</span>
+        self._cache = weakref.WeakValueDictionary()
+    
+    <span style="color:#c678dd;">def</span> get(self, key, factory):
+        <span style="color:#c678dd;">if</span> key <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> self._cache:
+            obj = factory()
+            self._cache[key] = obj
+        <span style="color:#c678dd;">return</span> self._cache[key]
+
+<span style="color:#5c6370;"># 实践：监听器/回调注册，避免 observer 阻止 被观察对象 GC</span>
+<span style="color:#c678dd;">class</span> EventEmitter:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._listeners = weakref.WeakSet()
+    
+    <span style="color:#c678dd;">def</span> add_listener(self, listener):
+        self._listeners.add(listener)
+    
+    <span style="color:#c678dd;">def</span> emit(self, event):
+        <span style="color:#5c6370;"># 已 GC 的 listener 自动从 WeakSet 消失</span>
+        <span style="color:#c678dd;">for</span> listener <span style="color:#c678dd;">in</span> self._listeners:
+            listener.on_event(event)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔧 实用诊断工具</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 查找内存泄漏&#10;import tracemalloc&#10;&#10;tracemalloc.start()&#10;&#10;# ... 你的代码 ...&#10;&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:5]:&#10;    print(stat)&#10;# 输出：哪些行分配了最多内存&#10;&#10;# 查找循环引用&#10;import gc&#10;gc.set_debug(gc.DEBUG_LEAK)&#10;gc.collect()&#10;# 有循环引用会打印到 stderr">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 查找内存泄漏</span>
+<span style="color:#c678dd;">import</span> tracemalloc
+
+tracemalloc.start()
+
+<span style="color:#5c6370;"># ... 你的代码 ...</span>
+
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">5</span>]:
+    print(stat)
+<span style="color:#5c6370;"># 输出：哪些行分配了最多内存</span>
+
+<span style="color:#5c6370;"># 查找循环引用</span>
+<span style="color:#c678dd;">import</span> gc
+gc.set_debug(gc.DEBUG_LEAK)
+gc.collect()
+<span style="color:#5c6370;"># 有循环引用会打印到 stderr</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://github.com/python/cpython/blob/main/Objects/object.c">CPython Source — Objects/object.c</a></li><li><a href="https://realpython.com/python-memory-management/">Python Memory Management — Real Python</a></li><li><a href="https://docs.python.org/3/library/gc.html">Python <code>gc</code> module docs</a></li><li><a href="https://docs.python.org/3/library/weakref.html">Python <code>weakref</code> module docs</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>Python 给每个对象贴一个小标签，记录有多少人"指着"它。没人指了就扔掉。但如果两个玩具互相拿着对方，计数永远不会到零——这时候 Python 会派一个"特别清洁队"（GC）去找这种互相拿着的东西，一起扔掉。<code><strong>slots</strong></code> 就像给每个玩具分配一个固定大小的抽屉，比每个玩具都有一个无限大的背包更省地方。</p>
 
       </div>
     </div>

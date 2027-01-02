@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-31</span>
     <h1>Monday, August 31, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1132,6 +1132,167 @@ JFK → C → A
 
 <h2>🧒 ELI5</h2>
 <p>想象值夜班的保安每晚被假警报叫醒 4 次。聪明的做法不是"保安要多点休息"，而是：找出哪些警报是假的，把它们关掉。用数字证明问题，给出解法，让老板觉得这是他的好主意。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 122 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 122 (Synthesis)</h1>
+<p><strong>asyncio + Redis Pub/Sub：构建实时通知系统的内核</strong></p>
+<p><strong>asyncio + Redis Pub/Sub: The Core of a Real-Time Notification System</strong></p>
+
+<hr/>
+
+<h2>你在做一个 dashboard，需要...</h2>
+
+<p>实时推送通知给多个连接的 WebSocket 客户端，后端事件来自多个微服务。</p>
+<p>这是 Day 48（asyncio 基础）+ Day 51（Python Web 服务器）+ Day 32（设计聊天系统）的交汇点。</p>
+
+<hr/>
+
+<h2>问题：为什么不用线程？</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 这样做：每个 WebSocket 连接一个线程&#10;# 1000 个连接 = 1000 个线程 = ~1GB 内存 + GIL 争抢&#10;import threading&#10;def handle_ws(conn):&#10;    while True:&#10;        msg = conn.recv()&#10;        broadcast(msg)&#10;&#10;# ✅ asyncio：1000 个连接共享一个线程&#10;# event loop 处理 I/O 等待，协程在等待时让出控制权">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 这样做：每个 WebSocket 连接一个线程</span>
+<span style="color:#5c6370;"># 1000 个连接 = 1000 个线程 = ~1GB 内存 + GIL 争抢</span>
+<span style="color:#c678dd;">import</span> threading
+<span style="color:#c678dd;">def</span> handle_ws(conn):
+    <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+        msg = conn.recv()
+        broadcast(msg)
+
+<span style="color:#5c6370;"># ✅ asyncio：1000 个连接共享一个线程</span>
+<span style="color:#5c6370;"># event loop 处理 I/O 等待，协程在等待时让出控制权</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>完整实现：asyncio + aioredis Pub/Sub</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;import json&#10;import aioredis&#10;from typing import Set&#10;&#10;# Global set of connected WebSocket queues&#10;# Each connected client gets one asyncio.Queue&#10;connected_clients: Set[asyncio.Queue] = set()&#10;&#10;async def redis_listener(redis_url: str):&#10;    &quot;&quot;&quot;Subscribe to Redis channel and broadcast to all WebSocket clients.&quot;&quot;&quot;&#10;    redis = await aioredis.from_url(redis_url)&#10;    pubsub = redis.pubsub()&#10;    await pubsub.subscribe(&quot;notifications&quot;)&#10;    &#10;    async for message in pubsub.listen():&#10;        if message[&quot;type&quot;] != &quot;message&quot;:&#10;            continue&#10;        payload = message[&quot;data&quot;].decode()&#10;        # Fan-out: send to every connected client's queue&#10;        dead_clients = set()&#10;        for queue in connected_clients:&#10;            try:&#10;                queue.put_nowait(payload)&#10;            except asyncio.QueueFull:&#10;                dead_clients.add(queue)  # slow/disconnected client&#10;        connected_clients -= dead_clients  # cleanup&#10;&#10;async def websocket_handler(websocket):&#10;    &quot;&quot;&quot;Handle one WebSocket connection.&quot;&quot;&quot;&#10;    queue: asyncio.Queue = asyncio.Queue(maxsize=100)&#10;    connected_clients.add(queue)&#10;    try:&#10;        while True:&#10;            # Wait for a message from Redis fan-out&#10;            msg = await asyncio.wait_for(queue.get(), timeout=30)&#10;            await websocket.send(msg)&#10;    except (asyncio.TimeoutError, ConnectionError):&#10;        pass  # client disconnected or timed out&#10;    finally:&#10;        connected_clients.discard(queue)&#10;&#10;async def publisher_example(redis_url: str):&#10;    &quot;&quot;&quot;Simulate a microservice publishing an event.&quot;&quot;&quot;&#10;    redis = await aioredis.from_url(redis_url)&#10;    event = json.dumps({&quot;type&quot;: &quot;order_shipped&quot;, &quot;order_id&quot;: &quot;abc123&quot;})&#10;    await redis.publish(&quot;notifications&quot;, event)&#10;    await redis.aclose()&#10;&#10;# Run everything on the same event loop&#10;async def main():&#10;    await asyncio.gather(&#10;        redis_listener(&quot;redis://localhost:6379&quot;),&#10;        # websocket_handler(ws) would be added per connection&#10;    )">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">import</span> json
+<span style="color:#c678dd;">import</span> aioredis
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Set
+
+<span style="color:#5c6370;"># Global set of connected WebSocket queues</span>
+<span style="color:#5c6370;"># Each connected client gets one asyncio.Queue</span>
+connected_clients: Set[asyncio.Queue] = set()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> redis_listener(redis_url: str):
+    <span style="color:#e5c07b;">"""Subscribe to Redis channel and broadcast to all WebSocket clients."""</span>
+    redis = <span style="color:#c678dd;">await</span> aioredis.from_url(redis_url)
+    pubsub = redis.pubsub()
+    <span style="color:#c678dd;">await</span> pubsub.subscribe(<span style="color:#e5c07b;">"notifications"</span>)
+    
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">for</span> message <span style="color:#c678dd;">in</span> pubsub.listen():
+        <span style="color:#c678dd;">if</span> message[<span style="color:#e5c07b;">"type"</span>] != <span style="color:#e5c07b;">"message"</span>:
+            <span style="color:#c678dd;">continue</span>
+        payload = message[<span style="color:#e5c07b;">"data"</span>].decode()
+        <span style="color:#5c6370;"># Fan-out: send to every connected client's queue</span>
+        dead_clients = set()
+        <span style="color:#c678dd;">for</span> queue <span style="color:#c678dd;">in</span> connected_clients:
+            <span style="color:#c678dd;">try</span>:
+                queue.put_nowait(payload)
+            <span style="color:#c678dd;">except</span> asyncio.QueueFull:
+                dead_clients.add(queue)  <span style="color:#5c6370;"># slow/disconnected client</span>
+        connected_clients -= dead_clients  <span style="color:#5c6370;"># cleanup</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> websocket_handler(websocket):
+    <span style="color:#e5c07b;">"""Handle one WebSocket connection."""</span>
+    queue: asyncio.Queue = asyncio.Queue(maxsize=<span style="color:#56b6c2;">100</span>)
+    connected_clients.add(queue)
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+            <span style="color:#5c6370;"># Wait for a message from Redis fan-out</span>
+            msg = <span style="color:#c678dd;">await</span> asyncio.wait_for(queue.get(), timeout=<span style="color:#56b6c2;">30</span>)
+            <span style="color:#c678dd;">await</span> websocket.send(msg)
+    <span style="color:#c678dd;">except</span> (asyncio.TimeoutError, ConnectionError):
+        <span style="color:#c678dd;">pass</span>  <span style="color:#5c6370;"># client disconnected or timed out</span>
+    <span style="color:#c678dd;">finally</span>:
+        connected_clients.discard(queue)
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> publisher_example(redis_url: str):
+    <span style="color:#e5c07b;">"""Simulate a microservice publishing an event."""</span>
+    redis = <span style="color:#c678dd;">await</span> aioredis.from_url(redis_url)
+    event = json.dumps({<span style="color:#e5c07b;">"type"</span>: <span style="color:#e5c07b;">"order_shipped"</span>, <span style="color:#e5c07b;">"order_id"</span>: <span style="color:#e5c07b;">"abc123"</span>})
+    <span style="color:#c678dd;">await</span> redis.publish(<span style="color:#e5c07b;">"notifications"</span>, event)
+    <span style="color:#c678dd;">await</span> redis.aclose()
+
+<span style="color:#5c6370;"># Run everything on the same event loop</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    <span style="color:#c678dd;">await</span> asyncio.gather(
+        redis_listener(<span style="color:#e5c07b;">"redis://localhost:6379"</span>),
+        <span style="color:#5c6370;"># websocket_handler(ws) would be added per connection</span>
+    )</code></pre>
+</div>
+
+<hr/>
+
+<h2>关键 asyncio 模式解析</h2>
+
+<div class="diagram-block">asyncio.Queue(maxsize=100)
+  → 背压控制：队列满了就丢弃（慢客户端不拖累快客户端）
+  → 每个客户端独立队列 → 互相隔离
+
+asyncio.wait_for(queue.get(), timeout=30)
+  → 30 秒无消息 → 发 ping 或断开
+  → 避免僵尸连接积累
+
+asyncio.gather(redis_listener, ...)
+  → 并发运行多个协程（不是并行！）
+  → event loop 在 await 点切换</div>
+
+<hr/>
+
+<h2>常见坑 ⚠️</h2>
+
+<p><strong>坑 1：在 async 函数里调用 time.sleep()</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 阻塞整个 event loop！&#10;async def bad():&#10;    time.sleep(1)  # blocks all coroutines&#10;&#10;# ✅&#10;async def good():&#10;    await asyncio.sleep(1)  # yields control">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 阻塞整个 event loop！</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> bad():
+    time.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># blocks all coroutines</span>
+
+<span style="color:#5c6370;"># ✅</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> good():
+    <span style="color:#c678dd;">await</span> asyncio.sleep(<span style="color:#56b6c2;">1</span>)  <span style="color:#5c6370;"># yields control</span></code></pre>
+</div>
+
+<p><strong>坑 2：线程安全问题</strong></p>
+<p>asyncio 不是线程安全的。如果你用 <code>threading</code> 和 <code>asyncio</code> 混用：</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 从线程写 asyncio Queue&#10;queue.put_nowait(item)  # not safe from another thread&#10;&#10;# ✅&#10;loop.call_soon_threadsafe(queue.put_nowait, item)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 从线程写 asyncio Queue</span>
+queue.put_nowait(item)  <span style="color:#5c6370;"># not safe from another thread</span>
+
+<span style="color:#5c6370;"># ✅</span>
+loop.call_soon_threadsafe(queue.put_nowait, item)</code></pre>
+</div>
+
+<hr/>
+
+<h2>性能数字参考</h2>
+
+<table><thead><tr><th>方案</th><th>10K 连接内存</th><th>CPU</th></tr></thead><tbody><tr><td>Thread-per-conn</td><td>~10 GB</td><td>高（上下文切换）</td></tr><tr><td>asyncio</td><td>~50 MB</td><td>低（单线程 I/O）</td></tr><tr><td>asyncio + uvloop</td><td>~50 MB</td><td>更低（C 实现 event loop）</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://aioredis.readthedocs.io/en/latest/examples/pubsub/">aioredis Docs — Pub/Sub</a></li><li><a href="https://docs.python.org/3/library/asyncio-queue.html">asyncio Queues — Python Docs</a></li><li><a href="https://github.com/MagicStack/uvloop">uvloop — Drop-in Faster Event Loop</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>想象一个邮递员（Redis）把信送到大楼前台，前台（asyncio event loop）再把信分发给各个房间（WebSocket 客户端）。线程方案相当于每个房间派一个专职员工等待，很浪费；asyncio 相当于一个前台同时服务所有房间，有信才去敲门。</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-01</span>
     <h1>Wednesday, July 1, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1147,6 +1147,167 @@ add(10): 堆 = [5,5,8,10] → 弹出5 → [5,8,10] → 返回 5</div>
 <h2>🧒 ELI5</h2>
 <p>招聘问题考的不是"你参加了几次面试"，而是"你是那个让整个招聘机器变得更好的人吗？"就像厨师不只是做菜，还要培养下一代大厨——才能让餐厅长期厉害。</p>
 <p>Hiring questions test whether you made the whole hiring machine better, not just whether you interviewed people. Like a chef who also trains the next generation of chefs—that's how the restaurant stays great long-term.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 79</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 79</h1>
+<h2>Retry with Backoff — tenacity, 手动实现 / Manual Implementation</h2>
+<p><strong>Category: Practical Patterns | Week 7</strong></p>
+<p><strong>预计阅读时间 / Est. read time: 2 min</strong></p>
+
+<hr/>
+
+<h2>🌍 真实场景 / Real-World Scenario</h2>
+
+<p>你在做一个调用第三方 API 的服务（支付、邮件、AI 推理接口）。偶发的网络抖动或 429 Rate Limit 会让请求失败，但这不是永久性错误——重试一下就好。问题是：<strong>怎么重试才对？</strong></p>
+
+<p>You're calling third-party APIs (payments, email, AI inference). Flaky networks and 429s cause transient failures—retrying helps, but <em>how</em> you retry matters a lot.</p>
+
+<div class="diagram-block">**错误做法：** 立刻重试 → 打爆对方服务器 → 自己被封</div>
+<p><strong>正确做法：</strong> 指数退避 + 抖动 (Exponential Backoff + Jitter)</p>
+
+<hr/>
+
+<h2>🔧 方案一：手动实现 / Manual Implementation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;import random&#10;import requests&#10;from typing import Callable, Any&#10;&#10;def retry_with_backoff(&#10;    func: Callable,&#10;    max_retries: int = 3,&#10;    base_delay: float = 1.0,&#10;    max_delay: float = 60.0,&#10;    jitter: bool = True,&#10;) -&gt; Any:&#10;    &quot;&quot;&quot;&#10;    Retry func with exponential backoff + optional jitter.&#10;    Raises the last exception if all retries fail.&#10;    &quot;&quot;&quot;&#10;    last_exception = None&#10;    &#10;    for attempt in range(max_retries + 1):&#10;        try:&#10;            return func()&#10;        except (requests.RequestException, TimeoutError) as e:&#10;            last_exception = e&#10;            &#10;            if attempt == max_retries:&#10;                break  # no more retries&#10;            &#10;            # Exponential backoff: 1s, 2s, 4s, 8s...&#10;            delay = min(base_delay * (2 ** attempt), max_delay)&#10;            &#10;            # Add jitter to avoid thundering herd&#10;            if jitter:&#10;                delay *= (0.5 + random.random())  # delay * [0.5, 1.5]&#10;            &#10;            print(f&quot;Attempt {attempt + 1} failed: {e}. Retrying in {delay:.1f}s...&quot;)&#10;            time.sleep(delay)&#10;    &#10;    raise last_exception&#10;&#10;# Usage&#10;def call_payment_api():&#10;    response = requests.post(&quot;https://api.stripe.com/charge&quot;, timeout=5)&#10;    response.raise_for_status()&#10;    return response.json()&#10;&#10;result = retry_with_backoff(call_payment_api, max_retries=3)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> random
+<span style="color:#c678dd;">import</span> requests
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Callable, Any
+
+<span style="color:#c678dd;">def</span> retry_with_backoff(
+    func: Callable,
+    max_retries: int = <span style="color:#56b6c2;">3</span>,
+    base_delay: float = <span style="color:#56b6c2;">1.0</span>,
+    max_delay: float = <span style="color:#56b6c2;">60.0</span>,
+    jitter: bool = <span style="color:#c678dd;">True</span>,
+) -&gt; Any:
+    <span style="color:#e5c07b;">"""
+    Retry func with exponential backoff + optional jitter.
+    Raises the last exception if all retries fail.
+    """</span>
+    last_exception = <span style="color:#c678dd;">None</span>
+    
+    <span style="color:#c678dd;">for</span> attempt <span style="color:#c678dd;">in</span> range(max_retries + <span style="color:#56b6c2;">1</span>):
+        <span style="color:#c678dd;">try</span>:
+            <span style="color:#c678dd;">return</span> func()
+        <span style="color:#c678dd;">except</span> (requests.RequestException, TimeoutError) <span style="color:#c678dd;">as</span> e:
+            last_exception = e
+            
+            <span style="color:#c678dd;">if</span> attempt == max_retries:
+                <span style="color:#c678dd;">break</span>  <span style="color:#5c6370;"># no more retries</span>
+            
+            <span style="color:#5c6370;"># Exponential backoff: 1s, 2s, 4s, 8s...</span>
+            delay = min(base_delay * (<span style="color:#56b6c2;">2</span> ** attempt), max_delay)
+            
+            <span style="color:#5c6370;"># Add jitter to avoid thundering herd</span>
+            <span style="color:#c678dd;">if</span> jitter:
+                delay *= (<span style="color:#56b6c2;">0.5</span> + random.random())  <span style="color:#5c6370;"># delay * [0.5, 1.5]</span>
+            
+            print(f<span style="color:#e5c07b;">"Attempt {attempt + 1} failed: {e}. Retrying in {delay:.1f}s..."</span>)
+            time.sleep(delay)
+    
+    <span style="color:#c678dd;">raise</span> last_exception
+
+<span style="color:#5c6370;"># Usage</span>
+<span style="color:#c678dd;">def</span> call_payment_api():
+    response = requests.post(<span style="color:#e5c07b;">"https://api.stripe.com/charge"</span>, timeout=<span style="color:#56b6c2;">5</span>)
+    response.raise_for_status()
+    <span style="color:#c678dd;">return</span> response.json()
+
+result = retry_with_backoff(call_payment_api, max_retries=<span style="color:#56b6c2;">3</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>🚀 方案二：tenacity（推荐用于生产）/ tenacity (Production Recommended)</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install tenacity&#10;from tenacity import (&#10;    retry,&#10;    stop_after_attempt,&#10;    wait_exponential,&#10;    retry_if_exception_type,&#10;)&#10;import requests&#10;&#10;@retry(&#10;    stop=stop_after_attempt(3),&#10;    wait=wait_exponential(multiplier=1, min=1, max=60),&#10;    retry=retry_if_exception_type(requests.RequestException),&#10;    reraise=True,  # re-raise the last exception on failure&#10;)&#10;def call_openai_api(prompt: str) -&gt; dict:&#10;    response = requests.post(&#10;        &quot;https://api.openai.com/v1/chat/completions&quot;,&#10;        json={&quot;model&quot;: &quot;gpt-4&quot;, &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}]},&#10;        timeout=30,&#10;    )&#10;    response.raise_for_status()&#10;    return response.json()&#10;&#10;# tenacity handles: 1s → 2s → 4s backoff automatically">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install tenacity</span>
+<span style="color:#c678dd;">from</span> tenacity <span style="color:#c678dd;">import</span> (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+)
+<span style="color:#c678dd;">import</span> requests
+
+@retry(
+    stop=stop_after_attempt(<span style="color:#56b6c2;">3</span>),
+    wait=wait_exponential(multiplier=<span style="color:#56b6c2;">1</span>, min=<span style="color:#56b6c2;">1</span>, max=<span style="color:#56b6c2;">60</span>),
+    retry=retry_if_exception_type(requests.RequestException),
+    reraise=<span style="color:#c678dd;">True</span>,  <span style="color:#5c6370;"># re-raise the last exception on failure</span>
+)
+<span style="color:#c678dd;">def</span> call_openai_api(prompt: str) -&gt; dict:
+    response = requests.post(
+        <span style="color:#e5c07b;">"https://api.openai.com/v1/chat/completions"</span>,
+        json={<span style="color:#e5c07b;">"model"</span>: <span style="color:#e5c07b;">"gpt-4"</span>, <span style="color:#e5c07b;">"messages"</span>: [{<span style="color:#e5c07b;">"role"</span>: <span style="color:#e5c07b;">"user"</span>, <span style="color:#e5c07b;">"content"</span>: prompt}]},
+        timeout=<span style="color:#56b6c2;">30</span>,
+    )
+    response.raise_for_status()
+    <span style="color:#c678dd;">return</span> response.json()
+
+<span style="color:#5c6370;"># tenacity handles: 1s → 2s → 4s backoff automatically</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>⚖️ 关键对比 / Key Comparison</h2>
+
+<table><thead><tr><th></th><th>手动实现</th><th>tenacity</th></tr></thead><tbody><tr><td>灵活性</td><td>完全可控</td><td>通过装饰器配置</td></tr><tr><td>可读性</td><td>需要写样板代码</td><td>声明式，一目了然</td></tr><tr><td>功能</td><td>基础</td><td>before/after 钩子、统计、async 支持</td></tr><tr><td>适合场景</td><td>理解原理、极简依赖</td><td>生产代码 ✅</td></tr></tbody></table>
+
+<hr/>
+
+<h2>❌ 别这么做 / What NOT to Do</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 立刻重试，无退避 — 打垮服务器&#10;for i in range(3):&#10;    try:&#10;        result = call_api()&#10;        break&#10;    except Exception:&#10;        pass  # 立刻再试！&#10;&#10;# ❌ 对所有异常都重试 — 包括 400 Bad Request（永远不会成功）&#10;# 只重试瞬态错误（5xx, 429, timeout），不重试 4xx！&#10;&#10;# ✅ 正确：区分可重试 vs 不可重试&#10;RETRYABLE_STATUS = {429, 500, 502, 503, 504}">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 立刻重试，无退避 — 打垮服务器</span>
+<span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">3</span>):
+    <span style="color:#c678dd;">try</span>:
+        result = call_api()
+        <span style="color:#c678dd;">break</span>
+    <span style="color:#c678dd;">except</span> Exception:
+        <span style="color:#c678dd;">pass</span>  <span style="color:#5c6370;"># 立刻再试！</span>
+
+<span style="color:#5c6370;"># ❌ 对所有异常都重试 — 包括 400 Bad Request（永远不会成功）</span>
+<span style="color:#5c6370;"># 只重试瞬态错误（5xx, 429, timeout），不重试 4xx！</span>
+
+<span style="color:#5c6370;"># ✅ 正确：区分可重试 vs 不可重试</span>
+RETRYABLE_STATUS = {<span style="color:#56b6c2;">429</span>, <span style="color:#56b6c2;">500</span>, <span style="color:#56b6c2;">502</span>, <span style="color:#56b6c2;">503</span>, <span style="color:#56b6c2;">504</span>}</code></pre>
+</div>
+
+<hr/>
+
+<h2>🎯 什么时候用 / When to Use</h2>
+
+<p><strong>适合重试的场景：</strong></p>
+<ul><li>网络超时 / 抖动</li><li>HTTP 429 (Rate Limited) — 一定要重试</li><li>HTTP 5xx (Server Error) — 通常可以重试</li></ul>
+
+<p><strong>不适合重试的场景：</strong></p>
+<ul><li>HTTP 4xx (Client Error) — 请求本身有问题，重试没用</li><li>数据库唯一键冲突 — 重复写入会更糟</li><li>幂等性未保证的操作（避免重复扣款！）</li></ul>
+
+<hr/>
+
+<h2>📚 参考资料 / References</h2>
+<ul><li><a href="https://tenacity.readthedocs.io/en/latest/">tenacity docs</a></li><li><a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">AWS: Exponential Backoff and Jitter</a></li><li><a href="https://sre.google/sre-book/handling-overload/">Google SRE Book: Handling Overload</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>服务器忙了，你重试请求——但别立刻一遍遍狂刷，那会让它更忙。就像打电话占线，等 1 秒再打，再占线等 2 秒，再等 4 秒……越等越久，给对方喘息的机会。这就是指数退避。</p>
+<p>When a server is busy, don't hammer it instantly. Like a busy phone line: wait 1s, then 2s, then 4s... Give the server room to breathe. That's exponential backoff.</p>
 
       </div>
     </div>

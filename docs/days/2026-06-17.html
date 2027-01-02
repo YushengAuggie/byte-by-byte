@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-17</span>
     <h1>Wednesday, June 17, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1190,6 +1190,151 @@ Step 2: Pop 1, count=1, k=1 → RETURN 1 ✓</div>
 <p>就像出发旅行前，你要先决定去哪里（目标），再约好大家怎么判断到了（可量化指标），还要说清楚不去哪里（取舍）。否则每个人都在开车，但方向不一样。</p>
 
 <p>Like planning a road trip: first decide where you're going (goal), agree on how you'll know you've arrived (measurable KR), and say clearly where you're NOT going (trade-offs). Otherwise everyone's driving in different directions.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Descriptors: @property 的底层原理</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Descriptors: @property 的底层原理</h1>
+
+<blockquote><strong>Day 68 · Expert Phase · Python Internals · ~2 min read</strong></blockquote>
+
+<hr/>
+
+<h2>场景 / Real Scenario</h2>
+
+<p>你用过 <code>@property</code> 无数次，但它<strong>是什么</strong>？当你写 <code>obj.name</code>，Python 怎么决定是直接返回属性还是调用方法？答案：<strong>Descriptor Protocol（描述符协议）</strong>。</p>
+
+<p>You've used <code>@property</code> many times — but <em>what is it</em>? When you access <code>obj.name</code>, how does Python decide whether to return a value or call a method? The answer: the <strong>Descriptor Protocol</strong>.</p>
+
+<hr/>
+
+<h2>核心概念 / Core Concept</h2>
+
+<p>任何实现了 <code><strong>get</strong></code>, <code><strong>set</strong></code>, <code><strong>delete</strong></code> 之一的类，就是一个 <strong>描述符</strong>。</p>
+<p>Any class implementing <code><strong>get</strong></code>, <code><strong>set</strong></code>, or <code><strong>delete</strong></code> is a <strong>descriptor</strong>.</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# @property 是语法糖，等价于用 property 类（本身就是描述符）&#10;# @property is syntactic sugar for the property class (which IS a descriptor)&#10;&#10;class Celsius:&#10;    def __init__(self):&#10;        self._temp = 0&#10;&#10;    @property&#10;    def temperature(self):&#10;        print(&quot;Getting temperature&quot;)&#10;        return self._temp&#10;&#10;    @temperature.setter&#10;    def temperature(self, value):&#10;        if value &lt; -273.15:&#10;            raise ValueError(&quot;Too cold!&quot;)&#10;        self._temp = value&#10;&#10;c = Celsius()&#10;c.temperature = 25   # calls __set__&#10;print(c.temperature) # calls __get__">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># @property 是语法糖，等价于用 property 类（本身就是描述符）</span>
+<span style="color:#5c6370;"># @property is syntactic sugar for the property class (which IS a descriptor)</span>
+
+<span style="color:#c678dd;">class</span> Celsius:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self._temp = <span style="color:#56b6c2;">0</span>
+
+    @property
+    <span style="color:#c678dd;">def</span> temperature(self):
+        print(<span style="color:#e5c07b;">"Getting temperature"</span>)
+        <span style="color:#c678dd;">return</span> self._temp
+
+    @temperature.setter
+    <span style="color:#c678dd;">def</span> temperature(self, value):
+        <span style="color:#c678dd;">if</span> value &lt; -<span style="color:#56b6c2;">273.15</span>:
+            <span style="color:#c678dd;">raise</span> ValueError(<span style="color:#e5c07b;">"Too cold!"</span>)
+        self._temp = value
+
+c = Celsius()
+c.temperature = <span style="color:#56b6c2;">25</span>   <span style="color:#5c6370;"># calls __set__</span>
+print(c.temperature) <span style="color:#5c6370;"># calls __get__</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>自定义描述符 / Build Your Own Descriptor</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class ValidatedFloat:&#10;    &quot;&quot;&quot;A descriptor that validates float values with min/max bounds.&quot;&quot;&quot;&#10;&#10;    def __init__(self, min_val, max_val):&#10;        self.min_val = min_val&#10;        self.max_val = max_val&#10;        self.name = None  # set by __set_name__&#10;&#10;    def __set_name__(self, owner, name):&#10;        # Called when class is defined — gives descriptor its attribute name&#10;        self.name = name&#10;&#10;    def __get__(self, obj, objtype=None):&#10;        if obj is None:&#10;            return self  # class-level access returns descriptor itself&#10;        return getattr(obj, f&quot;_{self.name}&quot;, None)&#10;&#10;    def __set__(self, obj, value):&#10;        if not self.min_val &lt;= value &lt;= self.max_val:&#10;            raise ValueError(&#10;                f&quot;{self.name} must be between {self.min_val} and {self.max_val}&quot;&#10;            )&#10;        setattr(obj, f&quot;_{self.name}&quot;, value)&#10;&#10;&#10;class Product:&#10;    price = ValidatedFloat(0.0, 99999.99)   # descriptor instance&#10;    rating = ValidatedFloat(0.0, 5.0)&#10;&#10;    def __init__(self, price, rating):&#10;        self.price = price    # triggers ValidatedFloat.__set__&#10;        self.rating = rating&#10;&#10;&#10;p = Product(29.99, 4.5)&#10;print(p.price)    # 29.99 — triggers __get__&#10;p.price = -10     # ValueError: price must be between 0.0 and 99999.99">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> ValidatedFloat:
+    <span style="color:#e5c07b;">"""A descriptor that validates float values with min/max bounds."""</span>
+
+    <span style="color:#c678dd;">def</span> __init__(self, min_val, max_val):
+        self.min_val = min_val
+        self.max_val = max_val
+        self.name = <span style="color:#c678dd;">None</span>  <span style="color:#5c6370;"># set by __set_name__</span>
+
+    <span style="color:#c678dd;">def</span> __set_name__(self, owner, name):
+        <span style="color:#5c6370;"># Called when class is defined — gives descriptor its attribute name</span>
+        self.name = name
+
+    <span style="color:#c678dd;">def</span> __get__(self, obj, objtype=<span style="color:#c678dd;">None</span>):
+        <span style="color:#c678dd;">if</span> obj <span style="color:#c678dd;">is</span> <span style="color:#c678dd;">None</span>:
+            <span style="color:#c678dd;">return</span> self  <span style="color:#5c6370;"># class-level access returns descriptor itself</span>
+        <span style="color:#c678dd;">return</span> getattr(obj, f<span style="color:#e5c07b;">"_{self.name}"</span>, <span style="color:#c678dd;">None</span>)
+
+    <span style="color:#c678dd;">def</span> __set__(self, obj, value):
+        <span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> self.min_val &lt;= value &lt;= self.max_val:
+            <span style="color:#c678dd;">raise</span> ValueError(
+                f<span style="color:#e5c07b;">"{self.name} must be between {self.min_val} and {self.max_val}"</span>
+            )
+        setattr(obj, f<span style="color:#e5c07b;">"_{self.name}"</span>, value)
+
+
+<span style="color:#c678dd;">class</span> Product:
+    price = ValidatedFloat(<span style="color:#56b6c2;">0.0</span>, <span style="color:#56b6c2;">99999.99</span>)   <span style="color:#5c6370;"># descriptor instance</span>
+    rating = ValidatedFloat(<span style="color:#56b6c2;">0.0</span>, <span style="color:#56b6c2;">5.0</span>)
+
+    <span style="color:#c678dd;">def</span> __init__(self, price, rating):
+        self.price = price    <span style="color:#5c6370;"># triggers ValidatedFloat.__set__</span>
+        self.rating = rating
+
+
+p = Product(<span style="color:#56b6c2;">29.99</span>, <span style="color:#56b6c2;">4.5</span>)
+print(p.price)    <span style="color:#5c6370;"># 29.99 — triggers __get__</span>
+p.price = -<span style="color:#56b6c2;">10</span>     <span style="color:#5c6370;"># ValueError: price must be between 0.0 and 99999.99</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>工作原理 / How It Works</h2>
+
+<div class="diagram-block">obj.attr 的查找顺序 (attribute lookup order):
+1. type(obj).__mro__ 中找 attr → 如果是 data descriptor → 优先返回
+2. obj.__dict__ 中找 attr → 返回
+3. type(obj).__mro__ 中找 attr → 如果是 non-data descriptor → 返回
+4. AttributeError
+
+Data Descriptor = 同时有 __get__ + __set__ (e.g., property, ValidatedFloat)
+Non-data Descriptor = 只有 __get__ (e.g., functions/methods)</div>
+
+<p>这就是为什么 <code>@property</code> 能<strong>覆盖</strong> instance dict — 它是 data descriptor，优先级更高。</p>
+<p>This is why <code>@property</code> overrides instance dict — it's a data descriptor with higher priority.</p>
+
+<hr/>
+
+<h2>@property vs 描述符对比 / When to Use Which</h2>
+
+<table><thead><tr><th></th><th><code>@property</code></th><th>Custom Descriptor</th></tr></thead><tbody><tr><td>适用场景</td><td>单个类的属性验证/计算</td><td>多个类复用同一验证逻辑</td></tr><tr><td>代码位置</td><td>在类内部</td><td>在类外部，可复用</td></tr><tr><td>例子</td><td><code>temperature</code> getter/setter</td><td><code>ValidatedFloat</code> 跨类复用</td></tr></tbody></table>
+
+<div class="diagram-block">**规则:** 逻辑只在一个类用 → `@property`；多个类复用 → 自定义描述符。</div>
+
+<hr/>
+
+<h2>实际应用 / Real-World Uses</h2>
+
+<ul><li><strong>Django ORM Fields:</strong> <code>CharField</code>, <code>IntegerField</code> 都是描述符</li><li><strong>SQLAlchemy:</strong> Column 映射通过描述符协议实现</li><li><strong>dataclasses with validation:</strong> <code><strong>post_init</strong></code> + property 组合</li></ul>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://docs.python.org/3/howto/descriptor.html">Python Docs: Descriptor HowTo Guide</a></li><li><a href="https://www.oreilly.com/library/view/fluent-python-2nd/9781492056348/">Fluent Python Ch.23 — Descriptors</a></li><li><a href="https://realpython.com/python-descriptors/">Real Python: Python Descriptors</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>普通属性就像一个盒子，你往里放东西，拿出来就是原样。描述符就像一个有内置规则的盒子：放进去时会检查，拿出来时会加工。<code>@property</code> 就是 Python 自带的最常用描述符盒子。</p>
+
+<p>A normal attribute is like a plain box — put something in, get the same thing out. A descriptor is a box with built-in rules: it checks when you put things in and transforms when you take them out. <code>@property</code> is just Python's most popular pre-made descriptor box.</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-09-11</span>
     <h1>Friday, September 11, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1114,6 +1114,154 @@ Result: "bab"</div>
 <h2>🧒 ELI5</h2>
 <p>如果你要重建乐高城，最怕的是没有"城建完了"的标准。聪明的做法是先定好"哪几栋楼建好了就算第一期完成"，再设个"旧城墙拆掉的日期"，不然大家都不搬新家。</p>
 <p>Building a new city from scratch is hard when "done" is undefined. Smart engineers define what v1 looks like, announce when the old city gets torn down, and don't try to build everything at once.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Frontend — Day 132</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Frontend — Day 132</h1>
+<h2>React 18 并发特性实战：useTransition &amp; useDeferredValue</h2>
+<p><strong>React 18 Concurrency in Practice: useTransition &amp; useDeferredValue</strong></p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在做一个 dashboard，有一个搜索框，用户每次输入都会触发一个昂贵的列表过滤（1000+ 条记录）。输入卡顿，用户体验差。</p>
+
+<p>You're building a dashboard with a search input that filters 1000+ records on every keystroke. It feels laggy.</p>
+
+<hr/>
+
+<h2>核心概念 / Core Concept</h2>
+
+<p>React 18 引入了<strong>并发渲染</strong>：不是所有更新都一样紧急。</p>
+
+<ul><li><code>useTransition</code> — 把状态更新标记为"非紧急"（用户操作 &gt; 过滤计算）</li><li><code>useDeferredValue</code> — 把一个值标记为"可以延迟同步"</li></ul>
+
+<hr/>
+
+<h2>代码示例 / Code Example</h2>
+
+<h3>❌ 没有并发优化（卡顿）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="function SearchList() {&#10;  const [query, setQuery] = useState('');&#10;  const results = filterItems(query); // runs sync on every keystroke&#10;&#10;  return (&#10;    &lt;&gt;&#10;      &lt;input value={query} onChange={e =&gt; setQuery(e.target.value)} /&gt;&#10;      &lt;ItemList items={results} /&gt;&#10;    &lt;/&gt;&#10;  );&#10;}">Copy</button>
+  <pre><code class="language-tsx">function SearchList() {
+  const [query, setQuery] = useState('');
+  const results = filterItems(query); // runs sync on every keystroke
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={e =&gt; setQuery(e.target.value)} /&gt;
+      &lt;ItemList items={results} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+</div>
+
+<h3>✅ 用 useTransition（输入流畅，列表延迟更新）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import { useState, useTransition } from 'react';&#10;&#10;function SearchList() {&#10;  const [query, setQuery] = useState('');&#10;  const [filteredQuery, setFilteredQuery] = useState('');&#10;  const [isPending, startTransition] = useTransition();&#10;&#10;  function handleChange(e: React.ChangeEvent&lt;HTMLInputElement&gt;) {&#10;    const val = e.target.value;&#10;    setQuery(val); // urgent: update input immediately&#10;    startTransition(() =&gt; {&#10;      setFilteredQuery(val); // non-urgent: defer the expensive filter&#10;    });&#10;  }&#10;&#10;  const results = filterItems(filteredQuery);&#10;&#10;  return (&#10;    &lt;&gt;&#10;      &lt;input value={query} onChange={handleChange} /&gt;&#10;      {isPending &amp;&amp; &lt;span&gt;Filtering...&lt;/span&gt;}&#10;      &lt;ItemList items={results} /&gt;&#10;    &lt;/&gt;&#10;  );&#10;}">Copy</button>
+  <pre><code class="language-tsx">import { useState, useTransition } from 'react';
+
+function SearchList() {
+  const [query, setQuery] = useState('');
+  const [filteredQuery, setFilteredQuery] = useState('');
+  const [isPending, startTransition] = useTransition();
+
+  function handleChange(e: React.ChangeEvent&lt;HTMLInputElement&gt;) {
+    const val = e.target.value;
+    setQuery(val); // urgent: update input immediately
+    startTransition(() =&gt; {
+      setFilteredQuery(val); // non-urgent: defer the expensive filter
+    });
+  }
+
+  const results = filterItems(filteredQuery);
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={handleChange} /&gt;
+      {isPending &amp;&amp; &lt;span&gt;Filtering...&lt;/span&gt;}
+      &lt;ItemList items={results} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+</div>
+
+<h3>✅ 用 useDeferredValue（更简洁，适合外部值）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import { useState, useDeferredValue } from 'react';&#10;&#10;function SearchList() {&#10;  const [query, setQuery] = useState('');&#10;  const deferredQuery = useDeferredValue(query);&#10;&#10;  const results = filterItems(deferredQuery); // uses stale value until idle&#10;&#10;  return (&#10;    &lt;&gt;&#10;      &lt;input value={query} onChange={e =&gt; setQuery(e.target.value)} /&gt;&#10;      &lt;ItemList items={results} /&gt;&#10;    &lt;/&gt;&#10;  );&#10;}">Copy</button>
+  <pre><code class="language-tsx">import { useState, useDeferredValue } from 'react';
+
+function SearchList() {
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+
+  const results = filterItems(deferredQuery); // uses stale value until idle
+
+  return (
+    &lt;&gt;
+      &lt;input value={query} onChange={e =&gt; setQuery(e.target.value)} /&gt;
+      &lt;ItemList items={results} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+</div>
+
+<hr/>
+
+<h2>猜猜输出 / Quiz — What happens?</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="const [val, setVal] = useState('');&#10;const deferred = useDeferredValue(val);&#10;&#10;// User types &quot;a&quot;, then &quot;ab&quot; rapidly.&#10;// What does &lt;HeavyComponent query={deferred} /&gt; receive during typing?">Copy</button>
+  <pre><code class="language-tsx">const [val, setVal] = useState('');
+const deferred = useDeferredValue(val);
+
+// User types "a", then "ab" rapidly.
+// What does &lt;HeavyComponent query={deferred} /&gt; receive during typing?</code></pre>
+</div>
+
+<p>A) <code>"a"</code> then <code>"ab"</code> immediately  </p>
+<p>B) Possibly <code>""</code> then <code>"ab"</code> (skips <code>"a"</code>)  </p>
+<p>C) Always the same as <code>val</code>  </p>
+<p>D) Throws an error  </p>
+
+<p><strong>Answer: B</strong> — React may skip intermediate values if the UI is busy. The component receives whatever the scheduler decides is the "latest idle" value.</p>
+
+<hr/>
+
+<h2>useTransition vs useDeferredValue — 何时用哪个？</h2>
+
+<table><thead><tr><th></th><th>useTransition</th><th>useDeferredValue</th></tr></thead><tbody><tr><td>控制点</td><td>你控制 state setter</td><td>你只有一个值（来自 props 或外部）</td></tr><tr><td>isPending</td><td>✅ 有</td><td>❌ 没有</td></tr><tr><td>适合场景</td><td>自己的 state transition</td><td>接收外部 prop 并需要延迟</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📝 Quiz</h2>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="{&quot;question&quot;:&quot;Which React 18 hook gives you an `isPending` boolean to show a loading indicator during a non-urgent update?&quot;,&quot;options&quot;:[&quot;useDeferredValue&quot;,&quot;useTransition&quot;,&quot;useOptimistic&quot;,&quot;useSyncExternalStore&quot;],&quot;correct_index&quot;:1}">Copy</button>
+  <pre><code class="language-json">{<span style="color:#56b6c2;">"question"</span>:"Which React <span style="color:#56b6c2;">18</span> hook gives you an `isPending` boolean to show a loading indicator during a non-urgent update?",<span style="color:#56b6c2;">"options"</span>:["useDeferredValue","useTransition","useOptimistic","useSyncExternalStore"],<span style="color:#56b6c2;">"correct_index"</span>:<span style="color:#56b6c2;">1</span>}</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://react.dev/reference/react/useTransition</li><li>https://react.dev/reference/react/useDeferredValue</li><li>https://react.dev/blog/2022/03/29/react-v18#new-feature-transitions</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>就像餐厅服务员：先响应客人点菜（紧急），后端整理桌面（不紧急）。<code>useTransition</code> 让 React 先响应用户输入，再处理慢的计算。</p>
+<p>Like a waiter who takes your order first (urgent) before clearing other tables (less urgent). <code>useTransition</code> tells React which updates are most important.</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-05-27</span>
     <h1>Wednesday, May 27, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1168,6 +1168,141 @@ Result: 1→1→2→3→4→4→5→6 ✅</div>
 <p>两个工程师争架构，就像两个厨师争怎么做汤。聪明的做法不是谁嗓门大谁赢，而是：先尝对方的汤，找到好的部分，然后提议合并两个食谱里最好的地方，最后把这个"最终食谱"写下来，下次就不用再争了。</p>
 
 <p><em>Two engineers arguing about architecture is like two chefs arguing about a recipe. The smart move: taste each other's soup first, find the good parts, propose combining the best of both, then write down the final recipe so you never have to argue about it again.</em></p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — concurrent.futures: ThreadPool vs ProcessPool</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — concurrent.futures: ThreadPool vs ProcessPool</h1>
+<p><em>Day 52 · Expert Phase · Week 2 Concurrency · ~2 min read</em></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你需要并发处理 100 个任务 — 可能是爬取 100 个网页，或者并行处理 100 个图片。Python 给了你两个工具：<code>ThreadPoolExecutor</code> 和 <code>ProcessPoolExecutor</code>。选错了，要么没效果，要么程序崩溃。</p>
+
+<p><em>You need to run 100 tasks concurrently — maybe scraping 100 URLs, or processing 100 images. Python offers two tools: <code>ThreadPoolExecutor</code> and <code>ProcessPoolExecutor</code>. Pick wrong and you either get no speedup or a crash.</em></p>
+
+<hr/>
+
+<h2>核心区别 / Core Difference</h2>
+
+<div class="diagram-block">ThreadPoolExecutor          ProcessPoolExecutor
+───────────────────         ──────────────────────
+同一个进程，多个线程          多个进程，各自独立
+受 GIL 限制                  绕过 GIL
+适合 I/O 密集型               适合 CPU 密集型
+内存共享（注意竞争）           内存隔离（需序列化传输）
+启动快                        启动慢（fork overhead）</div>
+
+<hr/>
+
+<h2>代码对比 / Code Comparison</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed&#10;import time&#10;import requests&#10;&#10;# ─── I/O Bound: Use ThreadPoolExecutor ───&#10;# Fetching URLs — most time is waiting for network&#10;def fetch_url(url: str) -&gt; str:&#10;    response = requests.get(url, timeout=5)&#10;    return f&quot;{url}: {response.status_code}&quot;&#10;&#10;urls = [&quot;https://httpbin.org/delay/1&quot;] * 10&#10;&#10;# Sequential: ~10s&#10;# Threaded: ~1s (all wait in parallel)&#10;with ThreadPoolExecutor(max_workers=10) as executor:&#10;    futures = [executor.submit(fetch_url, url) for url in urls]&#10;    for future in as_completed(futures):&#10;        print(future.result())&#10;&#10;# ─── CPU Bound: Use ProcessPoolExecutor ───&#10;# Number crunching — GIL blocks threads from real parallelism&#10;def compute_heavy(n: int) -&gt; int:&#10;    # Simulate CPU work: count primes up to n&#10;    return sum(1 for i in range(2, n) if all(i % j != 0 for j in range(2, i)))&#10;&#10;numbers = [50000] * 8&#10;&#10;# Threads: no speedup (GIL)&#10;# Processes: near-linear speedup with CPU cores&#10;with ProcessPoolExecutor(max_workers=4) as executor:&#10;    results = list(executor.map(compute_heavy, numbers))&#10;    print(f&quot;Results: {results}&quot;)&#10;&#10;# ─── map() vs submit() ───&#10;# map(): simpler, blocks until all done, results in order&#10;results = list(executor.map(compute_heavy, numbers))&#10;&#10;# submit(): more control, get results as they complete&#10;futures = {executor.submit(compute_heavy, n): n for n in numbers}&#10;for future in as_completed(futures):&#10;    n = futures[future]&#10;    print(f&quot;compute_heavy({n}) = {future.result()}&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ThreadPoolExecutor, ProcessPoolExecutor, as_completed
+<span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> requests
+
+<span style="color:#5c6370;"># ─── I/O Bound: Use ThreadPoolExecutor ───</span>
+<span style="color:#5c6370;"># Fetching URLs — most time is waiting for network</span>
+<span style="color:#c678dd;">def</span> fetch_url(url: str) -&gt; str:
+    response = requests.get(url, timeout=<span style="color:#56b6c2;">5</span>)
+    <span style="color:#c678dd;">return</span> f<span style="color:#e5c07b;">"{url}: {response.status_code}"</span>
+
+urls = [<span style="color:#e5c07b;">"https://httpbin.org/delay/1"</span>] * <span style="color:#56b6c2;">10</span>
+
+<span style="color:#5c6370;"># Sequential: ~10s</span>
+<span style="color:#5c6370;"># Threaded: ~1s (all wait in parallel)</span>
+<span style="color:#c678dd;">with</span> ThreadPoolExecutor(max_workers=<span style="color:#56b6c2;">10</span>) <span style="color:#c678dd;">as</span> executor:
+    futures = [executor.submit(fetch_url, url) <span style="color:#c678dd;">for</span> url <span style="color:#c678dd;">in</span> urls]
+    <span style="color:#c678dd;">for</span> future <span style="color:#c678dd;">in</span> as_completed(futures):
+        print(future.result())
+
+<span style="color:#5c6370;"># ─── CPU Bound: Use ProcessPoolExecutor ───</span>
+<span style="color:#5c6370;"># Number crunching — GIL blocks threads from real parallelism</span>
+<span style="color:#c678dd;">def</span> compute_heavy(n: int) -&gt; int:
+    <span style="color:#5c6370;"># Simulate CPU work: count primes up to n</span>
+    <span style="color:#c678dd;">return</span> sum(<span style="color:#56b6c2;">1</span> <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">2</span>, n) <span style="color:#c678dd;">if</span> all(i % j != <span style="color:#56b6c2;">0</span> <span style="color:#c678dd;">for</span> j <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">2</span>, i)))
+
+numbers = [<span style="color:#56b6c2;">50000</span>] * <span style="color:#56b6c2;">8</span>
+
+<span style="color:#5c6370;"># Threads: no speedup (GIL)</span>
+<span style="color:#5c6370;"># Processes: near-linear speedup with CPU cores</span>
+<span style="color:#c678dd;">with</span> ProcessPoolExecutor(max_workers=<span style="color:#56b6c2;">4</span>) <span style="color:#c678dd;">as</span> executor:
+    results = list(executor.map(compute_heavy, numbers))
+    print(f<span style="color:#e5c07b;">"Results: {results}"</span>)
+
+<span style="color:#5c6370;"># ─── map() vs submit() ───</span>
+<span style="color:#5c6370;"># map(): simpler, blocks until all done, results in order</span>
+results = list(executor.map(compute_heavy, numbers))
+
+<span style="color:#5c6370;"># submit(): more control, get results as they complete</span>
+futures = {executor.submit(compute_heavy, n): n <span style="color:#c678dd;">for</span> n <span style="color:#c678dd;">in</span> numbers}
+<span style="color:#c678dd;">for</span> future <span style="color:#c678dd;">in</span> as_completed(futures):
+    n = futures[future]
+    print(f<span style="color:#e5c07b;">"compute_heavy({n}) = {future.result()}"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>实际决策框架 / Decision Framework</h2>
+
+<div class="diagram-block">任务类型判断:
+├── 等网络/文件/数据库响应? → ThreadPoolExecutor
+│   ├── max_workers: 10-50 (I/O 等待时间越长，可以更多)
+│   └── 例: requests, boto3, sqlalchemy queries
+│
+└── 计算密集型 (数学/图像处理/解析)? → ProcessPoolExecutor
+    ├── max_workers: os.cpu_count() 或更少
+    ├── 注意: 传入参数必须可 pickle（不能是 lambda、本地函数）
+    └── 例: PIL image processing, numpy heavy math, parsing</div>
+
+<p><strong>常见陷阱：</strong></p>
+
+<p>❌ 对 CPU 密集任务用 ThreadPoolExecutor → GIL 导致完全没有加速</p>
+<p>❌ ProcessPoolExecutor 传入不可序列化对象 → <code>PicklingError</code></p>
+<p>❌ 忘记处理 <code>future.exception()</code> → 静默失败</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ✅ Always handle exceptions&#10;for future in as_completed(futures):&#10;    try:&#10;        result = future.result()&#10;    except Exception as e:&#10;        print(f&quot;Task failed: {e}&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ✅ Always handle exceptions</span>
+<span style="color:#c678dd;">for</span> future <span style="color:#c678dd;">in</span> as_completed(futures):
+    <span style="color:#c678dd;">try</span>:
+        result = future.result()
+    <span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+        print(f<span style="color:#e5c07b;">"Task failed: {e}"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>与前几天的关联 / Connection to Previous Days</h2>
+
+<table><thead><tr><th>Day</th><th>主题</th><th>关系</th></tr></thead><tbody><tr><td>Day 50</td><td>threading — GIL, Lock</td><td>concurrent.futures 的 Thread 底层是 threading</td></tr><tr><td>Day 51</td><td>multiprocessing</td><td>concurrent.futures Process 底层是 multiprocessing</td></tr><tr><td>Day 52 (今天)</td><td>concurrent.futures</td><td>高层抽象，两者统一接口</td></tr><tr><td>下一步</td><td>asyncio</td><td>单线程并发，另一条路</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 参考资料 / References</h2>
+
+<ul><li><a href="https://docs.python.org/3/library/concurrent.futures.html">Python docs — concurrent.futures</a></li><li><a href="https://realpython.com/python-concurrency/">Real Python — ThreadPoolExecutor tutorial</a></li><li><a href="https://dabeaz.com/python/GIL.pdf">Python GIL explained — David Beazley</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>ThreadPool 像一个餐厅服务员团队：多个服务员同时服务多桌，大部分时间都在等客人点单（I/O等待），所以多人有用。ProcessPool 像开了多个独立的餐厅分店：每家店完全独立运营，适合每家店都需要大量准备工作（CPU计算）的情况。</p>
+
+<p><em>ThreadPool is like a restaurant with multiple waiters: they serve multiple tables at once, spending most time waiting for customers (I/O). ProcessPool is like opening multiple independent restaurant locations: each runs completely independently, good when each needs heavy prep work (CPU computation).</em></p>
 
       </div>
     </div>

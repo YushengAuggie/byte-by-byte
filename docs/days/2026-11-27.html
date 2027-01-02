@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-27</span>
     <h1>Friday, November 27, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1137,6 +1137,205 @@ i=4: i(4) &gt; max_reach(3) → 返回 False ✅</div>
 
 <h2>🧒 ELI5</h2>
 <p>如果你不小心打破了家里的花瓶，第一时间告诉爸妈（附带"我打算用零花钱赔一个新的"的方案），比等他们自己发现要好 100 倍。工作也一样——早说、带方案，是成熟的标志。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 159 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 159 (Synthesis)</h1>
+<p><strong>主题 / Topic:</strong> Python 底层串讲：从 GIL 到 asyncio 到内存——用一个并发服务器把所有碎片拼起来</p>
+
+<hr/>
+
+<h2>场景：你被要求用纯 Python 写一个高并发 HTTP 服务器</h2>
+
+<p>这是一道经典面试问题，也是把我们学过的 Python 内功串起来的绝佳场景。</p>
+
+<hr/>
+
+<h2>知识图谱回顾</h2>
+
+<div class="diagram-block">我们学过的 Python 并发工具：
+                    
+  threading ──────────────┐
+  (Day 1, GIL-bound)      │
+                           ▼
+  multiprocessing ────── 什么时候用哪个？
+  (Day 2, CPU-bound)      │
+                           ▼
+  asyncio ──────────────── 底层：单线程 event loop
+  (Day 3-4, I/O-bound)    │
+                           ▼
+  concurrent.futures ───── 统一接口（Thread/ProcessPool）
+  (Day 7)                 </div>
+
+<p><strong>今天的问题：写一个能处理 10,000 并发连接的 HTTP 服务器</strong></p>
+
+<hr/>
+
+<h2>三种实现，三种权衡</h2>
+
+<h3>实现 1：threading（❌ 不适合）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import threading, socket&#10;&#10;def handle_client(conn):&#10;    data = conn.recv(1024)&#10;    conn.send(b&quot;HTTP/1.1 200 OK\r\n\r\nHello&quot;)&#10;    conn.close()&#10;&#10;server = socket.socket()&#10;server.bind(('', 8080))&#10;server.listen()&#10;&#10;while True:&#10;    conn, _ = server.accept()&#10;    t = threading.Thread(target=handle_client, args=(conn,))&#10;    t.start()&#10;    # 10,000 个连接 = 10,000 个线程 = 崩溃 💥&#10;    # 每个线程 ~8MB stack → 80GB RAM...">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> threading, socket
+
+<span style="color:#c678dd;">def</span> handle_client(conn):
+    data = conn.recv(<span style="color:#56b6c2;">1024</span>)
+    conn.send(b<span style="color:#e5c07b;">"HTTP/1.1 200 OK\r\n\r\nHello"</span>)
+    conn.close()
+
+server = socket.socket()
+server.bind((<span style="color:#e5c07b;">''</span>, <span style="color:#56b6c2;">8080</span>))
+server.listen()
+
+<span style="color:#c678dd;">while</span> <span style="color:#c678dd;">True</span>:
+    conn, _ = server.accept()
+    t = threading.Thread(target=handle_client, args=(conn,))
+    t.start()
+    <span style="color:#5c6370;"># 10,000 个连接 = 10,000 个线程 = 崩溃 💥</span>
+    <span style="color:#5c6370;"># 每个线程 ~8MB stack → 80GB RAM...</span></code></pre>
+</div>
+
+<p><strong>GIL 复习：</strong> I/O 时会释放 GIL，所以线程在 I/O 密集型场景下"能用"——但内存是致命的。</p>
+
+<hr/>
+
+<h3>实现 2：asyncio（✅ 正确选择）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;&#10;async def handle_client(reader, writer):&#10;    data = await reader.read(1024)          # 非阻塞 I/O，让出 event loop&#10;    writer.write(b&quot;HTTP/1.1 200 OK\r\n\r\nHello&quot;)&#10;    await writer.drain()                    # 等待缓冲区清空&#10;    writer.close()&#10;&#10;async def main():&#10;    server = await asyncio.start_server(handle_client, '0.0.0.0', 8080)&#10;    async with server:&#10;        await server.serve_forever()&#10;&#10;asyncio.run(main())&#10;# 10,000 个连接 → 10,000 个 coroutine（每个仅几 KB）✅">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> handle_client(reader, writer):
+    data = <span style="color:#c678dd;">await</span> reader.read(<span style="color:#56b6c2;">1024</span>)          <span style="color:#5c6370;"># 非阻塞 I/O，让出 event loop</span>
+    writer.write(b<span style="color:#e5c07b;">"HTTP/1.1 200 OK\r\n\r\nHello"</span>)
+    <span style="color:#c678dd;">await</span> writer.drain()                    <span style="color:#5c6370;"># 等待缓冲区清空</span>
+    writer.close()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> main():
+    server = <span style="color:#c678dd;">await</span> asyncio.start_server(handle_client, <span style="color:#e5c07b;">'0.0.0.0'</span>, <span style="color:#56b6c2;">8080</span>)
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> server:
+        <span style="color:#c678dd;">await</span> server.serve_forever()
+
+asyncio.run(main())
+<span style="color:#5c6370;"># 10,000 个连接 → 10,000 个 coroutine（每个仅几 KB）✅</span></code></pre>
+</div>
+
+<p><strong>核心洞察 / Key Insight:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="线程模型：一个连接 = 一个线程（系统资源）&#10;协程模型：一个连接 = 一个协程（Python 对象，~2KB）">Copy</button>
+  <pre><code class="language-text">线程模型：一个连接 = 一个线程（系统资源）
+协程模型：一个连接 = 一个协程（Python 对象，~2KB）</code></pre>
+</div>
+
+<hr/>
+
+<h3>实现 3：混合模式（CPU 密集型任务怎么办？）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import asyncio&#10;from concurrent.futures import ProcessPoolExecutor&#10;&#10;executor = ProcessPoolExecutor(max_workers=4)  # CPU 核心数&#10;&#10;async def handle_request(reader, writer):&#10;    data = await reader.read(1024)&#10;    &#10;    if b&quot;compress&quot; in data:&#10;        # CPU 密集型：丢到进程池，不阻塞 event loop&#10;        loop = asyncio.get_event_loop()&#10;        result = await loop.run_in_executor(executor, compress_data, data)&#10;    else:&#10;        result = b&quot;HTTP/1.1 200 OK\r\n\r\nHello&quot;&#10;    &#10;    writer.write(result)&#10;    await writer.drain()">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> asyncio
+<span style="color:#c678dd;">from</span> concurrent.futures <span style="color:#c678dd;">import</span> ProcessPoolExecutor
+
+executor = ProcessPoolExecutor(max_workers=<span style="color:#56b6c2;">4</span>)  <span style="color:#5c6370;"># CPU 核心数</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> handle_request(reader, writer):
+    data = <span style="color:#c678dd;">await</span> reader.read(<span style="color:#56b6c2;">1024</span>)
+    
+    <span style="color:#c678dd;">if</span> b<span style="color:#e5c07b;">"compress"</span> <span style="color:#c678dd;">in</span> data:
+        <span style="color:#5c6370;"># CPU 密集型：丢到进程池，不阻塞 event loop</span>
+        loop = asyncio.get_event_loop()
+        result = <span style="color:#c678dd;">await</span> loop.run_in_executor(executor, compress_data, data)
+    <span style="color:#c678dd;">else</span>:
+        result = b<span style="color:#e5c07b;">"HTTP/1.1 200 OK\r\n\r\nHello"</span>
+    
+    writer.write(result)
+    <span style="color:#c678dd;">await</span> writer.drain()</code></pre>
+</div>
+
+<hr/>
+
+<h2>内存模型串讲</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import tracemalloc, asyncio&#10;&#10;tracemalloc.start()&#10;&#10;async def coroutine_overhead():&#10;    &quot;&quot;&quot;测量协程的内存开销&quot;&quot;&quot;&#10;    tasks = [asyncio.create_task(asyncio.sleep(1)) for _ in range(10000)]&#10;    snapshot = tracemalloc.take_snapshot()&#10;    top = snapshot.statistics('lineno')&#10;    print(f&quot;Top memory: {top[0].size / 1024:.1f} KB for 10K tasks&quot;)&#10;    for t in tasks:&#10;        t.cancel()&#10;&#10;asyncio.run(coroutine_overhead())&#10;# 输出约：~5MB for 10K tasks（每个协程 ~500 bytes）">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> tracemalloc, asyncio
+
+tracemalloc.start()
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> coroutine_overhead():
+    <span style="color:#e5c07b;">"""测量协程的内存开销"""</span>
+    tasks = [asyncio.create_task(asyncio.sleep(<span style="color:#56b6c2;">1</span>)) <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">10000</span>)]
+    snapshot = tracemalloc.take_snapshot()
+    top = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+    print(f<span style="color:#e5c07b;">"Top memory: {top[0].size / 1024:.1f} KB for 10K tasks"</span>)
+    <span style="color:#c678dd;">for</span> t <span style="color:#c678dd;">in</span> tasks:
+        t.cancel()
+
+asyncio.run(coroutine_overhead())
+<span style="color:#5c6370;"># 输出约：~5MB for 10K tasks（每个协程 ~500 bytes）</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>生产级注意事项</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 1. Graceful shutdown（我们学过的 Signal handling）&#10;import signal&#10;&#10;def shutdown():&#10;    loop.stop()&#10;&#10;loop = asyncio.get_event_loop()&#10;loop.add_signal_handler(signal.SIGTERM, shutdown)&#10;&#10;# 2. Connection limiting（Semaphore pattern）&#10;semaphore = asyncio.Semaphore(1000)  # 最多 1000 并发&#10;&#10;async def limited_handler(reader, writer):&#10;    async with semaphore:&#10;        await handle_client(reader, writer)&#10;&#10;# 3. 超时保护&#10;async def handle_with_timeout(reader, writer):&#10;    try:&#10;        await asyncio.wait_for(handle_client(reader, writer), timeout=30.0)&#10;    except asyncio.TimeoutError:&#10;        writer.close()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 1. Graceful shutdown（我们学过的 Signal handling）</span>
+<span style="color:#c678dd;">import</span> signal
+
+<span style="color:#c678dd;">def</span> shutdown():
+    loop.stop()
+
+loop = asyncio.get_event_loop()
+loop.add_signal_handler(signal.SIGTERM, shutdown)
+
+<span style="color:#5c6370;"># 2. Connection limiting（Semaphore pattern）</span>
+semaphore = asyncio.Semaphore(<span style="color:#56b6c2;">1000</span>)  <span style="color:#5c6370;"># 最多 1000 并发</span>
+
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> limited_handler(reader, writer):
+    <span style="color:#c678dd;">async</span> <span style="color:#c678dd;">with</span> semaphore:
+        <span style="color:#c678dd;">await</span> handle_client(reader, writer)
+
+<span style="color:#5c6370;"># 3. 超时保护</span>
+<span style="color:#c678dd;">async</span> <span style="color:#c678dd;">def</span> handle_with_timeout(reader, writer):
+    <span style="color:#c678dd;">try</span>:
+        <span style="color:#c678dd;">await</span> asyncio.wait_for(handle_client(reader, writer), timeout=<span style="color:#56b6c2;">30.0</span>)
+    <span style="color:#c678dd;">except</span> asyncio.TimeoutError:
+        writer.close()</code></pre>
+</div>
+
+<hr/>
+
+<h2>决策树 / When to Use What</h2>
+
+<div class="diagram-block">任务类型？
+├── I/O 密集（网络/文件/DB）
+│   ├── 高并发 (&gt;1000) → asyncio ✅
+│   └── 低并发，代码简单 → threading ✅
+├── CPU 密集（数学/压缩/加密）
+│   └── multiprocessing / ProcessPoolExecutor ✅
+└── 两者混合
+    └── asyncio + run_in_executor ✅</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.python.org/3/library/asyncio.html</li><li>https://realpython.com/async-io-python/</li><li>https://docs.python.org/3/library/concurrent.futures.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>想象一个服务员（单线程 asyncio）vs. 10,000 个服务员（线程）。一个超级服务员记住所有桌子在等什么，趁等厨房的时间去服务其他桌——效率远高于雇 10,000 个服务员（工资/内存太高）。这就是 async 的核心思想。</p>
 
       </div>
     </div>

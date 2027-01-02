@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-23</span>
     <h1>Tuesday, June 23, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1166,6 +1166,172 @@ startsWith("ap"):
 <p>招聘就像选队友打游戏：你不只是要赢一把，你要建立一套「怎么选队友」的标准，让每次选人都更靠谱。</p>
 
 <p>Hiring is like picking teammates for a game. You don't just want to win one round — you want to build a system for choosing well every time.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 23</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 23</h1>
+
+<p><strong>Import System — How Python Finds and Loads Modules</strong></p>
+<p><strong>Python 导入系统 — 模块是怎么被找到和加载的</strong></p>
+
+<hr/>
+
+<h2>🌐 真实场景 / Real-World Scenario</h2>
+
+<p>你在做一个大型 Python 项目，遇到过这些问题吗？</p>
+<ul><li><code>ImportError: No module named 'mypackage'</code> — 明明安装了！</li><li>循环导入 (<code>circular import</code>) 导致程序崩溃</li><li>同名模块冲突，不知道 import 了哪个</li></ul>
+
+<p>要解决这些问题，必须理解 Python 的<strong>导入机制</strong>。</p>
+
+<p>Ever hit <code>ImportError</code> on something you're sure is installed? Or a circular import that crashes at startup? Understanding Python's import system demystifies all of this.</p>
+
+<hr/>
+
+<h2>🔍 Python 怎么找模块 / How Python Finds Modules</h2>
+
+<p>当你写 <code>import foo</code>，Python 按顺序查找：</p>
+
+<div class="diagram-block">1. sys.modules (缓存) → 已经 import 过？直接返回
+2. built-in modules  → math, os, sys...
+3. frozen modules    → 编译进 Python 解释器的
+4. sys.path          → 一个目录列表，逐一搜索</div>
+
+<p><strong>查看 sys.path:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;print(sys.path)&#10;# ['', '/usr/lib/python3.11', '/usr/local/lib/python3.11/site-packages', ...]&#10;# '' = 当前工作目录">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+print(sys.path)
+<span style="color:#5c6370;"># ['', '/usr/lib/python3.11', '/usr/local/lib/python3.11/site-packages', ...]</span>
+<span style="color:#5c6370;"># '' = 当前工作目录</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>⚙️ Import 的底层步骤 / Under the Hood</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import mymodule">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> mymodule</code></pre>
+</div>
+
+<p>Python 内部做了这 3 步：</p>
+
+<div class="diagram-block">1. Find: 用 Finder 定位模块文件
+        - PathFinder → 搜索 sys.path
+        - 每个 entry 对应一个 sys.path_hooks importer
+
+2. Load: 用 Loader 读取 + 编译 → .pyc 缓存到 __pycache__
+
+3. Bind: 把模块对象放入 sys.modules，绑定到当前命名空间</div>
+
+<p><strong>验证缓存：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;import json&#10;print(sys.modules['json'])  # &lt;module 'json' from '...json/__init__.py'&gt;&#10;# 第二次 import json 直接从这里返回，不重复加载">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+<span style="color:#c678dd;">import</span> json
+print(sys.modules[<span style="color:#e5c07b;">'json'</span>])  <span style="color:#5c6370;"># &lt;module 'json' from '...json/__init__.py'&gt;</span>
+<span style="color:#5c6370;"># 第二次 import json 直接从这里返回，不重复加载</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>🔄 循环导入陷阱 / Circular Import Trap</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# a.py&#10;from b import func_b&#10;&#10;# b.py&#10;from a import func_a  # ❌ CircularImportError!">Copy</button>
+  <pre><code class="language-text"># a.py
+from b import func_b
+
+# b.py
+from a import func_a  # ❌ CircularImportError!</code></pre>
+</div>
+
+<p><strong>为什么会崩？</strong></p>
+<div class="diagram-block">Python 开始 import a → 发现需要 b → 开始 import b → 发现需要 a → a 还没加载完 → 报错</div>
+
+<p><strong>解法 / Fix:</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 方法1: 延迟导入 (lazy import)&#10;def func_b():&#10;    from a import func_a  # 在函数内部 import，避免模块级循环&#10;    return func_a()&#10;&#10;# 方法2: 重构 → 提取共同依赖到第三个模块&#10;# a.py 和 b.py 都 import common.py，互不依赖">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 方法1: 延迟导入 (lazy import)</span>
+<span style="color:#c678dd;">def</span> func_b():
+    <span style="color:#c678dd;">from</span> a <span style="color:#c678dd;">import</span> func_a  <span style="color:#5c6370;"># 在函数内部 import，避免模块级循环</span>
+    <span style="color:#c678dd;">return</span> func_a()
+
+<span style="color:#5c6370;"># 方法2: 重构 → 提取共同依赖到第三个模块</span>
+<span style="color:#5c6370;"># a.py 和 b.py 都 import common.py，互不依赖</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>🛠️ 自定义 Import Hook / Custom Import Hook</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;class DebugFinder:&#10;    &quot;&quot;&quot;Log every import attempt.&quot;&quot;&quot;&#10;    @classmethod&#10;    def find_module(cls, name, path=None):&#10;        print(f&quot;Importing: {name}&quot;)&#10;        return None  # None = let normal import proceed&#10;&#10;sys.meta_path.insert(0, DebugFinder())&#10;&#10;import json  # prints: Importing: json&#10;import os    # prints: Importing: os">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> DebugFinder:
+    <span style="color:#e5c07b;">"""Log every import attempt."""</span>
+    @classmethod
+    <span style="color:#c678dd;">def</span> find_module(cls, name, path=<span style="color:#c678dd;">None</span>):
+        print(f<span style="color:#e5c07b;">"Importing: {name}"</span>)
+        <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">None</span>  <span style="color:#5c6370;"># None = let normal import proceed</span>
+
+sys.meta_path.insert(<span style="color:#56b6c2;">0</span>, DebugFinder())
+
+<span style="color:#c678dd;">import</span> json  <span style="color:#5c6370;"># prints: Importing: json</span>
+<span style="color:#c678dd;">import</span> os    <span style="color:#5c6370;"># prints: Importing: os</span></code></pre>
+</div>
+
+<p>用途：</p>
+<ul><li>懒加载插件系统</li><li>模块 mock（测试时替换真实模块）</li><li>权限控制（禁止 import 某些模块）</li></ul>
+
+<hr/>
+
+<h2>❌ vs ✅ 常见错误 / Common Mistakes</h2>
+
+<p><strong>❌ 相对导入用错：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 在 mypackage/utils.py 中&#10;import helper  # 可能找到系统 helper，不是你想要的">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 在 mypackage/utils.py 中</span>
+<span style="color:#c678dd;">import</span> helper  <span style="color:#5c6370;"># 可能找到系统 helper，不是你想要的</span></code></pre>
+</div>
+
+<p><strong>✅ 用明确的相对导入：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from . import helper      # 同包&#10;from .models import User  # 同包的子模块">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> . <span style="color:#c678dd;">import</span> helper      <span style="color:#5c6370;"># 同包</span>
+<span style="color:#c678dd;">from</span> .models <span style="color:#c678dd;">import</span> User  <span style="color:#5c6370;"># 同包的子模块</span></code></pre>
+</div>
+
+<p><strong>❌ 动态修改 sys.path（hack）：</strong></p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="sys.path.append('/some/random/path')  # 脆弱、不可移植">Copy</button>
+  <pre><code class="language-python">sys.path.append(<span style="color:#e5c07b;">'/some/random/path'</span>)  <span style="color:#5c6370;"># 脆弱、不可移植</span></code></pre>
+</div>
+
+<p><strong>✅ 用 <code>pip install -e .</code> 或正确的 <code>pyproject.toml</code></strong></p>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li>https://docs.python.org/3/reference/import.html — Official import system docs</li><li>https://realpython.com/python-import/ — Deep dive with examples</li><li>https://peps.python.org/pep-0302/ — PEP 302: New Import Hooks</li></ul>
+
+<h2>🧒 ELI5</h2>
+
+<p>Import 就像去图书馆借书：Python 先查「已借目录」(sys.modules)，没有的话按地图 (sys.path) 逐个书架 (目录) 找，找到了就借出来（加载），并记录在「已借目录」里，下次不用再找。</p>
+
+<p>Importing is like borrowing a library book: check the "already borrowed" catalog (sys.modules) first, then search the shelves in order (sys.path). Once found, it's loaded and cataloged so the next import is instant.</p>
 
       </div>
     </div>

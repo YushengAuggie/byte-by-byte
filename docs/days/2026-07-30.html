@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-30</span>
     <h1>Thursday, July 30, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1168,6 +1168,217 @@ visited = {start}        INF值本身就是 <span style="color:#e5c07b;">"未访
 
 <h2>📚 References</h2>
 <ul><li><a href="https://staffeng.com/book">Staff Engineer: Leadership beyond the management track (Larson)</a></li><li><a href="https://lethain.com/navigating-technical-business-tensions/">Will Larson on Navigating Technical-Business Tensions</a></li><li><a href="https://martinfowler.com/bliki/SpikeSolution.html">The Art of the Engineering Spike</a></li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 44 (Expert)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 44 (Expert)</h1>
+<p><strong>Date:</strong> 2026-07-30 | <strong>Topic:</strong> HTTP Internals — What Happens in requests.get()</p>
+<p><strong>Category:</strong> Networking &amp; APIs | <strong>Week 11</strong></p>
+
+<hr/>
+
+<h2>场景 / Scenario</h2>
+
+<p>你在做一个后端服务，调用第三方 API：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import requests&#10;response = requests.get(&quot;https://api.example.com/data&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> requests
+response = requests.get(<span style="color:#e5c07b;">"https://api.example.com/data"</span>)</code></pre>
+</div>
+
+<p>这一行背后发生了什么？面试官问你 HTTP 调用慢，你从哪里开始排查？</p>
+
+<p>You call an external API. It's slow. Where do you even begin debugging? Understanding what <code>requests.get()</code> actually does is essential for backend engineers.</p>
+
+<hr/>
+
+<h2>完整调用链 / The Full Call Stack</h2>
+
+<div class="diagram-block">requests.get(url)
+    ↓
+1. DNS 解析 (DNS Resolution)
+   → OS 查 /etc/hosts → 本地 DNS 缓存 → 递归 DNS 查询
+   → 返回 IP 地址（可缓存）
+
+2. TCP 握手 (TCP Handshake)  [~1 RTT]
+   → SYN → SYN-ACK → ACK
+   → 建立连接（有状态，有成本）
+
+3. TLS 握手 (TLS Handshake)  [~1-2 RTT]
+   → Client Hello → Server Hello + Certificate
+   → Key Exchange → Finished
+   → 证书验证 + 密钥协商
+
+4. HTTP 请求发送
+   → GET /data HTTP/1.1
+   → Host: api.example.com
+   → User-Agent, Accept, etc.
+
+5. 服务器处理 + 响应
+
+6. 连接复用 / 关闭
+   → Connection: keep-alive → 复用 TCP 连接
+   → Connection: close → 关闭，下次重新握手</div>
+
+<hr/>
+
+<h2>用 requests 暴露每一层 / Exposing Each Layer</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import requests&#10;import time&#10;&#10;# 方法1: 用 hooks 计时&#10;def log_timing(response, *args, **kwargs):&#10;    print(f&quot;Elapsed: {response.elapsed.total_seconds():.3f}s&quot;)&#10;&#10;session = requests.Session()&#10;session.hooks['response'].append(log_timing)&#10;&#10;# 方法2: PreparedRequest 看原始内容&#10;req = requests.Request('GET', 'https://httpbin.org/get')&#10;prepared = session.prepare_request(req)&#10;print(prepared.headers)  # 看实际发出的 headers&#10;&#10;# 方法3: response.elapsed 各阶段分解&#10;resp = session.get('https://httpbin.org/get')&#10;print(resp.elapsed)  # timedelta of server processing time&#10;&#10;# 方法4: urllib3 level — 看连接池&#10;import urllib3&#10;urllib3.disable_warnings()&#10;http = urllib3.PoolManager()&#10;r = http.request('GET', 'https://httpbin.org/get')&#10;# PoolManager 自动复用连接，减少握手开销">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> requests
+<span style="color:#c678dd;">import</span> time
+
+<span style="color:#5c6370;"># 方法1: 用 hooks 计时</span>
+<span style="color:#c678dd;">def</span> log_timing(response, *args, **kwargs):
+    print(f<span style="color:#e5c07b;">"Elapsed: {response.elapsed.total_seconds():.3f}s"</span>)
+
+session = requests.Session()
+session.hooks[<span style="color:#e5c07b;">'response'</span>].append(log_timing)
+
+<span style="color:#5c6370;"># 方法2: PreparedRequest 看原始内容</span>
+req = requests.Request(<span style="color:#e5c07b;">'GET'</span>, <span style="color:#e5c07b;">'https://httpbin.org/get'</span>)
+prepared = session.prepare_request(req)
+print(prepared.headers)  <span style="color:#5c6370;"># 看实际发出的 headers</span>
+
+<span style="color:#5c6370;"># 方法3: response.elapsed 各阶段分解</span>
+resp = session.get(<span style="color:#e5c07b;">'https://httpbin.org/get'</span>)
+print(resp.elapsed)  <span style="color:#5c6370;"># timedelta of server processing time</span>
+
+<span style="color:#5c6370;"># 方法4: urllib3 level — 看连接池</span>
+<span style="color:#c678dd;">import</span> urllib3
+urllib3.disable_warnings()
+http = urllib3.PoolManager()
+r = http.request(<span style="color:#e5c07b;">'GET'</span>, <span style="color:#e5c07b;">'https://httpbin.org/get'</span>)
+<span style="color:#5c6370;"># PoolManager 自动复用连接，减少握手开销</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>性能优化实战 / Production Optimizations</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import requests&#10;from requests.adapters import HTTPAdapter&#10;from urllib3.util.retry import Retry&#10;&#10;# ✅ Session 复用 TCP 连接（最重要！）&#10;session = requests.Session()&#10;&#10;# ✅ 连接池配置&#10;adapter = HTTPAdapter(&#10;    pool_connections=10,   # 连接池数量（per host）&#10;    pool_maxsize=20,       # 每个 host 最多多少连接&#10;    max_retries=Retry(&#10;        total=3,&#10;        backoff_factor=0.3,&#10;        status_forcelist=[500, 502, 503, 504]&#10;    )&#10;)&#10;session.mount('https://', adapter)&#10;session.mount('http://', adapter)&#10;&#10;# ✅ 合理超时（分开 connect 和 read）&#10;response = session.get(&#10;    'https://api.example.com/data',&#10;    timeout=(3.05, 27)   # (connect_timeout, read_timeout)&#10;)&#10;&#10;# ❌ 不设超时 = 可能永远挂起&#10;# requests.get(url)  # 危险！&#10;&#10;# ❌ 每次请求新建 Session = 每次都要握手&#10;# for url in urls:&#10;#     requests.get(url)  # 每次 TCP+TLS，很慢">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> requests
+<span style="color:#c678dd;">from</span> requests.adapters <span style="color:#c678dd;">import</span> HTTPAdapter
+<span style="color:#c678dd;">from</span> urllib3.util.retry <span style="color:#c678dd;">import</span> Retry
+
+<span style="color:#5c6370;"># ✅ Session 复用 TCP 连接（最重要！）</span>
+session = requests.Session()
+
+<span style="color:#5c6370;"># ✅ 连接池配置</span>
+adapter = HTTPAdapter(
+    pool_connections=<span style="color:#56b6c2;">10</span>,   <span style="color:#5c6370;"># 连接池数量（per host）</span>
+    pool_maxsize=<span style="color:#56b6c2;">20</span>,       <span style="color:#5c6370;"># 每个 host 最多多少连接</span>
+    max_retries=Retry(
+        total=<span style="color:#56b6c2;">3</span>,
+        backoff_factor=<span style="color:#56b6c2;">0.3</span>,
+        status_forcelist=[<span style="color:#56b6c2;">500</span>, <span style="color:#56b6c2;">502</span>, <span style="color:#56b6c2;">503</span>, <span style="color:#56b6c2;">504</span>]
+    )
+)
+session.mount(<span style="color:#e5c07b;">'https://'</span>, adapter)
+session.mount(<span style="color:#e5c07b;">'http://'</span>, adapter)
+
+<span style="color:#5c6370;"># ✅ 合理超时（分开 connect 和 read）</span>
+response = session.get(
+    <span style="color:#e5c07b;">'https://api.example.com/data'</span>,
+    timeout=(<span style="color:#56b6c2;">3.05</span>, <span style="color:#56b6c2;">27</span>)   <span style="color:#5c6370;"># (connect_timeout, read_timeout)</span>
+)
+
+<span style="color:#5c6370;"># ❌ 不设超时 = 可能永远挂起</span>
+<span style="color:#5c6370;"># requests.get(url)  # 危险！</span>
+
+<span style="color:#5c6370;"># ❌ 每次请求新建 Session = 每次都要握手</span>
+<span style="color:#5c6370;"># for url in urls:</span>
+<span style="color:#5c6370;">#     requests.get(url)  # 每次 TCP+TLS，很慢</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>猜猜输出 / What Does This Print?</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import requests&#10;&#10;s1 = requests.Session()&#10;s2 = requests.Session()&#10;&#10;r1 = s1.get(&quot;https://httpbin.org/get&quot;)&#10;r2 = s1.get(&quot;https://httpbin.org/get&quot;)  # Same session&#10;r3 = s2.get(&quot;https://httpbin.org/get&quot;)  # Different session&#10;&#10;print(r1.elapsed &gt; r2.elapsed)  # A: True  B: False  C: 不一定">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> requests
+
+s1 = requests.Session()
+s2 = requests.Session()
+
+r1 = s1.get(<span style="color:#e5c07b;">"https://httpbin.org/get"</span>)
+r2 = s1.get(<span style="color:#e5c07b;">"https://httpbin.org/get"</span>)  <span style="color:#5c6370;"># Same session</span>
+r3 = s2.get(<span style="color:#e5c07b;">"https://httpbin.org/get"</span>)  <span style="color:#5c6370;"># Different session</span>
+
+print(r1.elapsed &gt; r2.elapsed)  <span style="color:#5c6370;"># A: True  B: False  C: 不一定</span></code></pre>
+</div>
+
+<p><strong>答案 / Answer: A — True（大概率）</strong>  </p>
+<p><code>r1</code> 需要建立新连接（DNS+TCP+TLS），<code>r2</code> 复用已有连接，所以 <code>r1.elapsed &gt; r2.elapsed</code>。<code>r3</code> 又是新连接，所以也比 r2 慢。</p>
+
+<hr/>
+
+<h2>❌ vs ✅ 常见错误 / Common Mistakes</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 在循环里每次都创建新 session&#10;for item in items:&#10;    r = requests.get(url)  # 每次握手，N 倍延迟&#10;&#10;# ✅ Session 提取到循环外&#10;session = requests.Session()&#10;for item in items:&#10;    r = session.get(url)   # 复用连接，快很多&#10;&#10;# ❌ 不处理超时&#10;r = requests.get(url)&#10;&#10;# ✅ 总是设置超时&#10;r = requests.get(url, timeout=(3, 10))&#10;&#10;# ❌ 手动实现重试&#10;for _ in range(3):&#10;    try:&#10;        r = session.get(url)&#10;        break&#10;    except Exception:&#10;        pass&#10;&#10;# ✅ 用 urllib3 的 Retry 配置&#10;# （上面的 HTTPAdapter 例子）">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 在循环里每次都创建新 session</span>
+<span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+    r = requests.get(url)  <span style="color:#5c6370;"># 每次握手，N 倍延迟</span>
+
+<span style="color:#5c6370;"># ✅ Session 提取到循环外</span>
+session = requests.Session()
+<span style="color:#c678dd;">for</span> item <span style="color:#c678dd;">in</span> items:
+    r = session.get(url)   <span style="color:#5c6370;"># 复用连接，快很多</span>
+
+<span style="color:#5c6370;"># ❌ 不处理超时</span>
+r = requests.get(url)
+
+<span style="color:#5c6370;"># ✅ 总是设置超时</span>
+r = requests.get(url, timeout=(<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">10</span>))
+
+<span style="color:#5c6370;"># ❌ 手动实现重试</span>
+<span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">3</span>):
+    <span style="color:#c678dd;">try</span>:
+        r = session.get(url)
+        <span style="color:#c678dd;">break</span>
+    <span style="color:#c678dd;">except</span> Exception:
+        <span style="color:#c678dd;">pass</span>
+
+<span style="color:#5c6370;"># ✅ 用 urllib3 的 Retry 配置</span>
+<span style="color:#5c6370;"># （上面的 HTTPAdapter 例子）</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>排查慢 HTTP 调用的思路 / Debugging Slow HTTP</h2>
+
+<div class="diagram-block">慢在哪？
+├── DNS 慢？→ dig/nslookup 测，考虑 DNS 缓存或 /etc/hosts
+├── TCP 连接慢？→ 是否跨地区？连接池是否满了？
+├── TLS 慢？→ 考虑 TLS session resumption，HTTP/2
+├── 服务器处理慢？→ 看 response.elapsed，加 tracing
+└── 读取慢？→ 响应体大，考虑流式读取 stream=True</div>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+<p><code>requests.get()</code> 就像打电话：先查电话簿（DNS），拨号建立连接（TCP），说暗号确认是对的人（TLS），然后才能说话（HTTP）。Session 就是保持线路畅通，不挂电话，下次直接说话。  </p>
+<p><code>requests.get()</code> is like making a call: look up the number (DNS), dial and connect (TCP), verify identity (TLS), then talk (HTTP). A Session keeps the line open so you skip the first three steps next time.</p>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://docs.python-requests.org/en/latest/user/advanced/">requests docs — Advanced Usage</a></li><li><a href="https://urllib3.readthedocs.io/en/stable/advanced-usage.html#customizing-pool-behavior">urllib3 Connection Pooling</a></li><li><a href="https://hpbn.co/">HTTP/1.1 vs HTTP/2 vs HTTP/3 — High Performance Browser Networking</a></li><li><a href="https://blog.cloudflare.com/tls-1-3-overview-and-q-and-a/">Everything You Need to Know About TLS — Cloudflare Blog</a></li></ul>
 
       </div>
     </div>

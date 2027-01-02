@@ -13,6 +13,7 @@ import os
 import sys
 import re
 import html
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from collections import defaultdict
 from email.utils import format_datetime
@@ -113,9 +114,17 @@ def md_to_escaped_html(md_text: str) -> str:
 
     return '\n'.join(output)
 
+# XML 1.0 permits tab, LF, CR, and the following Unicode ranges.
+# HTML escaping alone cannot make forbidden control characters valid in CDATA.
+_INVALID_XML_CHARS = re.compile(r"[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+def xml_safe_text(text: str) -> str:
+    """Replace forbidden XML 1.0 characters without altering the source archive."""
+    return _INVALID_XML_CHARS.sub("\ufffd", text)
+
 def xml_escape(text: str) -> str:
     """Escape text for plain XML elements (not CDATA)."""
-    return (text
+    return (xml_safe_text(text)
             .replace('&', '&amp;')
             .replace('<', '&lt;')
             .replace('>', '&gt;')
@@ -143,7 +152,7 @@ def build_item(date_str: str, sections: dict) -> str:
             label = slug.replace('-', ' ').title()
             parts.append(f'<h1>{html.escape(label)}</h1>\n{md_to_escaped_html(content)}')
 
-    description_content = '\n<hr/>\n'.join(parts)
+    description_content = xml_safe_text('\n<hr/>\n'.join(parts))
 
     return f'''    <item>
       <title>{title}</title>
@@ -205,6 +214,9 @@ def main():
   </channel>
 </rss>
 '''
+
+    # Refuse to overwrite a previously valid feed with malformed XML.
+    ET.fromstring(rss)
 
     with open(OUTPUT_XML, 'w', encoding='utf-8') as f:
         f.write(rss)

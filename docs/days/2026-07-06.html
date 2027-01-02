@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-06</span>
     <h1>Monday, July 6, 2026</h1>
     <div class="page-header-meta">
-      <span>6 sections</span>
+      <span>7 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a> <a href="#section-week-review" class="nav-day-btn">📅 Week in Review</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a> <a href="#section-deepdive" class="nav-day-btn">🔬 Deep Dive</a> <a href="#section-week-review" class="nav-day-btn">📅 Week in Review</a>
     </div>
   </div>
 </div>
@@ -1202,6 +1202,221 @@ Coming next:
 <p>聪明做法：告诉老板"修水管能让装修快2倍"，每周抽1天专门修管道，贴进度条让全家人都能看到。三件事同时推进，而不是硬选一个。</p>
 
 <p>Your pipes are leaking but functional, your boss wants a new bedroom, and your family says "we're always fixing pipes." Smart move: tell the boss fixing pipes makes remodeling 2x faster, dedicate 1 day/week to pipes, post a progress board everyone can see. Advance all three simultaneously.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Frontend (Python Craft) — Day 83 · Rate Limiting: Token Buck...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Frontend (Python Craft) — Day 83 · Rate Limiting: Token Bucket &amp; Sliding Window</h1>
+
+<p><strong>主题 / Topic:</strong> 限流算法 — Token Bucket &amp; Sliding Window Log (实现级)</p>
+<p><strong>Rate Limiting in Code — Two Production-Ready Implementations</strong></p>
+
+<hr/>
+
+<h2>场景 / Real-World Scenario</h2>
+
+<p>你在构建一个公开 API。产品要求："每个用户每分钟最多 100 次请求"。  </p>
+<p>You're building a public API. Requirement: "max 100 requests per user per minute."</p>
+
+<p>听起来简单，但坑在细节里：</p>
+<ul><li>计数器重置方式（固定窗口 vs 滑动窗口）</li><li>高并发下的原子性问题</li><li>分布式部署时的同步问题</li></ul>
+
+<hr/>
+
+<h2>算法 1: Token Bucket（令牌桶）</h2>
+
+<p><strong>核心思想</strong>: 桶里有令牌，每个请求消耗一个，令牌按固定速率补充。可以<strong>短暂突发</strong>（桶满时）。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;import threading&#10;&#10;class TokenBucket:&#10;    &quot;&quot;&quot;&#10;    Token Bucket rate limiter.&#10;    Allows bursting up to `capacity` requests, &#10;    then throttles to `rate` requests/second.&#10;    &quot;&quot;&quot;&#10;    def __init__(self, capacity: int, rate: float):&#10;        self.capacity = capacity      # max burst size&#10;        self.rate = rate              # tokens added per second&#10;        self.tokens = float(capacity) # start full&#10;        self.last_refill = time.monotonic()&#10;        self._lock = threading.Lock()&#10;&#10;    def _refill(self):&#10;        &quot;&quot;&quot;Add tokens based on elapsed time.&quot;&quot;&quot;&#10;        now = time.monotonic()&#10;        elapsed = now - self.last_refill&#10;        new_tokens = elapsed * self.rate&#10;        self.tokens = min(self.capacity, self.tokens + new_tokens)&#10;        self.last_refill = now&#10;&#10;    def allow(self) -&gt; bool:&#10;        &quot;&quot;&quot;Returns True if request is allowed.&quot;&quot;&quot;&#10;        with self._lock:  # thread-safe&#10;            self._refill()&#10;            if self.tokens &gt;= 1:&#10;                self.tokens -= 1&#10;                return True&#10;            return False&#10;&#10;# Usage&#10;limiter = TokenBucket(capacity=10, rate=2)  # burst 10, then 2/sec&#10;&#10;for i in range(12):&#10;    result = &quot;✅ allowed&quot; if limiter.allow() else &quot;❌ throttled&quot;&#10;    print(f&quot;Request {i+1}: {result}&quot;)&#10;    # Requests 1-10: allowed (burst)&#10;    # Request 11-12: throttled (bucket empty)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">import</span> threading
+
+<span style="color:#c678dd;">class</span> TokenBucket:
+    <span style="color:#e5c07b;">"""
+    Token Bucket rate limiter.
+    Allows bursting up to `capacity` requests, 
+    then throttles to `rate` requests/second.
+    """</span>
+    <span style="color:#c678dd;">def</span> __init__(self, capacity: int, rate: float):
+        self.capacity = capacity      <span style="color:#5c6370;"># max burst size</span>
+        self.rate = rate              <span style="color:#5c6370;"># tokens added per second</span>
+        self.tokens = float(capacity) <span style="color:#5c6370;"># start full</span>
+        self.last_refill = time.monotonic()
+        self._lock = threading.Lock()
+
+    <span style="color:#c678dd;">def</span> _refill(self):
+        <span style="color:#e5c07b;">"""Add tokens based on elapsed time."""</span>
+        now = time.monotonic()
+        elapsed = now - self.last_refill
+        new_tokens = elapsed * self.rate
+        self.tokens = min(self.capacity, self.tokens + new_tokens)
+        self.last_refill = now
+
+    <span style="color:#c678dd;">def</span> allow(self) -&gt; bool:
+        <span style="color:#e5c07b;">"""Returns True if request is allowed."""</span>
+        <span style="color:#c678dd;">with</span> self._lock:  <span style="color:#5c6370;"># thread-safe</span>
+            self._refill()
+            <span style="color:#c678dd;">if</span> self.tokens &gt;= <span style="color:#56b6c2;">1</span>:
+                self.tokens -= <span style="color:#56b6c2;">1</span>
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>
+
+<span style="color:#5c6370;"># Usage</span>
+limiter = TokenBucket(capacity=<span style="color:#56b6c2;">10</span>, rate=<span style="color:#56b6c2;">2</span>)  <span style="color:#5c6370;"># burst 10, then 2/sec</span>
+
+<span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">12</span>):
+    result = <span style="color:#e5c07b;">"✅ allowed"</span> <span style="color:#c678dd;">if</span> limiter.allow() <span style="color:#c678dd;">else</span> <span style="color:#e5c07b;">"❌ throttled"</span>
+    print(f<span style="color:#e5c07b;">"Request {i+1}: {result}"</span>)
+    <span style="color:#5c6370;"># Requests 1-10: allowed (burst)</span>
+    <span style="color:#5c6370;"># Request 11-12: throttled (bucket empty)</span></code></pre>
+</div>
+
+<p><strong>特点 / Characteristics:</strong></p>
+<ul><li>✅ 允许突发流量 (burst)</li><li>✅ 平均速率受控</li><li>❌ 可能在窗口边界出现双倍请求（固定窗口问题部分保留）</li></ul>
+
+<hr/>
+
+<h2>算法 2: Sliding Window Log（滑动窗口日志）</h2>
+
+<p><strong>核心思想</strong>: 记录每次请求的时间戳，丢弃超出窗口的旧记录，计数剩余记录。<strong>更精确，但内存更贵</strong>。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;from collections import deque&#10;import threading&#10;&#10;class SlidingWindowLog:&#10;    &quot;&quot;&quot;&#10;    Sliding Window Log rate limiter.&#10;    Most accurate, but O(requests) memory per user.&#10;    &quot;&quot;&quot;&#10;    def __init__(self, limit: int, window_seconds: float):&#10;        self.limit = limit&#10;        self.window = window_seconds&#10;        self.log: deque = deque()&#10;        self._lock = threading.Lock()&#10;&#10;    def allow(self) -&gt; bool:&#10;        with self._lock:&#10;            now = time.monotonic()&#10;            cutoff = now - self.window&#10;            &#10;            # Remove timestamps outside the window&#10;            while self.log and self.log[0] &lt;= cutoff:&#10;                self.log.popleft()&#10;            &#10;            if len(self.log) &lt; self.limit:&#10;                self.log.append(now)&#10;                return True&#10;            return False&#10;&#10;# Usage&#10;limiter = SlidingWindowLog(limit=5, window_seconds=10)&#10;&#10;# Simulate: 5 requests at t=0, then 1 more after 5 seconds&#10;for i in range(5):&#10;    print(f&quot;t=0, req {i+1}: {'✅' if limiter.allow() else '❌'}&quot;)&#10;# All 5: ✅ allowed&#10;&#10;time.sleep(5)&#10;print(f&quot;t=5s, req 6: {'✅' if limiter.allow() else '❌'}&quot;)  # ❌ still in window&#10;&#10;time.sleep(6)  # now t=11s, first 5 requests are outside 10s window&#10;print(f&quot;t=11s, req 7: {'✅' if limiter.allow() else '❌'}&quot;)  # ✅ allowed">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> collections <span style="color:#c678dd;">import</span> deque
+<span style="color:#c678dd;">import</span> threading
+
+<span style="color:#c678dd;">class</span> SlidingWindowLog:
+    <span style="color:#e5c07b;">"""
+    Sliding Window Log rate limiter.
+    Most accurate, but O(requests) memory per user.
+    """</span>
+    <span style="color:#c678dd;">def</span> __init__(self, limit: int, window_seconds: float):
+        self.limit = limit
+        self.window = window_seconds
+        self.log: deque = deque()
+        self._lock = threading.Lock()
+
+    <span style="color:#c678dd;">def</span> allow(self) -&gt; bool:
+        <span style="color:#c678dd;">with</span> self._lock:
+            now = time.monotonic()
+            cutoff = now - self.window
+            
+            <span style="color:#5c6370;"># Remove timestamps outside the window</span>
+            <span style="color:#c678dd;">while</span> self.log <span style="color:#c678dd;">and</span> self.log[<span style="color:#56b6c2;">0</span>] &lt;= cutoff:
+                self.log.popleft()
+            
+            <span style="color:#c678dd;">if</span> len(self.log) &lt; self.limit:
+                self.log.append(now)
+                <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">True</span>
+            <span style="color:#c678dd;">return</span> <span style="color:#c678dd;">False</span>
+
+<span style="color:#5c6370;"># Usage</span>
+limiter = SlidingWindowLog(limit=<span style="color:#56b6c2;">5</span>, window_seconds=<span style="color:#56b6c2;">10</span>)
+
+<span style="color:#5c6370;"># Simulate: 5 requests at t=0, then 1 more after 5 seconds</span>
+<span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">5</span>):
+    print(f<span style="color:#e5c07b;">"t=0, req {i+1}: {'✅' if limiter.allow() else '❌'}"</span>)
+<span style="color:#5c6370;"># All 5: ✅ allowed</span>
+
+time.sleep(<span style="color:#56b6c2;">5</span>)
+print(f<span style="color:#e5c07b;">"t=5s, req 6: {'✅' if limiter.allow() else '❌'}"</span>)  <span style="color:#5c6370;"># ❌ still in window</span>
+
+time.sleep(<span style="color:#56b6c2;">6</span>)  <span style="color:#5c6370;"># now t=11s, first 5 requests are outside 10s window</span>
+print(f<span style="color:#e5c07b;">"t=11s, req 7: {'✅' if limiter.allow() else '❌'}"</span>)  <span style="color:#5c6370;"># ✅ allowed</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>对比 / Comparison</h2>
+
+<div class="diagram-block">Algorithm          | Memory    | Accuracy  | Burst | Best For
+-------------------|-----------|-----------|-------|------------------
+Fixed Window       | O(1)      | Low ⚠️    | No    | Simple counters
+Token Bucket       | O(1)      | Medium    | Yes ✅ | API with bursts
+Sliding Window Log | O(requests)| High ✅   | No    | Strict per-user
+Sliding Window Counter | O(1) | High ✅   | No    | Production APIs ✅
+</div>
+
+<p><strong>生产推荐 / Production Pick:</strong> 滑动窗口计数器 (Sliding Window Counter) — O(1) 内存 + 高精度。但 Token Bucket 在需要允许合法突发时更好（比如视频编码 API）。</p>
+
+<hr/>
+
+<h2>Redis 分布式版本 / Distributed (Redis) Version</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import redis&#10;import time&#10;&#10;r = redis.Redis()&#10;&#10;def sliding_window_redis(user_id: str, limit: int, window: int) -&gt; bool:&#10;    &quot;&quot;&quot;&#10;    Distributed sliding window using Redis sorted sets.&#10;    Key insight: sorted set score = timestamp → range delete = window cleanup&#10;    &quot;&quot;&quot;&#10;    key = f&quot;rate:{user_id}&quot;&#10;    now = time.time()&#10;    cutoff = now - window&#10;    &#10;    pipe = r.pipeline()&#10;    pipe.zremrangebyscore(key, 0, cutoff)      # remove old entries&#10;    pipe.zadd(key, {str(now): now})             # add current&#10;    pipe.zcard(key)                             # count in window&#10;    pipe.expire(key, window + 1)               # TTL cleanup&#10;    results = pipe.execute()&#10;    &#10;    count = results[2]&#10;    return count &lt;= limit&#10;&#10;# pip install redis">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> redis
+<span style="color:#c678dd;">import</span> time
+
+r = redis.Redis()
+
+<span style="color:#c678dd;">def</span> sliding_window_redis(user_id: str, limit: int, window: int) -&gt; bool:
+    <span style="color:#e5c07b;">"""
+    Distributed sliding window using Redis sorted sets.
+    Key insight: sorted set score = timestamp → range delete = window cleanup
+    """</span>
+    key = f<span style="color:#e5c07b;">"rate:{user_id}"</span>
+    now = time.time()
+    cutoff = now - window
+    
+    pipe = r.pipeline()
+    pipe.zremrangebyscore(key, <span style="color:#56b6c2;">0</span>, cutoff)      <span style="color:#5c6370;"># remove old entries</span>
+    pipe.zadd(key, {str(now): now})             <span style="color:#5c6370;"># add current</span>
+    pipe.zcard(key)                             <span style="color:#5c6370;"># count in window</span>
+    pipe.expire(key, window + <span style="color:#56b6c2;">1</span>)               <span style="color:#5c6370;"># TTL cleanup</span>
+    results = pipe.execute()
+    
+    count = results[<span style="color:#56b6c2;">2</span>]
+    <span style="color:#c678dd;">return</span> count &lt;= limit
+
+<span style="color:#5c6370;"># pip install redis</span></code></pre>
+</div>
+
+<p><strong>为什么用 pipeline?</strong> 减少网络往返，且 Redis 单线程保证原子性。</p>
+
+<hr/>
+
+<h2>猜猜输出 / Quiz</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="limiter = TokenBucket(capacity=3, rate=1)&#10;# 立即发送 4 个请求&#10;results = [limiter.allow() for _ in range(4)]&#10;print(results)">Copy</button>
+  <pre><code class="language-python">limiter = TokenBucket(capacity=<span style="color:#56b6c2;">3</span>, rate=<span style="color:#56b6c2;">1</span>)
+<span style="color:#5c6370;"># 立即发送 4 个请求</span>
+results = [limiter.allow() <span style="color:#c678dd;">for</span> _ <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">4</span>)]
+print(results)</code></pre>
+</div>
+
+<p><strong>A)</strong> <code>[True, True, True, True]</code>  </p>
+<p><strong>B)</strong> <code>[True, True, True, False]</code> ← ✅  </p>
+<p><strong>C)</strong> <code>[True, False, False, False]</code>  </p>
+<p><strong>D)</strong> <code>[False, False, False, False]</code></p>
+
+<hr/>
+
+<h2>📚 References</h2>
+
+<ul><li><a href="https://blog.cloudflare.com/counting-things-a-lot-of-different-things/">Cloudflare Blog — How Cloudflare does rate limiting</a></li><li><a href="https://redis.io/commands/zadd/">Redis ZADD documentation</a></li><li><a href="https://stripe.com/blog/rate-limiters">Stripe Engineering — Rate Limiters</a></li><li><a href="https://bytebytego.com/courses/system-design-interview/design-a-rate-limiter">System Design Interview — Rate Limiter</a></li></ul>
+
+<hr/>
+
+<h2>🧒 ELI5</h2>
+
+<p>令牌桶：想象一个水桶，每秒自动滴水进去，每次请求舀一勺水。桶满了可以连续舀很多勺（突发），桶空了就得等。  </p>
+<p>滑动窗口：贴一张纸，每次请求写下时间，每次来了新请求把超过一分钟的记录划掉，数数剩下多少条。</p>
+
+<p>Token Bucket = a bucket that refills slowly. You can gulp fast if it's full (burst), but then you have to wait.  </p>
+<p>Sliding Window = a sticky note of timestamps. Cross out old ones, count what's left.</p>
 
       </div>
     </div>

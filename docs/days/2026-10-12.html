@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-10-12</span>
     <h1>Monday, October 12, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1084,6 +1084,158 @@ n=-4: candidates=(3*-4=-12, -6*-4=24, -4)
 <h3>🧒 ELI5</h3>
 <p>PM 想快点出新功能，工程师知道地基有裂缝。Staff 的工作是把"地基裂缝"翻译成"如果不修，三个月后整栋楼可能塌"，让大家一起决定修还是赌，而不是自己偷偷修或者悄悄赌。</p>
 <p>PM wants new features fast. Engineer sees cracks in the foundation. Staff's job: translate "foundation cracks" into "if unaddressed, 60% chance the building collapses in Q1" — and let everyone decide together, rather than acting alone.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Python Craft — Day 137 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Python Craft — Day 137 (Synthesis)</h1>
+<h2>深入 Python 内存模型：对象、引用、GC 三位一体</h2>
+
+<p>🎨 <strong>Python Craft — Expert Synthesis</strong></p>
+<p><strong>综合主题：Python 内存模型全景 — 从对象到 GC</strong></p>
+
+<blockquote>综合覆盖：引用计数（Day 73）、GC（Day 54）、描述符（Day 68）、生成器（Day 98）</blockquote>
+
+<hr/>
+
+<h3>真实场景 / Real Scenario</h3>
+
+<p>你在做性能分析，发现一个 FastAPI 服务的内存持续增长但不触发 GC。你需要理解 Python 内存模型才能找到根因。</p>
+
+<p>You're profiling a FastAPI service with creeping memory growth that doesn't trigger GC. Understanding Python's memory model is key to debugging.</p>
+
+<hr/>
+
+<h3>Python 对象内存布局 / Object Memory Layout</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;# Every Python object has a header:&#10;# ob_refcnt (reference count) + ob_type (type pointer)&#10;x = [1, 2, 3]&#10;print(sys.getsizeof(x))   # 88 bytes (list header + 3 pointers)&#10;print(sys.getsizeof(1))   # 28 bytes (int object)&#10;&#10;# Small ints [-5, 256] are cached — same object!&#10;a = 256; b = 256&#10;print(a is b)  # True  — same object&#10;a = 257; b = 257&#10;print(a is b)  # True in a script (CPython const-folding); False in interactive REPL">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#5c6370;"># Every Python object has a header:</span>
+<span style="color:#5c6370;"># ob_refcnt (reference count) + ob_type (type pointer)</span>
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(sys.getsizeof(x))   <span style="color:#5c6370;"># 88 bytes (list header + 3 pointers)</span>
+print(sys.getsizeof(<span style="color:#56b6c2;">1</span>))   <span style="color:#5c6370;"># 28 bytes (int object)</span>
+
+<span style="color:#5c6370;"># Small ints [-5, 256] are cached — same object!</span>
+a = <span style="color:#56b6c2;">256</span>; b = <span style="color:#56b6c2;">256</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True  — same object</span>
+a = <span style="color:#56b6c2;">257</span>; b = <span style="color:#56b6c2;">257</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True in a script (CPython const-folding); False in interactive REPL</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>引用计数 + 循环引用 / Refcount + Cycles</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;import ctypes&#10;&#10;def show_refcount(obj):&#10;    return ctypes.c_long.from_address(id(obj)).value&#10;&#10;class Node:&#10;    def __init__(self, name):&#10;        self.name = name&#10;        self.next = None&#10;&#10;# Create a reference cycle&#10;a = Node(&quot;A&quot;)&#10;b = Node(&quot;B&quot;)&#10;a.next = b&#10;b.next = a  # cycle!&#10;&#10;# refcount never drops to 0 → CPython's cyclic GC must intervene&#10;del a, b&#10;# Objects are NOT freed yet — they're in gc's &quot;unreachable&quot; set&#10;count = gc.collect()  # Now they're freed&#10;print(&quot;Collected:&quot;, count)  # e.g. 4 (Node A, B + their __dict__)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+<span style="color:#c678dd;">import</span> ctypes
+
+<span style="color:#c678dd;">def</span> show_refcount(obj):
+    <span style="color:#c678dd;">return</span> ctypes.c_long.from_address(id(obj)).value
+
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self, name):
+        self.name = name
+        self.next = <span style="color:#c678dd;">None</span>
+
+<span style="color:#5c6370;"># Create a reference cycle</span>
+a = Node(<span style="color:#e5c07b;">"A"</span>)
+b = Node(<span style="color:#e5c07b;">"B"</span>)
+a.next = b
+b.next = a  <span style="color:#5c6370;"># cycle!</span>
+
+<span style="color:#5c6370;"># refcount never drops to 0 → CPython's cyclic GC must intervene</span>
+<span style="color:#c678dd;">del</span> a, b
+<span style="color:#5c6370;"># Objects are NOT freed yet — they're in gc's "unreachable" set</span>
+count = gc.collect()  <span style="color:#5c6370;"># Now they're freed</span>
+print(<span style="color:#e5c07b;">"Collected:"</span>, count)  <span style="color:#5c6370;"># e.g. 4 (Node A, B + their __dict__)</span></code></pre>
+</div>
+
+<p><strong>关键洞察：</strong> CPython 的分代 GC（generation 0/1/2）专门处理循环引用。无循环引用的对象由引用计数立即释放，无需 GC 介入。</p>
+
+<hr/>
+
+<h3>内存泄漏常见模式 / Common Leak Patterns</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Pattern 1: Global cache without eviction ← 最常见&#10;_cache = {}&#10;def process(key, data):&#10;    _cache[key] = data  # grows forever!&#10;    # Fix: use functools.lru_cache or limit size&#10;&#10;# Pattern 2: Closure capturing large objects&#10;def make_handler(large_df):&#10;    def handler(request):&#10;        return large_df.shape  # large_df lives as long as handler!&#10;    return handler&#10;# Fix: capture only what you need&#10;def make_handler(shape):&#10;    def handler(request):&#10;        return shape&#10;    return handler&#10;&#10;# Pattern 3: __del__ with cycles → prevents GC&#10;class Bad:&#10;    def __del__(self):&#10;        pass  # Having __del__ + cycle = uncollectable in Python &lt;3.4!&#10;# Python 3.4+ fixed this, but still a smell">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Pattern 1: Global cache without eviction ← 最常见</span>
+_cache = {}
+<span style="color:#c678dd;">def</span> process(key, data):
+    _cache[key] = data  <span style="color:#5c6370;"># grows forever!</span>
+    <span style="color:#5c6370;"># Fix: use functools.lru_cache or limit size</span>
+
+<span style="color:#5c6370;"># Pattern 2: Closure capturing large objects</span>
+<span style="color:#c678dd;">def</span> make_handler(large_df):
+    <span style="color:#c678dd;">def</span> handler(request):
+        <span style="color:#c678dd;">return</span> large_df.shape  <span style="color:#5c6370;"># large_df lives as long as handler!</span>
+    <span style="color:#c678dd;">return</span> handler
+<span style="color:#5c6370;"># Fix: capture only what you need</span>
+<span style="color:#c678dd;">def</span> make_handler(shape):
+    <span style="color:#c678dd;">def</span> handler(request):
+        <span style="color:#c678dd;">return</span> shape
+    <span style="color:#c678dd;">return</span> handler
+
+<span style="color:#5c6370;"># Pattern 3: __del__ with cycles → prevents GC</span>
+<span style="color:#c678dd;">class</span> Bad:
+    <span style="color:#c678dd;">def</span> __del__(self):
+        <span style="color:#c678dd;">pass</span>  <span style="color:#5c6370;"># Having __del__ + cycle = uncollectable in Python &lt;3.4!</span>
+<span style="color:#5c6370;"># Python 3.4+ fixed this, but still a smell</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>实用诊断工具 / Diagnostic Tools</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import tracemalloc&#10;import linecache&#10;&#10;# Trace top 10 memory allocations&#10;tracemalloc.start()&#10;&#10;# ... your code here ...&#10;&#10;snapshot = tracemalloc.take_snapshot()&#10;top_stats = snapshot.statistics('lineno')&#10;for stat in top_stats[:10]:&#10;    print(stat)&#10;# Output: file.py:42: size=1.5 MiB, count=20000, average=78 B">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> tracemalloc
+<span style="color:#c678dd;">import</span> linecache
+
+<span style="color:#5c6370;"># Trace top 10 memory allocations</span>
+tracemalloc.start()
+
+<span style="color:#5c6370;"># ... your code here ...</span>
+
+snapshot = tracemalloc.take_snapshot()
+top_stats = snapshot.statistics(<span style="color:#e5c07b;">'lineno'</span>)
+<span style="color:#c678dd;">for</span> stat <span style="color:#c678dd;">in</span> top_stats[:<span style="color:#56b6c2;">10</span>]:
+    print(stat)
+<span style="color:#5c6370;"># Output: file.py:42: size=1.5 MiB, count=20000, average=78 B</span></code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# External tools&#10;pip install memory-profiler&#10;python -m memory_profiler your_script.py&#10;&#10;# For heap dumps&#10;pip install objgraph&#10;python -c &quot;import objgraph; objgraph.show_most_common_types(limit=10)&quot;">Copy</button>
+  <pre><code class="language-bash"><span style="color:#5c6370;"># External tools</span>
+<span style="color:#98c379;">pip</span> install memory-profiler
+<span style="color:#98c379;">python</span> <span style="color:#56b6c2;">-m</span> memory_profiler your_script.py
+
+<span style="color:#5c6370;"># For heap dumps</span>
+<span style="color:#98c379;">pip</span> install objgraph
+<span style="color:#98c379;">python</span> <span style="color:#56b6c2;">-c</span> "import objgraph; objgraph.show_most_common_types(limit=10)"</code></pre>
+</div>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://realpython.com/python-memory-management/</li><li>https://docs.python.org/3/library/gc.html</li><li>https://pythonspeed.com/articles/python-memory-leaks/</li></ul>
+
+<h3>🧒 ELI5</h3>
+<p>Python 给每个对象贴一个"被用了几次"的标签（引用计数）。标签归零就立刻删除。但如果 A 指着 B、B 指着 A，两个标签永远不归零——这时候需要 GC "垃圾侦探"来找出这些互相指的死循环，强制清理。</p>
+<p>Python puts a "used N times" sticker on every object. Hit zero — deleted immediately. But if A points to B and B points to A, both stickers never hit zero. That's where Python's garbage collector acts as a detective, finding those loops and force-cleaning them.</p>
 
       </div>
     </div>

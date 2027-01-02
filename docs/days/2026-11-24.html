@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-24</span>
     <h1>Tuesday, November 24, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1100,6 +1100,170 @@ dp = [[0]*(n+2) for _ in range(n+2)]</code></pre>
 
 <h3>📚 References</h3>
 <ul><li>https://martinfowler.com/bliki/StranglerFigApplication.html</li><li>https://www.oreilly.com/library/view/the-pragmatic-programmer/9780135956977/ (Technical Debt chapter)</li><li>https://sre.google/sre-book/eliminating-toil/</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 156 (Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 156 (Synthesis)</h1>
+<h2>深度综合: Python 内存模型全景 — 对象、引用、GC、<strong>slots</strong> 的统一视角</h2>
+<h2>Deep Synthesis: Python Memory Model — Objects, References, GC, and <strong>slots</strong> Unified</h2>
+
+<blockquote>综合回顾: GC (Day 73), Metaclasses (Day 69), dataclasses (Day 99), Descriptors (Day 68)</blockquote>
+
+<hr/>
+
+<h3>🧠 Python 对象的内存代价 / Memory Cost of a Python Object</h3>
+
+<p>很多人不知道：<strong>Python 中每个对象都是一个 C 结构体，最小开销约 56 字节</strong>（64位系统）。</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;x = 42          # int&#10;print(sys.getsizeof(x))   # 28 bytes&#10;&#10;y = &quot;hello&quot;&#10;print(sys.getsizeof(y))   # 54 bytes&#10;&#10;z = []&#10;print(sys.getsizeof(z))   # 56 bytes (empty list!)&#10;&#10;# A simple instance&#10;class Point:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;p = Point(1, 2)&#10;print(sys.getsizeof(p))           # ~48 bytes (just the shell)&#10;print(sys.getsizeof(p.__dict__))  # ~232 bytes (the dict!)&#10;# Total: ~280 bytes for two integers!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+x = <span style="color:#56b6c2;">42</span>          <span style="color:#5c6370;"># int</span>
+print(sys.getsizeof(x))   <span style="color:#5c6370;"># 28 bytes</span>
+
+y = <span style="color:#e5c07b;">"hello"</span>
+print(sys.getsizeof(y))   <span style="color:#5c6370;"># 54 bytes</span>
+
+z = []
+print(sys.getsizeof(z))   <span style="color:#5c6370;"># 56 bytes (empty list!)</span>
+
+<span style="color:#5c6370;"># A simple instance</span>
+<span style="color:#c678dd;">class</span> Point:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+p = Point(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+print(sys.getsizeof(p))           <span style="color:#5c6370;"># ~48 bytes (just the shell)</span>
+print(sys.getsizeof(p.__dict__))  <span style="color:#5c6370;"># ~232 bytes (the dict!)</span>
+<span style="color:#5c6370;"># Total: ~280 bytes for two integers!</span></code></pre>
+</div>
+
+<p><strong>结论</strong>：普通类实例用 <code><strong>dict</strong></code> 存属性，字典开销巨大。</p>
+
+<hr/>
+
+<h3>⚡ <strong>slots</strong> 的威力 / The Power of <strong>slots</strong></h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from dataclasses import dataclass&#10;&#10;# Regular class: uses __dict__&#10;class PointDict:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;# With __slots__: no __dict__, uses fixed offsets&#10;class PointSlots:&#10;    __slots__ = ('x', 'y')&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;# dataclass with slots (Python 3.10+)&#10;@dataclass(slots=True)&#10;class PointDC:&#10;    x: float&#10;    y: float&#10;&#10;import tracemalloc&#10;tracemalloc.start()&#10;&#10;# Create 1 million points&#10;points_dict  = [PointDict(i, i)  for i in range(1_000_000)]&#10;points_slots = [PointSlots(i, i) for i in range(1_000_000)]&#10;&#10;# PointDict:  ~280 MB&#10;# PointSlots: ~56 MB  (5x smaller!)&#10;# Attribute access is also faster (no dict lookup)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+
+<span style="color:#5c6370;"># Regular class: uses __dict__</span>
+<span style="color:#c678dd;">class</span> PointDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#5c6370;"># With __slots__: no __dict__, uses fixed offsets</span>
+<span style="color:#c678dd;">class</span> PointSlots:
+    __slots__ = (<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>)
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#5c6370;"># dataclass with slots (Python 3.10+)</span>
+@dataclass(slots=<span style="color:#c678dd;">True</span>)
+<span style="color:#c678dd;">class</span> PointDC:
+    x: float
+    y: float
+
+<span style="color:#c678dd;">import</span> tracemalloc
+tracemalloc.start()
+
+<span style="color:#5c6370;"># Create 1 million points</span>
+points_dict  = [PointDict(i, i)  <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(1_000_000)]
+points_slots = [PointSlots(i, i) <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(1_000_000)]
+
+<span style="color:#5c6370;"># PointDict:  ~280 MB</span>
+<span style="color:#5c6370;"># PointSlots: ~56 MB  (5x smaller!)</span>
+<span style="color:#5c6370;"># Attribute access is also faster (no dict lookup)</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🔄 引用计数 + 循环 GC / RefCount + Cyclic GC</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import gc&#10;import ctypes&#10;&#10;# Python uses reference counting as primary GC&#10;a = [1, 2, 3]&#10;# refcount = 1&#10;&#10;b = a&#10;# refcount = 2&#10;&#10;del a&#10;# refcount = 1 (b still holds reference)&#10;&#10;del b&#10;# refcount = 0 → immediately deallocated (no GC needed!)&#10;&#10;# Problem: circular references&#10;class Node:&#10;    def __init__(self):&#10;        self.ref = None&#10;&#10;x = Node()&#10;y = Node()&#10;x.ref = y   # x → y&#10;y.ref = x   # y → x  (cycle!)&#10;&#10;del x, y&#10;# refcount never hits 0!&#10;# Python's cyclic GC (gc module) handles this in generation sweeps&#10;&#10;gc.collect()  # Force a cycle collection&#10;print(gc.get_count())  # (gen0, gen1, gen2) object counts">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> gc
+<span style="color:#c678dd;">import</span> ctypes
+
+<span style="color:#5c6370;"># Python uses reference counting as primary GC</span>
+a = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+<span style="color:#5c6370;"># refcount = 1</span>
+
+b = a
+<span style="color:#5c6370;"># refcount = 2</span>
+
+<span style="color:#c678dd;">del</span> a
+<span style="color:#5c6370;"># refcount = 1 (b still holds reference)</span>
+
+<span style="color:#c678dd;">del</span> b
+<span style="color:#5c6370;"># refcount = 0 → immediately deallocated (no GC needed!)</span>
+
+<span style="color:#5c6370;"># Problem: circular references</span>
+<span style="color:#c678dd;">class</span> Node:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.ref = <span style="color:#c678dd;">None</span>
+
+x = Node()
+y = Node()
+x.ref = y   <span style="color:#5c6370;"># x → y</span>
+y.ref = x   <span style="color:#5c6370;"># y → x  (cycle!)</span>
+
+<span style="color:#c678dd;">del</span> x, y
+<span style="color:#5c6370;"># refcount never hits 0!</span>
+<span style="color:#5c6370;"># Python's cyclic GC (gc module) handles this in generation sweeps</span>
+
+gc.collect()  <span style="color:#5c6370;"># Force a cycle collection</span>
+print(gc.get_count())  <span style="color:#5c6370;"># (gen0, gen1, gen2) object counts</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🎯 实战决策 / When to Use What</h3>
+
+<div class="diagram-block">大量小对象 (坐标、事件、消息)?
+  → __slots__ 或 dataclass(slots=True)
+  → 节省 60-80% 内存
+
+需要动态属性 (__dict__)?
+  → 普通类，接受内存开销
+
+不可变数据?
+  → NamedTuple (C struct 级别, 比 slots 还快)
+
+性能极限?
+  → numpy arrays / ctypes structs / array.array</div>
+
+<hr/>
+
+<h3>📊 对比总结 / Comparison</h3>
+
+<table><thead><tr><th>方式</th><th>内存/实例</th><th>属性访问速度</th><th>动态属性</th><th>推荐场景</th></tr></thead><tbody><tr><td>普通类</td><td>~280B</td><td>中</td><td>✅</td><td>通用</td></tr><tr><td><code><strong>slots</strong></code></td><td>~56B</td><td>快</td><td>❌</td><td>大量小对象</td></tr><tr><td><code>dataclass(slots=True)</code></td><td>~56B</td><td>快</td><td>❌</td><td>数据容器</td></tr><tr><td><code>NamedTuple</code></td><td>~72B</td><td>最快</td><td>❌</td><td>不可变数据</td></tr><tr><td><code>numpy</code> array</td><td>8B/元素</td><td>极快</td><td>❌</td><td>数值计算</td></tr></tbody></table>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 对象就像酒店房间：普通类是套房，有个大衣柜（<code><strong>dict</strong></code>），可以放任何东西，但很贵。<code><strong>slots</strong></code> 是标准间，只有固定数量的抽屉，住1000人省很多钱。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://docs.python.org/3/reference/datamodel.html#slots</li><li>https://realpython.com/python-slots/</li><li>https://rushter.com/blog/python-memory-and-ref-counting/</li></ul>
 
       </div>
     </div>

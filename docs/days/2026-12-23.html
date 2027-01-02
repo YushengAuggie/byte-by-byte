@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-12-23</span>
     <h1>Wednesday, December 23, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1149,6 +1149,155 @@ Output:    [3, 3, 1, 4]
 <h2>🧒 ELI5</h2>
 <p>两个老师同时布置作业：好学生不是两个都自己做，而是把其中一个分配给同学，自己负责检查和协调。Staff 工程师的价值就是这个——设计好系统，让两件事都能完成，而不是亲自把两件事都做完。</p>
 <p>Two teachers give homework at once: a smart student doesn't do both alone — they delegate one and coordinate. That's the Staff Engineer move: design the system so both things get done, not heroically do everything yourself.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 前端 / Frontend — Day 176 (综合 Synthesis)</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 前端 / Frontend — Day 176 (综合 Synthesis)</h1>
+
+<blockquote><strong>综合主题 / Synthesis Topic:</strong> React 状态管理全景对比 — useState vs useReducer vs Zustand vs Jotai</blockquote>
+<blockquote>React State Management Landscape — When to Use What</blockquote>
+
+<hr/>
+
+<h2>🌍 真实场景 / Real Scenario</h2>
+
+<p>你在做一个 dashboard，需要管理：用户认证状态、多个 filter 组合、跨组件共享的购物车、以及服务端的 async 数据。用 <code>useState</code> 还是上 Redux？</p>
+
+<p>You're building a dashboard managing: auth state, combined filters, cross-component cart, and async server data. <code>useState</code> or Redux?</p>
+
+<hr/>
+
+<h2>🏗️ 状态管理决策树 / Decision Tree</h2>
+
+<div class="diagram-block">这是哪类状态？
+├── 组件本地 UI 状态（open/close, input value）
+│   └── → useState ✅
+├── 复杂本地状态（多字段表单、多 action）
+│   └── → useReducer ✅
+├── 跨组件共享（&lt; 10 组件，简单结构）
+│   └── → Context + useReducer ✅
+├── 全局状态（大量组件，频繁更新）
+│   └── → Zustand / Jotai ✅
+└── 服务端数据（fetch, cache, invalidate）
+    └── → React Query / SWR ✅</div>
+
+<hr/>
+
+<h2>💻 代码对比 / Code Comparison</h2>
+
+<h3>useState — 简单计数器</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="function Counter() {&#10;  const [count, setCount] = useState(0);&#10;  return &lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/button&gt;;&#10;}">Copy</button>
+  <pre><code class="language-typescript">function Counter() {
+  const [count, setCount] = useState(0);
+  return &lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/button&gt;;
+}</code></pre>
+</div>
+
+<h3>useReducer — 购物车（多 action）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="type CartAction = &#10;  | { type: 'ADD'; item: CartItem }&#10;  | { type: 'REMOVE'; id: string }&#10;  | { type: 'CLEAR' };&#10;&#10;function cartReducer(state: CartItem[], action: CartAction): CartItem[] {&#10;  switch (action.type) {&#10;    case 'ADD':    return [...state, action.item];&#10;    case 'REMOVE': return state.filter(i =&gt; i.id !== action.id);&#10;    case 'CLEAR':  return [];&#10;  }&#10;}&#10;&#10;function Cart() {&#10;  const [cart, dispatch] = useReducer(cartReducer, []);&#10;  // dispatch({ type: 'ADD', item: { id: '1', name: 'Widget' } });&#10;}">Copy</button>
+  <pre><code class="language-typescript">type CartAction = 
+  | { type: 'ADD'; item: CartItem }
+  | { type: 'REMOVE'; id: string }
+  | { type: 'CLEAR' };
+
+function cartReducer(state: CartItem[], action: CartAction): CartItem[] {
+  switch (action.type) {
+    case 'ADD':    return [...state, action.item];
+    case 'REMOVE': return state.filter(i =&gt; i.id !== action.id);
+    case 'CLEAR':  return [];
+  }
+}
+
+function Cart() {
+  const [cart, dispatch] = useReducer(cartReducer, []);
+  // dispatch({ type: 'ADD', item: { id: '1', name: 'Widget' } });
+}</code></pre>
+</div>
+
+<h3>Zustand — 全局状态（最少样板代码）</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import { create } from 'zustand';&#10;&#10;interface AuthStore {&#10;  user: User | null;&#10;  login: (user: User) =&gt; void;&#10;  logout: () =&gt; void;&#10;}&#10;&#10;const useAuthStore = create&lt;AuthStore&gt;((set) =&gt; ({&#10;  user: null,&#10;  login: (user) =&gt; set({ user }),&#10;  logout: () =&gt; set({ user: null }),&#10;}));&#10;&#10;// 在任意组件使用，无需 Provider！&#10;function Header() {&#10;  const { user, logout } = useAuthStore();&#10;  return user ? &lt;button onClick={logout}&gt;{user.name}&lt;/button&gt; : null;&#10;}">Copy</button>
+  <pre><code class="language-typescript">import { create } from 'zustand';
+
+interface AuthStore {
+  user: User | null;
+  login: (user: User) =&gt; void;
+  logout: () =&gt; void;
+}
+
+const useAuthStore = create&lt;AuthStore&gt;((set) =&gt; ({
+  user: null,
+  login: (user) =&gt; set({ user }),
+  logout: () =&gt; set({ user: null }),
+}));
+
+// 在任意组件使用，无需 Provider！
+function Header() {
+  const { user, logout } = useAuthStore();
+  return user ? &lt;button onClick={logout}&gt;{user.name}&lt;/button&gt; : null;
+}</code></pre>
+</div>
+
+<hr/>
+
+<h2>🔍 猜猜输出 / Quiz</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="const useStore = create((set) =&gt; ({&#10;  count: 0,&#10;  inc: () =&gt; set((state) =&gt; ({ count: state.count + 1 })),&#10;}));&#10;&#10;// Component A calls: inc()&#10;// Component B calls: inc()&#10;// Component C reads: count&#10;// What does C show?">Copy</button>
+  <pre><code class="language-typescript">const useStore = create((set) =&gt; ({
+  count: 0,
+  inc: () =&gt; set((state) =&gt; ({ count: state.count + 1 })),
+}));
+
+// Component A calls: inc()
+// Component B calls: inc()
+// Component C reads: count
+// What does C show?</code></pre>
+</div>
+
+<p><strong>A)</strong> 0 — 每个组件有独立 store  </p>
+<p><strong>B)</strong> 1 — 只算了一次  </p>
+<p><strong>C)</strong> 2 — 两次 inc 都更新全局 store ✅  </p>
+<p><strong>D)</strong> Error — 没有 Provider</p>
+
+<blockquote><strong>答案 C。</strong> Zustand store 是模块级单例，不需要 Provider，所有组件共享同一状态。</blockquote>
+
+<hr/>
+
+<h2>❌ vs ✅ 常见错误</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="// ❌ 错误：用 Context 传递高频更新数据（每次更新导致所有消费者重渲）&#10;const CartContext = createContext(cart);  // 100 次/秒更新 → 灾难&#10;&#10;// ✅ 正确：高频全局状态用 Zustand（细粒度订阅）&#10;const price = useCartStore(state =&gt; state.totalPrice);  // 只在 price 变化时渲染">Copy</button>
+  <pre><code class="language-typescript">// ❌ 错误：用 Context 传递高频更新数据（每次更新导致所有消费者重渲）
+const CartContext = createContext(cart);  // 100 次/秒更新 → 灾难
+
+// ✅ 正确：高频全局状态用 Zustand（细粒度订阅）
+const price = useCartStore(state =&gt; state.totalPrice);  // 只在 price 变化时渲染</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://react.dev/learn/managing-state</li><li>https://zustand.docs.pmnd.rs/getting-started/introduction</li><li>https://jotai.org/docs/introduction</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>状态管理就像记事本：小便条（useState）放口袋够了；大项目用活页夹（useReducer）；全公司要看的用公告板（Zustand）——而且 Zustand 不需要先找人批准（no Provider）。</p>
+<p>State management is like notepads: a sticky note (useState) works for small stuff; a binder (useReducer) for complex local state; a bulletin board (Zustand) for company-wide info — and Zustand doesn't need a gatekeeper (no Provider needed).</p>
 
       </div>
     </div>

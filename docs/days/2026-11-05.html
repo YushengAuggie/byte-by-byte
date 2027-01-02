@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-11-05</span>
     <h1>Thursday, November 5, 2026</h1>
     <div class="page-header-meta">
-      <span>5 sections</span>
+      <span>6 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-frontend" class="nav-day-btn">🎨 Frontend</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1277,6 +1277,237 @@ Result: 6个月内3支团队都迁移，每季度节省 ~4工程师周</code></p
 
 <h3>📚 References</h3>
 <ul><li>https://staffeng.com/guides/staff-archetypes — Staff Engineer archetypes</li><li>https://lethain.com/staff-engineer/ — Will Larson's Staff Engineer book</li><li>https://www.developing.dev/p/the-staff-engineer-path — Staff Engineer career path breakdown</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Day 148 — Python Craft Synthesis: CPython 对象模型深挖</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Day 148 — Python Craft Synthesis: CPython 对象模型深挖</h1>
+
+<blockquote><strong>综合深化 / Expert Synthesis</strong> — Day 148</blockquote>
+
+<hr/>
+
+<p>🐍 <strong>Python Craft 综合 / Python Craft Synthesis</strong></p>
+
+<h2>主题：CPython 对象内存布局 — 你以为你懂 Python 对象，但你不一定真懂</h2>
+<h3>CPython Object Memory Layout: What's Actually in Memory</h3>
+
+<hr/>
+
+<h3>引子 / The Setup</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;x = 1&#10;print(sys.getsizeof(x))  # 28 bytes on 64-bit Python&#10;&#10;# A C int is 4 bytes. Why does Python use 28 bytes for the number 1?">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+x = <span style="color:#56b6c2;">1</span>
+print(sys.getsizeof(x))  <span style="color:#5c6370;"># 28 bytes on 64-bit Python</span>
+
+<span style="color:#5c6370;"># A C int is 4 bytes. Why does Python use 28 bytes for the number 1?</span></code></pre>
+</div>
+
+<p>这不只是个趣味问题。理解这个，你就理解了 Python 的内存开销、GC 行为、和为什么某些优化有效。</p>
+
+<hr/>
+
+<h3>PyObject 结构 / The PyObject Struct</h3>
+
+<p>CPython 中每个 Python 对象在内存里都是一个 C struct：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="// Objects/object.h — simplified&#10;typedef struct _object {&#10;    Py_ssize_t ob_refcnt;   // 8 bytes — reference count for GC&#10;    PyTypeObject *ob_type;  // 8 bytes — pointer to type object (e.g., &lt;class 'int'&gt;)&#10;} PyObject;&#10;&#10;// For integers (PyLongObject):&#10;typedef struct {&#10;    PyObject ob_base;       // 16 bytes header&#10;    Py_ssize_t ob_size;     // 8 bytes — number of &quot;digits&quot; (for big ints)&#10;    digit ob_digit[1];      // 4 bytes — actual value storage&#10;    // + padding = 28 bytes total&#10;} PyLongObject;">Copy</button>
+  <pre><code class="language-c">// Objects/object.h — simplified
+typedef struct _object {
+    Py_ssize_t ob_refcnt;   // 8 bytes — reference count for GC
+    PyTypeObject *ob_type;  // 8 bytes — pointer to type object (e.g., &lt;class 'int'&gt;)
+} PyObject;
+
+// For integers (PyLongObject):
+typedef struct {
+    PyObject ob_base;       // 16 bytes header
+    Py_ssize_t ob_size;     // 8 bytes — number of "digits" (for big ints)
+    digit ob_digit[1];      // 4 bytes — actual value storage
+    // + padding = 28 bytes total
+} PyLongObject;</code></pre>
+</div>
+
+<p><strong>可视化内存布局 / Memory Layout:</strong></p>
+
+<div class="diagram-block">Address  Content
+──────────────────────────────────────────
+0x1000   [refcnt: 8 bytes]   ← how many references point here
+0x1008   [ob_type: 8 bytes]  ← pointer to int type object
+0x1010   [ob_size: 8 bytes]  ← 1 (one 30-bit digit needed)
+0x1018   [ob_digit: 4 bytes] ← actual value: 1
+         [padding: 4 bytes]
+──────────────────────────────────────────
+Total: 28 bytes for the number 1</div>
+
+<hr/>
+
+<h3>引用计数实战 / Reference Counting in Action</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import ctypes&#10;&#10;def ref_count(obj):&#10;    &quot;&quot;&quot;Get reference count of an object.&quot;&quot;&quot;&#10;    return ctypes.c_long.from_address(id(obj)).value&#10;&#10;x = [1, 2, 3]&#10;print(ref_count(x))   # 1 (just x)&#10;&#10;y = x&#10;print(ref_count(x))   # 2 (x and y)&#10;&#10;del y&#10;print(ref_count(x))   # 1 (only x)&#10;&#10;# When refcount hits 0, CPython immediately frees the memory&#10;# (no waiting for GC cycle, unlike Java/Go)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> ctypes
+
+<span style="color:#c678dd;">def</span> ref_count(obj):
+    <span style="color:#e5c07b;">"""Get reference count of an object."""</span>
+    <span style="color:#c678dd;">return</span> ctypes.c_long.from_address(id(obj)).value
+
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(ref_count(x))   <span style="color:#5c6370;"># 1 (just x)</span>
+
+y = x
+print(ref_count(x))   <span style="color:#5c6370;"># 2 (x and y)</span>
+
+<span style="color:#c678dd;">del</span> y
+print(ref_count(x))   <span style="color:#5c6370;"># 1 (only x)</span>
+
+<span style="color:#5c6370;"># When refcount hits 0, CPython immediately frees the memory</span>
+<span style="color:#5c6370;"># (no waiting for GC cycle, unlike Java/Go)</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>小整数缓存 / Integer Interning</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# CPython pre-allocates integers from -5 to 256&#10;a = 100&#10;b = 100&#10;print(a is b)  # True — same object in memory!&#10;&#10;a = 1000&#10;b = 1000&#10;print(a is b)  # False — different objects&#10;&#10;# Why -5 to 256? Historical accident + common use cases&#10;# This is why you should use == not is for integer comparison">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># CPython pre-allocates integers from -5 to 256</span>
+a = <span style="color:#56b6c2;">100</span>
+b = <span style="color:#56b6c2;">100</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True — same object in memory!</span>
+
+a = <span style="color:#56b6c2;">1000</span>
+b = <span style="color:#56b6c2;">1000</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># False — different objects</span>
+
+<span style="color:#5c6370;"># Why -5 to 256? Historical accident + common use cases</span>
+<span style="color:#5c6370;"># This is why you should use == not is for integer comparison</span></code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Visualize the cache&#10;import sys&#10;cached_ids = set()&#10;for i in range(-5, 257):&#10;    x = i&#10;    y = i&#10;    if id(x) == id(y):&#10;        cached_ids.add(i)&#10;        &#10;print(f&quot;Cached integers: {min(cached_ids)} to {max(cached_ids)}&quot;)&#10;# Cached integers: -5 to 256">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Visualize the cache</span>
+<span style="color:#c678dd;">import</span> sys
+cached_ids = set()
+<span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(-<span style="color:#56b6c2;">5</span>, <span style="color:#56b6c2;">257</span>):
+    x = i
+    y = i
+    <span style="color:#c678dd;">if</span> id(x) == id(y):
+        cached_ids.add(i)
+        
+print(f<span style="color:#e5c07b;">"Cached integers: {min(cached_ids)} to {max(cached_ids)}"</span>)
+<span style="color:#5c6370;"># Cached integers: -5 to 256</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>字符串驻留 / String Interning</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# CPython interns strings that look like identifiers&#10;a = &quot;hello&quot;&#10;b = &quot;hello&quot;&#10;print(a is b)  # True (interned)&#10;&#10;a = &quot;hello world&quot;  # has a space&#10;b = &quot;hello world&quot;&#10;print(a is b)  # False (not interned — depends on CPython version/context)&#10;&#10;# Explicit interning&#10;import sys&#10;a = sys.intern(&quot;hello world&quot;)&#10;b = sys.intern(&quot;hello world&quot;)&#10;print(a is b)  # True — now same object">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># CPython interns strings that look like identifiers</span>
+a = <span style="color:#e5c07b;">"hello"</span>
+b = <span style="color:#e5c07b;">"hello"</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True (interned)</span>
+
+a = <span style="color:#e5c07b;">"hello world"</span>  <span style="color:#5c6370;"># has a space</span>
+b = <span style="color:#e5c07b;">"hello world"</span>
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># False (not interned — depends on CPython version/context)</span>
+
+<span style="color:#5c6370;"># Explicit interning</span>
+<span style="color:#c678dd;">import</span> sys
+a = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+b = sys.intern(<span style="color:#e5c07b;">"hello world"</span>)
+print(a <span style="color:#c678dd;">is</span> b)  <span style="color:#5c6370;"># True — now same object</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>为什么这对你的代码有影响 / Why This Matters for Your Code</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# BAD: creating millions of Python int objects&#10;def sum_squares_slow(n):&#10;    result = 0&#10;    for i in range(n):        # range() is lazy, OK&#10;        result += i * i       # creates temp int objects constantly&#10;    return result&#10;&#10;# BETTER: use numpy — stores actual C integers, no PyObject overhead&#10;import numpy as np&#10;def sum_squares_fast(n):&#10;    arr = np.arange(n, dtype=np.int64)  # 8 bytes/element, no refcount overhead&#10;    return np.sum(arr * arr)&#10;&#10;# Benchmark&#10;import timeit&#10;n = 1_000_000&#10;slow = timeit.timeit(lambda: sum_squares_slow(n), number=10)&#10;fast = timeit.timeit(lambda: sum_squares_fast(n), number=10)&#10;print(f&quot;Pure Python: {slow:.2f}s | NumPy: {fast:.2f}s&quot;)&#10;# Pure Python: ~2.5s | NumPy: ~0.02s — 100x difference">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># BAD: creating millions of Python int objects</span>
+<span style="color:#c678dd;">def</span> sum_squares_slow(n):
+    result = <span style="color:#56b6c2;">0</span>
+    <span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(n):        <span style="color:#5c6370;"># range() is lazy, OK</span>
+        result += i * i       <span style="color:#5c6370;"># creates temp int objects constantly</span>
+    <span style="color:#c678dd;">return</span> result
+
+<span style="color:#5c6370;"># BETTER: use numpy — stores actual C integers, no PyObject overhead</span>
+<span style="color:#c678dd;">import</span> numpy <span style="color:#c678dd;">as</span> np
+<span style="color:#c678dd;">def</span> sum_squares_fast(n):
+    arr = np.arange(n, dtype=np.int64)  <span style="color:#5c6370;"># 8 bytes/element, no refcount overhead</span>
+    <span style="color:#c678dd;">return</span> np.sum(arr * arr)
+
+<span style="color:#5c6370;"># Benchmark</span>
+<span style="color:#c678dd;">import</span> timeit
+n = 1_000_000
+slow = timeit.timeit(<span style="color:#c678dd;">lambda</span>: sum_squares_slow(n), number=<span style="color:#56b6c2;">10</span>)
+fast = timeit.timeit(<span style="color:#c678dd;">lambda</span>: sum_squares_fast(n), number=<span style="color:#56b6c2;">10</span>)
+print(f<span style="color:#e5c07b;">"Pure Python: {slow:.2f}s | NumPy: {fast:.2f}s"</span>)
+<span style="color:#5c6370;"># Pure Python: ~2.5s | NumPy: ~0.02s — 100x difference</span></code></pre>
+</div>
+
+<hr/>
+
+<h3><strong>slots</strong> — 砍掉 <strong>dict</strong> 开销 / Eliminating <strong>dict</strong> Overhead</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;class WithDict:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;class WithSlots:&#10;    __slots__ = ['x', 'y']&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;d = WithDict(1, 2)&#10;s = WithSlots(1, 2)&#10;&#10;print(sys.getsizeof(d))              # ~56 bytes&#10;print(sys.getsizeof(d.__dict__))     # ~296 bytes — the hidden cost!&#10;print(sys.getsizeof(s))              # ~48 bytes — no __dict__, much smaller&#10;&#10;# At 1M objects:&#10;# WithDict:  ~336 MB&#10;# WithSlots: ~46 MB — 7x smaller">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> WithDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">class</span> WithSlots:
+    __slots__ = [<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>]
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+d = WithDict(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+s = WithSlots(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+
+print(sys.getsizeof(d))              <span style="color:#5c6370;"># ~56 bytes</span>
+print(sys.getsizeof(d.__dict__))     <span style="color:#5c6370;"># ~296 bytes — the hidden cost!</span>
+print(sys.getsizeof(s))              <span style="color:#5c6370;"># ~48 bytes — no __dict__, much smaller</span>
+
+<span style="color:#5c6370;"># At 1M objects:</span>
+<span style="color:#5c6370;"># WithDict:  ~336 MB</span>
+<span style="color:#5c6370;"># WithSlots: ~46 MB — 7x smaller</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>深度总结 / Key Takeaways</h3>
+
+<ol><li><strong>每个 Python 对象 = C struct header + 数据</strong> — 开销远大于原始类型</li><li><strong>引用计数是主要 GC 机制</strong> — 循环引用由 generational GC 处理</li><li><strong>小整数和某些字符串被缓存</strong> — <code>is</code> 有时为 True 是实现细节，不要依赖</li><li><strong>性能关键路径:</strong> 用 numpy/array/struct 代替 Python 对象列表</li><li><strong>内存关键路径:</strong> 用 <code><strong>slots</strong></code> 消除 <code><strong>dict</strong></code> 开销</li></ol>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 对象就像一张便利贴：正面写着"有几个人在用这张纸"（引用计数）和"这是什么类型"（类型指针），背面才是真正的数据（比如数字 1）。</p>
+<p>所以存个数字 1，你需要一整张便利贴，而不只是写个"1"在纸上。这就是 Python 比 C 慢和占内存的根本原因。</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>https://realpython.com/python-memory-management/ — Python memory management deep dive</li><li>https://docs.python.org/3/c-api/structures.html — CPython object structures (official)</li><li>https://jakevdp.github.io/blog/2014/05/09/why-python-is-slow/ — Why Python is slow (classic post)</li><li>https://docs.python.org/3/reference/datamodel.html#slots — <strong>slots</strong> documentation</li></ul>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-21</span>
     <h1>Friday, August 21, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1113,6 +1113,170 @@ union(2,3): find(2)=find(1)=1, find(3)=find(1)=1 → SAME! → return [2,3]</div
 <h2>🧒 ELI5</h2>
 
 <p>当一群小朋友争论玩什么游戏时，最聪明的做法不是大声说"听我的！"，而是先问每个人最不想要什么，然后找到大家都能接受的方案。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Day 116 — Python Craft Synthesis</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Day 116 — Python Craft Synthesis</h1>
+<blockquote>Expert Level | Deep Dive: Python Memory Model &amp; Object Internals</blockquote>
+
+<hr/>
+
+<h1>🎨 Python Craft — 对象内存模型深度解析</h1>
+
+<h2>你真的理解 Python 对象吗？</h2>
+
+<hr/>
+
+<h3>场景 / Scenario</h3>
+
+<p>你在做 code review，同事写了这段代码：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 同事的代码&#10;def add_item(item, items=[]):&#10;    items.append(item)&#10;    return items&#10;&#10;print(add_item(1))  # [1]&#10;print(add_item(2))  # 你猜？">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 同事的代码</span>
+<span style="color:#c678dd;">def</span> add_item(item, items=[]):
+    items.append(item)
+    <span style="color:#c678dd;">return</span> items
+
+print(add_item(<span style="color:#56b6c2;">1</span>))  <span style="color:#5c6370;"># [1]</span>
+print(add_item(<span style="color:#56b6c2;">2</span>))  <span style="color:#5c6370;"># 你猜？</span></code></pre>
+</div>
+
+<p><strong>猜猜输出什么？</strong></p>
+
+<p>答案：<code>[1, 2]</code> — 默认参数是<strong>对象</strong>，函数定义时创建一次，复用！</p>
+
+<hr/>
+
+<h3>Python 对象内存模型 / The PyObject Model</h3>
+
+<p>每个 Python 对象本质上是 C 结构体 <code>PyObject</code>：</p>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="// CPython internals (simplified)&#10;typedef struct _object {&#10;    Py_ssize_t ob_refcnt;   // 引用计数&#10;    PyTypeObject *ob_type;  // 类型指针&#10;} PyObject;">Copy</button>
+  <pre><code class="language-c">// CPython internals (simplified)
+typedef struct _object {
+    Py_ssize_t ob_refcnt;   // 引用计数
+    PyTypeObject *ob_type;  // 类型指针
+} PyObject;</code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;x = [1, 2, 3]&#10;print(sys.getrefcount(x))   # 引用计数（含临时引用）&#10;print(id(x))                # 内存地址&#10;&#10;# 小整数缓存 (-5 to 256)&#10;a = 256; b = 256&#10;print(a is b)   # True — same object!&#10;&#10;a = 257; b = 257&#10;print(a is b)   # False — different objects">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+x = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(sys.getrefcount(x))   <span style="color:#5c6370;"># 引用计数（含临时引用）</span>
+print(id(x))                <span style="color:#5c6370;"># 内存地址</span>
+
+<span style="color:#5c6370;"># 小整数缓存 (-5 to 256)</span>
+a = <span style="color:#56b6c2;">256</span>; b = <span style="color:#56b6c2;">256</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># True — same object!</span>
+
+a = <span style="color:#56b6c2;">257</span>; b = <span style="color:#56b6c2;">257</span>
+print(a <span style="color:#c678dd;">is</span> b)   <span style="color:#5c6370;"># False — different objects</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>可变 vs 不可变的内存影响 / Mutable vs Immutable</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 不可变：每次&quot;修改&quot;都创建新对象&#10;s = &quot;hello&quot;&#10;print(id(s))&#10;s += &quot; world&quot;&#10;print(id(s))   # Different! New string object&#10;&#10;# 可变：原地修改，id 不变&#10;lst = [1, 2, 3]&#10;print(id(lst))&#10;lst.append(4)&#10;print(id(lst))  # Same! Same object&#10;&#10;# 陷阱：tuple 中含可变对象&#10;t = ([1, 2], [3, 4])&#10;t[0].append(99)  # Works! tuple is immutable, but its list element isn't&#10;print(t)  # ([1, 2, 99], [3, 4])">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 不可变：每次"修改"都创建新对象</span>
+s = <span style="color:#e5c07b;">"hello"</span>
+print(id(s))
+s += <span style="color:#e5c07b;">" world"</span>
+print(id(s))   <span style="color:#5c6370;"># Different! New string object</span>
+
+<span style="color:#5c6370;"># 可变：原地修改，id 不变</span>
+lst = [<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>, <span style="color:#56b6c2;">3</span>]
+print(id(lst))
+lst.append(<span style="color:#56b6c2;">4</span>)
+print(id(lst))  <span style="color:#5c6370;"># Same! Same object</span>
+
+<span style="color:#5c6370;"># 陷阱：tuple 中含可变对象</span>
+t = ([<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>])
+t[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">99</span>)  <span style="color:#5c6370;"># Works! tuple is immutable, but its list element isn't</span>
+print(t)  <span style="color:#5c6370;"># ([1, 2, 99], [3, 4])</span></code></pre>
+</div>
+
+<hr/>
+
+<h3><strong>slots</strong> — 内存优化利器 / Memory Optimization</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import sys&#10;&#10;class WithDict:&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;class WithSlots:&#10;    __slots__ = ['x', 'y']&#10;    def __init__(self, x, y):&#10;        self.x = x&#10;        self.y = y&#10;&#10;a = WithDict(1, 2)&#10;b = WithSlots(1, 2)&#10;&#10;print(sys.getsizeof(a.__dict__))  # ~232 bytes (dict overhead)&#10;print(sys.getsizeof(b))           # ~56 bytes (no __dict__)&#10;# ~4x memory reduction with __slots__!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> sys
+
+<span style="color:#c678dd;">class</span> WithDict:
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+<span style="color:#c678dd;">class</span> WithSlots:
+    __slots__ = [<span style="color:#e5c07b;">'x'</span>, <span style="color:#e5c07b;">'y'</span>]
+    <span style="color:#c678dd;">def</span> __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+a = WithDict(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+b = WithSlots(<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>)
+
+print(sys.getsizeof(a.__dict__))  <span style="color:#5c6370;"># ~232 bytes (dict overhead)</span>
+print(sys.getsizeof(b))           <span style="color:#5c6370;"># ~56 bytes (no __dict__)</span>
+<span style="color:#5c6370;"># ~4x memory reduction with __slots__!</span></code></pre>
+</div>
+
+<p><strong>何时用 <code><strong>slots</strong></code>：</strong> 百万级实例、数据类、性能关键路径</p>
+<p><strong>何时不用：</strong> 需要动态属性、继承复杂时</p>
+
+<hr/>
+
+<h3>深拷贝 vs 浅拷贝 vs 引用 / Copy Semantics</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import copy&#10;&#10;original = [[1, 2], [3, 4]]&#10;&#10;# 引用：完全共享&#10;ref = original&#10;ref[0].append(99)&#10;print(original)  # [[1, 2, 99], [3, 4]] — mutated!&#10;&#10;# 浅拷贝：顶层新建，内部共享&#10;shallow = copy.copy(original)&#10;shallow[0].append(88)&#10;print(original)  # [[1, 2, 99, 88], [3, 4]] — inner list still shared!&#10;&#10;# 深拷贝：完全独立&#10;original = [[1, 2], [3, 4]]&#10;deep = copy.deepcopy(original)&#10;deep[0].append(77)&#10;print(original)  # [[1, 2], [3, 4]] — unchanged ✅">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> copy
+
+original = [[<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>]]
+
+<span style="color:#5c6370;"># 引用：完全共享</span>
+ref = original
+ref[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">99</span>)
+print(original)  <span style="color:#5c6370;"># [[1, 2, 99], [3, 4]] — mutated!</span>
+
+<span style="color:#5c6370;"># 浅拷贝：顶层新建，内部共享</span>
+shallow = copy.copy(original)
+shallow[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">88</span>)
+print(original)  <span style="color:#5c6370;"># [[1, 2, 99, 88], [3, 4]] — inner list still shared!</span>
+
+<span style="color:#5c6370;"># 深拷贝：完全独立</span>
+original = [[<span style="color:#56b6c2;">1</span>, <span style="color:#56b6c2;">2</span>], [<span style="color:#56b6c2;">3</span>, <span style="color:#56b6c2;">4</span>]]
+deep = copy.deepcopy(original)
+deep[<span style="color:#56b6c2;">0</span>].append(<span style="color:#56b6c2;">77</span>)
+print(original)  <span style="color:#5c6370;"># [[1, 2], [3, 4]] — unchanged ✅</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>📚 References</h3>
+
+<ul><li><a href="https://realpython.com/python-memory-management/">Python Memory Management — Real Python</a></li><li><a href="https://realpython.com/products/cpython-internals-book/">CPython Internals Book — Anthony Shaw</a></li><li><a href="https://docs.python.org/3/reference/datamodel.html#slots"><strong>slots</strong> Magic — Python Docs</a></li></ul>
+
+<h3>🧒 ELI5</h3>
+
+<p>Python 里每个变量都是便利贴（引用），贴在真正的盒子（对象）上。不可变对象像冰块 — 要"修改"就造新冰块。可变对象像黏土 — 可以直接捏。<code><strong>slots</strong></code> 是给对象换个更小的收纳盒。</p>
 
       </div>
     </div>

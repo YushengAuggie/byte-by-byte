@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-15</span>
     <h1>Monday, June 15, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1176,6 +1176,185 @@ Good nodes: 3 (root), 3 (left-left), 4, 5 → Answer: 4</div>
 
 <h3>📚 References</h3>
 <ul><li>🔗 https://www.theengineeringmanager.com/management-101/stakeholder-management/</li><li>🔗 https://lethain.com/managing-technical-quality/ (Will Larson on raising quality concerns)</li><li>🔗 https://staffeng.com/guides/work-on-what-matters (How Staff engineers prioritize and push back)</li></ul>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🐍 Python Craft — Day 66</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🐍 Python Craft — Day 66</h1>
+<h2>State Machine — Explicit State Transitions</h2>
+
+<p><strong>⏱️ 阅读时间：约2分钟 / Reading time: ~2 min</strong></p>
+<p><strong>Pattern: Design Patterns | Week 5</strong></p>
+
+<hr/>
+
+<h3>🌏 真实场景 / Real Scenario</h3>
+
+<div class="diagram-block">你在做一个订单系统：订单可以是 `pending → paid → shipped → delivered`，也可以 `canceled`。随着业务复杂度增加，你开始在代码里到处写 `if order.status == "paid" and ...`——这就是状态机失控的信号。</div>
+
+<div class="diagram-block">You're building an order system: `pending → paid → shipped → delivered`, or `canceled`. As complexity grows, you get `if status == "paid" and ...` scattered everywhere. Time for an explicit state machine.</div>
+
+<hr/>
+
+<h3>❌ 没有状态机时 / Without State Machine</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="class Order:&#10;    def __init__(self):&#10;        self.status = &quot;pending&quot;&#10;    &#10;    def pay(self):&#10;        if self.status == &quot;pending&quot;:&#10;            self.status = &quot;paid&quot;&#10;        elif self.status == &quot;paid&quot;:&#10;            raise Exception(&quot;Already paid&quot;)&#10;        elif self.status == &quot;shipped&quot;:&#10;            raise Exception(&quot;Can't pay after shipping&quot;)&#10;        # ... 到处都是 if/elif，容易漏状态&#10;&#10;    def ship(self):&#10;        if self.status == &quot;paid&quot;:  # what about canceled?&#10;            self.status = &quot;shipped&quot;&#10;        # 谁来保证这里的逻辑完整？">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">class</span> Order:
+    <span style="color:#c678dd;">def</span> __init__(self):
+        self.status = <span style="color:#e5c07b;">"pending"</span>
+    
+    <span style="color:#c678dd;">def</span> pay(self):
+        <span style="color:#c678dd;">if</span> self.status == <span style="color:#e5c07b;">"pending"</span>:
+            self.status = <span style="color:#e5c07b;">"paid"</span>
+        <span style="color:#c678dd;">elif</span> self.status == <span style="color:#e5c07b;">"paid"</span>:
+            <span style="color:#c678dd;">raise</span> Exception(<span style="color:#e5c07b;">"Already paid"</span>)
+        <span style="color:#c678dd;">elif</span> self.status == <span style="color:#e5c07b;">"shipped"</span>:
+            <span style="color:#c678dd;">raise</span> Exception(<span style="color:#e5c07b;">"Can't pay after shipping"</span>)
+        <span style="color:#5c6370;"># ... 到处都是 if/elif，容易漏状态</span>
+
+    <span style="color:#c678dd;">def</span> ship(self):
+        <span style="color:#c678dd;">if</span> self.status == <span style="color:#e5c07b;">"paid"</span>:  <span style="color:#5c6370;"># what about canceled?</span>
+            self.status = <span style="color:#e5c07b;">"shipped"</span>
+        <span style="color:#5c6370;"># 谁来保证这里的逻辑完整？</span></code></pre>
+</div>
+
+<p>❌ 问题：状态转换逻辑散落在每个方法里，难以追踪合法路径。</p>
+
+<hr/>
+
+<h3>✅ 显式状态机 / Explicit State Machine</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from enum import Enum, auto&#10;from typing import Dict, Set&#10;&#10;class OrderStatus(Enum):&#10;    PENDING = auto()&#10;    PAID = auto()&#10;    SHIPPED = auto()&#10;    DELIVERED = auto()&#10;    CANCELED = auto()&#10;&#10;class StateMachine:&#10;    &quot;&quot;&quot;&#10;    Generic state machine: declare transitions, enforce them.&#10;    &quot;&quot;&quot;&#10;    def __init__(self, initial: OrderStatus, transitions: Dict[OrderStatus, Set[OrderStatus]]):&#10;        self.state = initial&#10;        self.transitions = transitions&#10;    &#10;    def transition(self, new_state: OrderStatus) -&gt; None:&#10;        allowed = self.transitions.get(self.state, set())&#10;        if new_state not in allowed:&#10;            raise ValueError(&#10;                f&quot;Invalid transition: {self.state.name} → {new_state.name}. &quot;&#10;                f&quot;Allowed: {[s.name for s in allowed]}&quot;&#10;            )&#10;        self.state = new_state&#10;&#10;&#10;class Order:&#10;    TRANSITIONS = {&#10;        OrderStatus.PENDING:   {OrderStatus.PAID, OrderStatus.CANCELED},&#10;        OrderStatus.PAID:      {OrderStatus.SHIPPED, OrderStatus.CANCELED},&#10;        OrderStatus.SHIPPED:   {OrderStatus.DELIVERED},&#10;        OrderStatus.DELIVERED: set(),   # terminal state&#10;        OrderStatus.CANCELED:  set(),   # terminal state&#10;    }&#10;    &#10;    def __init__(self, order_id: str):&#10;        self.order_id = order_id&#10;        self._sm = StateMachine(OrderStatus.PENDING, self.TRANSITIONS)&#10;    &#10;    @property&#10;    def status(self) -&gt; OrderStatus:&#10;        return self._sm.state&#10;    &#10;    def pay(self):&#10;        self._sm.transition(OrderStatus.PAID)&#10;        print(f&quot;Order {self.order_id}: payment confirmed ✅&quot;)&#10;    &#10;    def ship(self):&#10;        self._sm.transition(OrderStatus.SHIPPED)&#10;        print(f&quot;Order {self.order_id}: shipped 📦&quot;)&#10;    &#10;    def deliver(self):&#10;        self._sm.transition(OrderStatus.DELIVERED)&#10;        print(f&quot;Order {self.order_id}: delivered 🎉&quot;)&#10;    &#10;    def cancel(self):&#10;        self._sm.transition(OrderStatus.CANCELED)&#10;        print(f&quot;Order {self.order_id}: canceled ❌&quot;)&#10;&#10;&#10;# Usage&#10;order = Order(&quot;ORD-001&quot;)&#10;order.pay()     # PENDING → PAID ✅&#10;order.ship()    # PAID → SHIPPED ✅&#10;order.cancel()  # SHIPPED → CANCELED ❌ raises ValueError!">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> enum <span style="color:#c678dd;">import</span> Enum, auto
+<span style="color:#c678dd;">from</span> typing <span style="color:#c678dd;">import</span> Dict, Set
+
+<span style="color:#c678dd;">class</span> OrderStatus(Enum):
+    PENDING = auto()
+    PAID = auto()
+    SHIPPED = auto()
+    DELIVERED = auto()
+    CANCELED = auto()
+
+<span style="color:#c678dd;">class</span> StateMachine:
+    <span style="color:#e5c07b;">"""
+    Generic state machine: declare transitions, enforce them.
+    """</span>
+    <span style="color:#c678dd;">def</span> __init__(self, initial: OrderStatus, transitions: Dict[OrderStatus, Set[OrderStatus]]):
+        self.state = initial
+        self.transitions = transitions
+    
+    <span style="color:#c678dd;">def</span> transition(self, new_state: OrderStatus) -&gt; <span style="color:#c678dd;">None</span>:
+        allowed = self.transitions.get(self.state, set())
+        <span style="color:#c678dd;">if</span> new_state <span style="color:#c678dd;">not</span> <span style="color:#c678dd;">in</span> allowed:
+            <span style="color:#c678dd;">raise</span> ValueError(
+                f<span style="color:#e5c07b;">"Invalid transition: {self.state.name} → {new_state.name}. "</span>
+                f<span style="color:#e5c07b;">"Allowed: {[s.name for s in allowed]}"</span>
+            )
+        self.state = new_state
+
+
+<span style="color:#c678dd;">class</span> Order:
+    TRANSITIONS = {
+        OrderStatus.PENDING:   {OrderStatus.PAID, OrderStatus.CANCELED},
+        OrderStatus.PAID:      {OrderStatus.SHIPPED, OrderStatus.CANCELED},
+        OrderStatus.SHIPPED:   {OrderStatus.DELIVERED},
+        OrderStatus.DELIVERED: set(),   <span style="color:#5c6370;"># terminal state</span>
+        OrderStatus.CANCELED:  set(),   <span style="color:#5c6370;"># terminal state</span>
+    }
+    
+    <span style="color:#c678dd;">def</span> __init__(self, order_id: str):
+        self.order_id = order_id
+        self._sm = StateMachine(OrderStatus.PENDING, self.TRANSITIONS)
+    
+    @property
+    <span style="color:#c678dd;">def</span> status(self) -&gt; OrderStatus:
+        <span style="color:#c678dd;">return</span> self._sm.state
+    
+    <span style="color:#c678dd;">def</span> pay(self):
+        self._sm.transition(OrderStatus.PAID)
+        print(f<span style="color:#e5c07b;">"Order {self.order_id}: payment confirmed ✅"</span>)
+    
+    <span style="color:#c678dd;">def</span> ship(self):
+        self._sm.transition(OrderStatus.SHIPPED)
+        print(f<span style="color:#e5c07b;">"Order {self.order_id}: shipped 📦"</span>)
+    
+    <span style="color:#c678dd;">def</span> deliver(self):
+        self._sm.transition(OrderStatus.DELIVERED)
+        print(f<span style="color:#e5c07b;">"Order {self.order_id}: delivered 🎉"</span>)
+    
+    <span style="color:#c678dd;">def</span> cancel(self):
+        self._sm.transition(OrderStatus.CANCELED)
+        print(f<span style="color:#e5c07b;">"Order {self.order_id}: canceled ❌"</span>)
+
+
+<span style="color:#5c6370;"># Usage</span>
+order = Order(<span style="color:#e5c07b;">"ORD-001"</span>)
+order.pay()     <span style="color:#5c6370;"># PENDING → PAID ✅</span>
+order.ship()    <span style="color:#5c6370;"># PAID → SHIPPED ✅</span>
+order.cancel()  <span style="color:#5c6370;"># SHIPPED → CANCELED ❌ raises ValueError!</span></code></pre>
+</div>
+
+<hr/>
+
+<h3>🔑 核心洞察 / Key Insights</h3>
+
+<ol><li><strong>转换表是单一事实来源</strong>：所有合法状态转换都在 <code>TRANSITIONS</code> 字典里，一目了然</li><li><strong>无效转换立即报错</strong>：不会静默地进入非法状态</li><li><strong>状态机可复用</strong>：<code>StateMachine</code> 类与业务逻辑解耦，可以用在任何场景</li></ol>
+
+<p><em>The transition table is the single source of truth. Invalid transitions fail loudly. The machine is reusable.</em></p>
+
+<hr/>
+
+<h3>🔁 何时用状态机 / When to Use</h3>
+
+<p><strong>✅ 用状态机：</strong></p>
+<ul><li>对象有明确的生命周期（订单、任务、连接、审批流）</li><li>你发现代码里有很多 <code>if status == X and status == Y</code></li><li>需要记录状态转换历史（审计日志）</li></ul>
+
+<p><strong>❌ 不必用：</strong></p>
+<ul><li>状态只有2-3个且逻辑简单</li><li>状态之间不互相约束</li></ul>
+
+<hr/>
+
+<h3>📈 进阶：带回调的状态机 / Advanced: Hooks on Transition</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="def transition(self, new_state, on_enter=None):&#10;    # ... validate ...&#10;    old_state = self.state&#10;    self.state = new_state&#10;    if on_enter:&#10;        on_enter(old_state, new_state)  # trigger side effects&#10;&#10;# Example: log every transition&#10;order._sm.transition(&#10;    OrderStatus.PAID,&#10;    on_enter=lambda old, new: audit_log.write(old, new)&#10;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">def</span> transition(self, new_state, on_enter=<span style="color:#c678dd;">None</span>):
+    <span style="color:#5c6370;"># ... validate ...</span>
+    old_state = self.state
+    self.state = new_state
+    <span style="color:#c678dd;">if</span> on_enter:
+        on_enter(old_state, new_state)  <span style="color:#5c6370;"># trigger side effects</span>
+
+<span style="color:#5c6370;"># Example: log every transition</span>
+order._sm.transition(
+    OrderStatus.PAID,
+    on_enter=<span style="color:#c678dd;">lambda</span> old, new: audit_log.write(old, new)
+)</code></pre>
+</div>
+
+<hr/>
+
+<h3>🧒 ELI5</h3>
+
+<p>就像地铁闸机：只有在"关闭"状态投币才能开门；已经"开着"的时候不能再投币。状态机就是这个"只允许合法操作"的逻辑。</p>
+
+<p>Like a subway turnstile: you can only insert a coin when it's "locked." The state machine enforces what actions are legal in each state.</p>
+
+<hr/>
+
+<h3>📚 References</h3>
+<ul><li>🔗 https://python-statemachine.readthedocs.io/en/latest/ (python-statemachine library)</li><li>🔗 https://realpython.com/python-finite-state-machine/</li><li>🔗 https://gameprogrammingpatterns.com/state.html (classic State pattern explanation)</li></ul>
 
       </div>
     </div>

@@ -798,6 +798,7 @@ SECTION_META = {
     "system-design": {"icon": "🏗️", "label": "System Design", "color": "#7c5cfc"},
     "algorithms": {"icon": "💻", "label": "Algorithms", "color": "#60a5fa"},
     "soft-skills": {"icon": "🗣️", "label": "Soft Skills", "color": "#34d399"},
+    "python-craft": {"icon": "🐍", "label": "Python Craft", "color": "#f472b6"},
     "frontend": {"icon": "🎨", "label": "Frontend", "color": "#f472b6"},
     "ai": {"icon": "🤖", "label": "AI", "color": "#fbbf24"},
     "review": {"icon": "📝", "label": "Review Quiz", "color": "#a78bfa"},
@@ -809,6 +810,7 @@ SECTION_ORDER = [
     "system-design",
     "algorithms",
     "soft-skills",
+    "python-craft",
     "frontend",
     "ai",
     "review",
@@ -1790,6 +1792,7 @@ def generate_archive_html(days: dict) -> str:
       </div>""")
 
     total = len(sorted_dates)
+    total_sections = sum(len(sections) for sections in days.values())
     rows_html = (
         "\n".join(rows)
         if rows
@@ -1927,7 +1930,7 @@ def generate_archive_html(days: dict) -> str:
   <p>Browse all past days — one lesson at a time, compounding over time</p>
   <div>
     <span class="stat-pill">📅 {total} day{"s" if total != 1 else ""} published</span>
-    <span class="stat-pill">📝 {total * 5} total sections</span>
+    <span class="stat-pill">📝 {total_sections} total sections</span>
     <span class="stat-pill">🌏 Bilingual 中/EN</span>
   </div>
 </div>
@@ -1935,8 +1938,8 @@ def generate_archive_html(days: dict) -> str:
 <main>
   <div class="container">
     <div class="archive-intro">
-      <strong>How to use this archive:</strong> Each day has 5 sections — system design, algorithms,
-      soft skills, Python craft, and AI. Click any day to read the full lesson.
+      <strong>How to use this archive:</strong> Weekday lessons cover system design, algorithms, soft skills, Python craft, and AI;
+      older Frontend lessons and review days are also included. Click any day to read the full lesson.
       Newest first.
     </div>
 

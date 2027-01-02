@@ -115,10 +115,11 @@ for s in items:
 # ✅ Fast: join
 result = "".join(items)  # O(n)
 
-# ❌ Slow: list comprehension when you just need iteration
-exists = True in [check(x) for x in items]  # evaluates ALL
+# ❌ Eager: list comprehension evaluates every check before any()
+exists = any([check(x) for x in items])
 
-# ✅ Fast: any() short-circuits
+# ✅ Lazy: any() stops at the first truthy result
+# Equivalent truth value if check() has no relevant side effects or later errors.
 exists = any(check(x) for x in items)
 
 # ❌ Slow: dict lookup in hot loop

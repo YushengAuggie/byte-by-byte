@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-08-10</span>
     <h1>Monday, August 10, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1084,6 +1084,137 @@ completed(3) == numCourses(3) → True ✅</div>
 
 <h2>🧒 ELI5</h2>
 <p>就像你打破了妈妈的花瓶：好的做法是马上说"我打破了，是我不小心，我来扫地，下次我会更注意"，而不是说"是风吹倒的"或者"花瓶本来就很脆"。</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 48: Secrets Management — env vars, Vault, keyring</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 48: Secrets Management — env vars, Vault, keyring</h1>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在做一个后端服务，需要连接 PostgreSQL + Redis + 第三方 API。</p>
+<p>You're building a backend service that connects to PostgreSQL + Redis + third-party APIs.</p>
+
+<p><strong>问题：密钥放哪里？</strong> / Where do secrets go?</p>
+<ul><li>硬编码在代码里 → 推上 GitHub → 黑客 / Hardcode → push to GitHub → hacker</li><li>只用环境变量 → 容器里如何注入？如何轮换？ / Env vars only → how to inject in containers? how to rotate?</li><li>正确答案：按安全等级分层 / Right answer: layered by security level</li></ul>
+
+<hr/>
+
+<h2>三层密钥管理 / Three-Tier Secrets Management</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="Level 1: Dev — .env file (gitignored)&#10;Level 2: Staging/Prod — Environment variables injected by platform (K8s Secrets, ECS TaskDef)&#10;Level 3: High-security/dynamic — Vault / AWS Secrets Manager (rotation, audit log)">Copy</button>
+  <pre><code class="language-text">Level 1: Dev — .env file (gitignored)
+Level 2: Staging/Prod — Environment variables injected by platform (K8s Secrets, ECS TaskDef)
+Level 3: High-security/dynamic — Vault / AWS Secrets Manager (rotation, audit log)</code></pre>
+</div>
+
+<hr/>
+
+<h2>代码示例 / Code Examples</h2>
+
+<h3>Level 1: python-dotenv + pydantic-settings</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install python-dotenv pydantic-settings&#10;from pydantic_settings import BaseSettings&#10;&#10;class Settings(BaseSettings):&#10;    database_url: str&#10;    redis_url: str&#10;    api_key: str&#10;    debug: bool = False&#10;&#10;    class Config:&#10;        env_file = &quot;.env&quot;           # loads from .env in dev&#10;        env_file_encoding = &quot;utf-8&quot;&#10;&#10;settings = Settings()               # reads from env or .env&#10;print(settings.database_url)       # never print in prod!">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install python-dotenv pydantic-settings</span>
+<span style="color:#c678dd;">from</span> pydantic_settings <span style="color:#c678dd;">import</span> BaseSettings
+
+<span style="color:#c678dd;">class</span> Settings(BaseSettings):
+    database_url: str
+    redis_url: str
+    api_key: str
+    debug: bool = <span style="color:#c678dd;">False</span>
+
+    <span style="color:#c678dd;">class</span> Config:
+        env_file = <span style="color:#e5c07b;">".env"</span>           <span style="color:#5c6370;"># loads from .env in dev</span>
+        env_file_encoding = <span style="color:#e5c07b;">"utf-8"</span>
+
+settings = Settings()               <span style="color:#5c6370;"># reads from env or .env</span>
+print(settings.database_url)       <span style="color:#5c6370;"># never print in prod!</span></code></pre>
+</div>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# .env (NEVER commit this)&#10;DATABASE_URL=postgresql://user:pass@localhost/mydb&#10;REDIS_URL=redis://localhost:6379&#10;API_KEY=sk-abc123">Copy</button>
+  <pre><code class="language-bash"><span style="color:#5c6370;"># .env (NEVER commit this)</span>
+<span style="color:#98c379;">DATABASE_URL=postgresql://user:pass@localhost/mydb</span>
+<span style="color:#98c379;">REDIS_URL=redis://localhost:6379</span>
+<span style="color:#98c379;">API_KEY=sk-abc123</span></code></pre>
+</div>
+
+<h3>Level 2: keyring — OS Keychain for local dev</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install keyring&#10;import keyring&#10;&#10;# Store (run once, stores in macOS Keychain / Windows Credential Store)&#10;keyring.set_password(&quot;my-app&quot;, &quot;api_key&quot;, &quot;sk-abc123&quot;)&#10;&#10;# Retrieve&#10;secret = keyring.get_password(&quot;my-app&quot;, &quot;api_key&quot;)&#10;# Returns None if not found — always handle!&#10;if not secret:&#10;    raise RuntimeError(&quot;API key not found in keychain&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install keyring</span>
+<span style="color:#c678dd;">import</span> keyring
+
+<span style="color:#5c6370;"># Store (run once, stores in macOS Keychain / Windows Credential Store)</span>
+keyring.set_password(<span style="color:#e5c07b;">"my-app"</span>, <span style="color:#e5c07b;">"api_key"</span>, <span style="color:#e5c07b;">"sk-abc123"</span>)
+
+<span style="color:#5c6370;"># Retrieve</span>
+secret = keyring.get_password(<span style="color:#e5c07b;">"my-app"</span>, <span style="color:#e5c07b;">"api_key"</span>)
+<span style="color:#5c6370;"># Returns None if not found — always handle!</span>
+<span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> secret:
+    <span style="color:#c678dd;">raise</span> RuntimeError(<span style="color:#e5c07b;">"API key not found in keychain"</span>)</code></pre>
+</div>
+
+<h3>Level 3: HashiCorp Vault via hvac</h3>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# pip install hvac&#10;import hvac&#10;&#10;client = hvac.Client(url=&quot;http://vault:8200&quot;, token=os.environ[&quot;VAULT_TOKEN&quot;])&#10;&#10;# Read secret&#10;secret = client.secrets.kv.read_secret_version(path=&quot;myapp/prod&quot;)&#10;db_password = secret[&quot;data&quot;][&quot;data&quot;][&quot;DB_PASSWORD&quot;]&#10;&#10;# Dynamic credentials — Vault generates a new DB user each time!&#10;creds = client.secrets.database.generate_credentials(&quot;my-role&quot;)&#10;# {&quot;username&quot;: &quot;v-token-abc123&quot;, &quot;password&quot;: &quot;A1B2-...&quot;}  &lt;- rotates automatically">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># pip install hvac</span>
+<span style="color:#c678dd;">import</span> hvac
+
+client = hvac.Client(url=<span style="color:#e5c07b;">"http://vault:8200"</span>, token=os.environ[<span style="color:#e5c07b;">"VAULT_TOKEN"</span>])
+
+<span style="color:#5c6370;"># Read secret</span>
+secret = client.secrets.kv.read_secret_version(path=<span style="color:#e5c07b;">"myapp/prod"</span>)
+db_password = secret[<span style="color:#e5c07b;">"data"</span>][<span style="color:#e5c07b;">"data"</span>][<span style="color:#e5c07b;">"DB_PASSWORD"</span>]
+
+<span style="color:#5c6370;"># Dynamic credentials — Vault generates a new DB user each time!</span>
+creds = client.secrets.database.generate_credentials(<span style="color:#e5c07b;">"my-role"</span>)
+<span style="color:#5c6370;"># {"username": "v-token-abc123", "password": "A1B2-..."}  &lt;- rotates automatically</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ vs ✅ 对比 / Common Mistake</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# ❌ 永远不要这样做 / NEVER do this&#10;DATABASE_URL = &quot;postgresql://admin:supersecret@prod.db.internal/orders&quot;&#10;&#10;# ✅ 从环境变量读，有默认值处理&#10;import os&#10;DATABASE_URL = os.environ.get(&quot;DATABASE_URL&quot;)&#10;if not DATABASE_URL:&#10;    raise ValueError(&quot;DATABASE_URL environment variable is required&quot;)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># ❌ 永远不要这样做 / NEVER do this</span>
+DATABASE_URL = <span style="color:#e5c07b;">"postgresql://admin:supersecret@prod.db.internal/orders"</span>
+
+<span style="color:#5c6370;"># ✅ 从环境变量读，有默认值处理</span>
+<span style="color:#c678dd;">import</span> os
+DATABASE_URL = os.environ.get(<span style="color:#e5c07b;">"DATABASE_URL"</span>)
+<span style="color:#c678dd;">if</span> <span style="color:#c678dd;">not</span> DATABASE_URL:
+    <span style="color:#c678dd;">raise</span> ValueError(<span style="color:#e5c07b;">"DATABASE_URL environment variable is required"</span>)</code></pre>
+</div>
+
+<hr/>
+
+<h2>何时用哪个 / When to Use What</h2>
+
+<table><thead><tr><th>场景</th><th>方案</th></tr></thead><tbody><tr><td>本地开发</td><td><code>.env</code> + <code>python-dotenv</code></td></tr><tr><td>CI/CD</td><td>平台 Secret Variables (GitHub Actions Secrets)</td></tr><tr><td>Kubernetes</td><td>K8s Secrets (base64, 非加密 → 配合 Sealed Secrets 或 External Secrets Operator)</td></tr><tr><td>高安全需求</td><td>HashiCorp Vault / AWS Secrets Manager (动态凭证、审计日志、自动轮换)</td></tr><tr><td>本地 CLI 工具</td><td><code>keyring</code> — 存入 OS keychain</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://docs.pydantic.dev/latest/concepts/pydantic_settings/</li><li>https://developer.hashicorp.com/vault/docs/secrets/databases</li><li>https://pypi.org/project/keyring/</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>你的秘密日记：在家放在抽屉里（.env）；带去学校放在储物柜里（环境变量）；最重要的秘密交给学校的专门保险箱管理员（Vault），他还帮你定期换锁。</p>
 
       </div>
     </div>

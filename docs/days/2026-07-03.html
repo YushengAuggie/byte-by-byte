@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-07-03</span>
     <h1>Friday, July 3, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1129,6 +1129,186 @@ top = -heapq.heappop(heap)     <span style="color:#5c6370;"># pop max (negate ba
 <p>就像你加入了一支篮球队，不只是自己打好球，还帮新队友练习、设计训练方案、让整个队都变强。Staff 工程师就是那种不只自己 carry，还让整个队都打得更好的人。</p>
 
 <p>Like joining a basketball team — not just playing well yourself, but coaching new teammates, designing drills, making the whole team stronger. Staff engineers don't just carry; they make everyone better.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">🎨 Python Craft — Day 27</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>🎨 Python Craft — Day 27</h1>
+<p><strong>主题 / Topic:</strong> Circuit Breaker — Protect Downstream Services</p>
+<p><strong>类别 / Category:</strong> Practical Patterns | <strong>Week 7</strong></p>
+<p><strong>预计阅读 / Read time:</strong> 2 min</p>
+
+<hr/>
+
+<h2>真实场景 / Real Scenario</h2>
+
+<p>你在构建一个微服务，调用了一个支付 API。这个 API 有时会挂掉，每次请求都要等 30 秒超时才返回错误。于是你的服务也开始级联超时，用户全卡住了。</p>
+
+<p>You're calling a payment API. It sometimes goes down, and each request waits 30s before timing out. Your service starts cascading — users get stuck.</p>
+
+<div class="diagram-block">**没有熔断器：** 10% 的请求失败 → 都等超时 → 线程堆积 → 雪崩
+**有熔断器：** 10% 失败 → 熔断器跳闸 → 立即返回错误 → 系统保持健康</div>
+
+<div class="diagram-block">Without circuit breaker: 10% failures → all wait timeout → thread pileup → cascade failure
+With circuit breaker: 10% failures → circuit trips → fast-fail → system stays healthy</div>
+
+<hr/>
+
+<h2>三个状态 / Three States</h2>
+
+<div class="diagram-block">   ┌──────────┐  失败率超阈值   ┌──────────┐
+   │  CLOSED  │──────────────► │   OPEN   │
+   │ (正常)   │               │ (熔断)   │
+   └──────────┘               └──────┬───┘
+        ▲                            │ 等待恢复时间
+        │                            ▼
+        │                     ┌─────────────┐
+        └─────────────────────│ HALF-OPEN   │
+          探测成功              │ (探测中)    │
+                               └─────────────┘</div>
+
+<ul><li><strong>CLOSED:</strong> 正常通过所有请求，统计失败率</li><li><strong>OPEN:</strong> 直接快速失败，不调用下游，保护资源</li><li><strong>HALF-OPEN:</strong> 放入少量探测请求，判断下游是否恢复</li></ul>
+
+<hr/>
+
+<h2>代码实现 / Implementation</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="import time&#10;from enum import Enum&#10;from functools import wraps&#10;&#10;class State(Enum):&#10;    CLOSED = &quot;closed&quot;&#10;    OPEN = &quot;open&quot;&#10;    HALF_OPEN = &quot;half_open&quot;&#10;&#10;class CircuitBreaker:&#10;    def __init__(&#10;        self,&#10;        failure_threshold: int = 5,   # failures before tripping&#10;        recovery_timeout: float = 30,  # seconds before trying again&#10;        success_threshold: int = 2,    # successes to close from half-open&#10;    ):&#10;        self.failure_threshold = failure_threshold&#10;        self.recovery_timeout = recovery_timeout&#10;        self.success_threshold = success_threshold&#10;        &#10;        self._state = State.CLOSED&#10;        self._failure_count = 0&#10;        self._success_count = 0&#10;        self._last_failure_time: float = 0&#10;    &#10;    @property&#10;    def state(self) -&gt; State:&#10;        if self._state == State.OPEN:&#10;            # Check if recovery timeout has elapsed&#10;            if time.time() - self._last_failure_time &gt;= self.recovery_timeout:&#10;                self._state = State.HALF_OPEN&#10;                self._success_count = 0&#10;        return self._state&#10;    &#10;    def call(self, func, *args, **kwargs):&#10;        if self.state == State.OPEN:&#10;            raise Exception(&quot;Circuit breaker OPEN — fast failing&quot;)&#10;        &#10;        try:&#10;            result = func(*args, **kwargs)&#10;            self._on_success()&#10;            return result&#10;        except Exception as e:&#10;            self._on_failure()&#10;            raise&#10;    &#10;    def _on_success(self):&#10;        if self._state == State.HALF_OPEN:&#10;            self._success_count += 1&#10;            if self._success_count &gt;= self.success_threshold:&#10;                self._state = State.CLOSED  # fully recovered&#10;                self._failure_count = 0&#10;        elif self._state == State.CLOSED:&#10;            self._failure_count = 0  # reset on success&#10;    &#10;    def _on_failure(self):&#10;        self._last_failure_time = time.time()&#10;        self._failure_count += 1&#10;        if self._failure_count &gt;= self.failure_threshold:&#10;            self._state = State.OPEN&#10;&#10;&#10;# Usage&#10;cb = CircuitBreaker(failure_threshold=3, recovery_timeout=10)&#10;&#10;def call_payment_api(amount: float):&#10;    # Simulate: raise ConnectionError if API is down&#10;    return {&quot;status&quot;: &quot;ok&quot;, &quot;charged&quot;: amount}&#10;&#10;try:&#10;    result = cb.call(call_payment_api, 99.99)&#10;    print(f&quot;✅ Charged: {result}&quot;)&#10;except Exception as e:&#10;    print(f&quot;❌ Payment failed: {e}&quot;)&#10;    # Return cached response or graceful degradation">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">import</span> time
+<span style="color:#c678dd;">from</span> enum <span style="color:#c678dd;">import</span> Enum
+<span style="color:#c678dd;">from</span> functools <span style="color:#c678dd;">import</span> wraps
+
+<span style="color:#c678dd;">class</span> State(Enum):
+    CLOSED = <span style="color:#e5c07b;">"closed"</span>
+    OPEN = <span style="color:#e5c07b;">"open"</span>
+    HALF_OPEN = <span style="color:#e5c07b;">"half_open"</span>
+
+<span style="color:#c678dd;">class</span> CircuitBreaker:
+    <span style="color:#c678dd;">def</span> __init__(
+        self,
+        failure_threshold: int = <span style="color:#56b6c2;">5</span>,   <span style="color:#5c6370;"># failures before tripping</span>
+        recovery_timeout: float = <span style="color:#56b6c2;">30</span>,  <span style="color:#5c6370;"># seconds before trying again</span>
+        success_threshold: int = <span style="color:#56b6c2;">2</span>,    <span style="color:#5c6370;"># successes to close from half-open</span>
+    ):
+        self.failure_threshold = failure_threshold
+        self.recovery_timeout = recovery_timeout
+        self.success_threshold = success_threshold
+        
+        self._state = State.CLOSED
+        self._failure_count = <span style="color:#56b6c2;">0</span>
+        self._success_count = <span style="color:#56b6c2;">0</span>
+        self._last_failure_time: float = <span style="color:#56b6c2;">0</span>
+    
+    @property
+    <span style="color:#c678dd;">def</span> state(self) -&gt; State:
+        <span style="color:#c678dd;">if</span> self._state == State.OPEN:
+            <span style="color:#5c6370;"># Check if recovery timeout has elapsed</span>
+            <span style="color:#c678dd;">if</span> time.time() - self._last_failure_time &gt;= self.recovery_timeout:
+                self._state = State.HALF_OPEN
+                self._success_count = <span style="color:#56b6c2;">0</span>
+        <span style="color:#c678dd;">return</span> self._state
+    
+    <span style="color:#c678dd;">def</span> call(self, func, *args, **kwargs):
+        <span style="color:#c678dd;">if</span> self.state == State.OPEN:
+            <span style="color:#c678dd;">raise</span> Exception(<span style="color:#e5c07b;">"Circuit breaker OPEN — fast failing"</span>)
+        
+        <span style="color:#c678dd;">try</span>:
+            result = func(*args, **kwargs)
+            self._on_success()
+            <span style="color:#c678dd;">return</span> result
+        <span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+            self._on_failure()
+            <span style="color:#c678dd;">raise</span>
+    
+    <span style="color:#c678dd;">def</span> _on_success(self):
+        <span style="color:#c678dd;">if</span> self._state == State.HALF_OPEN:
+            self._success_count += <span style="color:#56b6c2;">1</span>
+            <span style="color:#c678dd;">if</span> self._success_count &gt;= self.success_threshold:
+                self._state = State.CLOSED  <span style="color:#5c6370;"># fully recovered</span>
+                self._failure_count = <span style="color:#56b6c2;">0</span>
+        <span style="color:#c678dd;">elif</span> self._state == State.CLOSED:
+            self._failure_count = <span style="color:#56b6c2;">0</span>  <span style="color:#5c6370;"># reset on success</span>
+    
+    <span style="color:#c678dd;">def</span> _on_failure(self):
+        self._last_failure_time = time.time()
+        self._failure_count += <span style="color:#56b6c2;">1</span>
+        <span style="color:#c678dd;">if</span> self._failure_count &gt;= self.failure_threshold:
+            self._state = State.OPEN
+
+
+<span style="color:#5c6370;"># Usage</span>
+cb = CircuitBreaker(failure_threshold=<span style="color:#56b6c2;">3</span>, recovery_timeout=<span style="color:#56b6c2;">10</span>)
+
+<span style="color:#c678dd;">def</span> call_payment_api(amount: float):
+    <span style="color:#5c6370;"># Simulate: raise ConnectionError if API is down</span>
+    <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"status"</span>: <span style="color:#e5c07b;">"ok"</span>, <span style="color:#e5c07b;">"charged"</span>: amount}
+
+<span style="color:#c678dd;">try</span>:
+    result = cb.call(call_payment_api, <span style="color:#56b6c2;">99.99</span>)
+    print(f<span style="color:#e5c07b;">"✅ Charged: {result}"</span>)
+<span style="color:#c678dd;">except</span> Exception <span style="color:#c678dd;">as</span> e:
+    print(f<span style="color:#e5c07b;">"❌ Payment failed: {e}"</span>)
+    <span style="color:#5c6370;"># Return cached response or graceful degradation</span></code></pre>
+</div>
+
+<hr/>
+
+<h2>❌ 常见错误 vs ✅ 正确做法</h2>
+
+<p><strong>❌ 错误:</strong> 直接重试失败请求（指数退避不够，仍然有雪崩风险）</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Bad: keeps hammering a dead service&#10;for i in range(3):&#10;    try:&#10;        result = call_api()&#10;        break&#10;    except:&#10;        time.sleep(2 ** i)">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Bad: keeps hammering a dead service</span>
+<span style="color:#c678dd;">for</span> i <span style="color:#c678dd;">in</span> range(<span style="color:#56b6c2;">3</span>):
+    <span style="color:#c678dd;">try</span>:
+        result = call_api()
+        <span style="color:#c678dd;">break</span>
+    <span style="color:#c678dd;">except</span>:
+        time.sleep(<span style="color:#56b6c2;">2</span> ** i)</code></pre>
+</div>
+
+<p><strong>✅ 正确:</strong> 用熔断器 + 退避组合，快速失败 + 定时恢复</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Good: fail fast, recover gracefully&#10;cb = CircuitBreaker(failure_threshold=5, recovery_timeout=30)&#10;try:&#10;    result = cb.call(call_api)&#10;except Exception:&#10;    # Serve cached data or return degraded response&#10;    result = get_cached_or_default()">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Good: fail fast, recover gracefully</span>
+cb = CircuitBreaker(failure_threshold=<span style="color:#56b6c2;">5</span>, recovery_timeout=<span style="color:#56b6c2;">30</span>)
+<span style="color:#c678dd;">try</span>:
+    result = cb.call(call_api)
+<span style="color:#c678dd;">except</span> Exception:
+    <span style="color:#5c6370;"># Serve cached data or return degraded response</span>
+    result = get_cached_or_default()</code></pre>
+</div>
+
+<hr/>
+
+<h2>生产级选择 / Production Options</h2>
+
+<table><thead><tr><th>库 / Library</th><th>特性</th></tr></thead><tbody><tr><td><code>pybreaker</code></td><td>轻量，最常用</td></tr><tr><td><code>resilience4j</code> (Java)</td><td>企业级，Spring Boot</td></tr><tr><td><code>Hystrix</code></td><td>Netflix 出品，已停止维护</td></tr><tr><td>Istio / Envoy</td><td>Sidecar 层熔断，不侵入代码</td></tr></tbody></table>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="pip install pybreaker">Copy</button>
+  <pre><code class="language-bash"><span style="color:#98c379;">pip</span> install pybreaker</code></pre>
+</div>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li><a href="https://martinfowler.com/bliki/CircuitBreaker.html">Martin Fowler: Circuit Breaker Pattern</a></li><li><a href="https://pypi.org/project/pybreaker/">pybreaker on PyPI</a></li><li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/">AWS Architecture — Timeouts, retries, and backoff with jitter</a></li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>家里的电路保险丝，一旦电流过大就跳闸保护整个电路。熔断器模式同理：一旦下游服务挂了，就立刻"跳闸"停止调用，保护整个系统不雪崩。等一会儿再试探性地恢复。</p>
+
+<p>Like a circuit breaker in your home — when too much current flows, it trips to protect everything. In code: when a downstream service fails too much, stop calling it immediately to protect your whole system. Try again after a cooldown.</p>
 
       </div>
     </div>

@@ -792,12 +792,12 @@ footer {
     <span class="day-badge">📅 2026-06-12</span>
     <h1>Friday, June 12, 2026</h1>
     <div class="page-header-meta">
-      <span>4 sections</span>
+      <span>5 sections</span>
       <span>~15 min read</span>
       <span>🌏 Bilingual 中/EN</span>
     </div>
     <div class="nav-days">
-      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
+      <a href="#section-system-design" class="nav-day-btn">🏗️ System Design</a> <a href="#section-algorithms" class="nav-day-btn">💻 Algorithms</a> <a href="#section-soft-skills" class="nav-day-btn">🗣️ Soft Skills</a> <a href="#section-python-craft" class="nav-day-btn">🐍 Python Craft</a> <a href="#section-ai" class="nav-day-btn">🤖 AI</a>
     </div>
   </div>
 </div>
@@ -1187,6 +1187,217 @@ Result: [1, 3, 4] ✓</div>
 <p>项目卡住就像自行车链条脱落。不是踩得更用力 (加班)，而是先下车把链条挂回去 (解除阻塞)，然后把长途旅程分成几个小段 (里程碑)，每段终点都有可以休息和庆祝的地方。</p>
 
 <p>A stalled project is like a bicycle chain falling off. Don't pedal harder (overtime) — get off and reattach the chain (unblock), then split the long journey into short segments (milestones), each with a rest stop where you can celebrate progress.</p>
+
+      </div>
+    </div>
+    <div class="section-block" id="section-python-craft">
+      <button type="button" class="section-header open" aria-expanded="true" aria-controls="content-python-craft" onclick="toggleSection(this)">
+        <span class="section-header-icon" aria-hidden="true">🐍</span>
+        <div>
+          <div class="section-header-title">🐍 Python Craft</div>
+          <div class="section-header-sub">Day 64 — Python Craft: Adapter Pattern — Wrapping Incompatible Inte...</div>
+        </div>
+        <span class="section-header-chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="section-content open" id="content-python-craft">
+        <h1>Day 64 — Python Craft: Adapter Pattern — Wrapping Incompatible Interfaces</h1>
+
+<p>🎨 <strong>前端 / Python Craft</strong> — Adapter Pattern: Wrapping Incompatible Interfaces</p>
+
+<blockquote>注：本 Phase 的 Section 4 为 Python 设计模式（Python Craft），非前端内容。</blockquote>
+
+<hr/>
+
+<h2>真实场景 / Real-World Scenario</h2>
+
+<p>你在做一个 dashboard，需要展示来自三个不同数据源的日志：AWS CloudWatch、DataDog、和你自己的 MySQL。每个 SDK 的接口都不一样——你不可能统一修改它们的源码。适配器模式 (Adapter Pattern) 就是为此而生的。</p>
+
+<p>You're building a monitoring dashboard that aggregates logs from three different sources: AWS CloudWatch, DataDog, and your own MySQL. Each SDK has a completely different interface — you can't modify their source code. The Adapter Pattern exists exactly for this.</p>
+
+<hr/>
+
+<h2>问题 / The Problem</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Three incompatible 3rd-party interfaces&#10;class CloudWatchClient:&#10;    def get_log_events(self, log_group: str, start_time: int) -&gt; dict:&#10;        return {&quot;events&quot;: [{&quot;message&quot;: &quot;...&quot;, &quot;timestamp&quot;: 1234567890}]}&#10;&#10;class DatadogClient:&#10;    def query_logs(self, service: str, from_ts: float, to_ts: float) -&gt; list:&#10;        return [{&quot;text&quot;: &quot;...&quot;, &quot;date&quot;: 1234567890000}]&#10;&#10;class MySQLLogger:&#10;    def fetch_records(self, table: str, since: str) -&gt; list[tuple]:&#10;        return [(&quot;2026-06-12 10:00:00&quot;, &quot;User logged in&quot;)]">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Three incompatible 3rd-party interfaces</span>
+<span style="color:#c678dd;">class</span> CloudWatchClient:
+    <span style="color:#c678dd;">def</span> get_log_events(self, log_group: str, start_time: int) -&gt; dict:
+        <span style="color:#c678dd;">return</span> {<span style="color:#e5c07b;">"events"</span>: [{<span style="color:#e5c07b;">"message"</span>: <span style="color:#e5c07b;">"..."</span>, <span style="color:#e5c07b;">"timestamp"</span>: <span style="color:#56b6c2;">1234567890</span>}]}
+
+<span style="color:#c678dd;">class</span> DatadogClient:
+    <span style="color:#c678dd;">def</span> query_logs(self, service: str, from_ts: float, to_ts: float) -&gt; list:
+        <span style="color:#c678dd;">return</span> [{<span style="color:#e5c07b;">"text"</span>: <span style="color:#e5c07b;">"..."</span>, <span style="color:#e5c07b;">"date"</span>: <span style="color:#56b6c2;">1234567890000</span>}]
+
+<span style="color:#c678dd;">class</span> MySQLLogger:
+    <span style="color:#c678dd;">def</span> fetch_records(self, table: str, since: str) -&gt; list[tuple]:
+        <span style="color:#c678dd;">return</span> [(<span style="color:#e5c07b;">"2026-06-12 10:00:00"</span>, <span style="color:#e5c07b;">"User logged in"</span>)]</code></pre>
+</div>
+
+<p>你的 dashboard 代码不想关心数据来自哪里——它只想调用统一的 <code>get_logs(source, start_time) → list[LogEntry]</code>。</p>
+
+<p>Your dashboard shouldn't care where data comes from — it just wants a unified <code>get_logs(source, start_time) → list[LogEntry]</code>.</p>
+
+<hr/>
+
+<h2>解法：适配器 / Solution: Adapters</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="from dataclasses import dataclass&#10;from datetime import datetime&#10;from abc import ABC, abstractmethod&#10;&#10;@dataclass&#10;class LogEntry:&#10;    &quot;&quot;&quot;Unified log entry — what our app speaks.&quot;&quot;&quot;&#10;    timestamp: datetime&#10;    message: str&#10;    source: str&#10;&#10;# Abstract target interface&#10;class LogProvider(ABC):&#10;    @abstractmethod&#10;    def get_logs(self, start_time: datetime) -&gt; list[LogEntry]:&#10;        pass&#10;&#10;# Adapter 1: Wrap CloudWatch&#10;class CloudWatchAdapter(LogProvider):&#10;    def __init__(self, client: CloudWatchClient, log_group: str):&#10;        self._client = client&#10;        self._log_group = log_group&#10;    &#10;    def get_logs(self, start_time: datetime) -&gt; list[LogEntry]:&#10;        raw = self._client.get_log_events(&#10;            log_group=self._log_group,&#10;            start_time=int(start_time.timestamp())&#10;        )&#10;        return [&#10;            LogEntry(&#10;                timestamp=datetime.fromtimestamp(e[&quot;timestamp&quot;]),&#10;                message=e[&quot;message&quot;],&#10;                source=&quot;cloudwatch&quot;&#10;            )&#10;            for e in raw[&quot;events&quot;]&#10;        ]&#10;&#10;# Adapter 2: Wrap DataDog&#10;class DatadogAdapter(LogProvider):&#10;    def __init__(self, client: DatadogClient, service: str):&#10;        self._client = client&#10;        self._service = service&#10;    &#10;    def get_logs(self, start_time: datetime) -&gt; list[LogEntry]:&#10;        now = datetime.now().timestamp()&#10;        raw = self._client.query_logs(&#10;            service=self._service,&#10;            from_ts=start_time.timestamp(),&#10;            to_ts=now&#10;        )&#10;        return [&#10;            LogEntry(&#10;                timestamp=datetime.fromtimestamp(e[&quot;date&quot;] / 1000),  # ms → s&#10;                message=e[&quot;text&quot;],&#10;                source=&quot;datadog&quot;&#10;            )&#10;            for e in raw&#10;        ]&#10;&#10;# Adapter 3: Wrap MySQL&#10;class MySQLAdapter(LogProvider):&#10;    def __init__(self, logger: MySQLLogger, table: str):&#10;        self._logger = logger&#10;        self._table = table&#10;    &#10;    def get_logs(self, start_time: datetime) -&gt; list[LogEntry]:&#10;        raw = self._logger.fetch_records(&#10;            table=self._table,&#10;            since=start_time.strftime(&quot;%Y-%m-%d %H:%M:%S&quot;)&#10;        )&#10;        return [&#10;            LogEntry(&#10;                timestamp=datetime.strptime(row[0], &quot;%Y-%m-%d %H:%M:%S&quot;),&#10;                message=row[1],&#10;                source=&quot;mysql&quot;&#10;            )&#10;            for row in raw&#10;        ]">Copy</button>
+  <pre><code class="language-python"><span style="color:#c678dd;">from</span> dataclasses <span style="color:#c678dd;">import</span> dataclass
+<span style="color:#c678dd;">from</span> datetime <span style="color:#c678dd;">import</span> datetime
+<span style="color:#c678dd;">from</span> abc <span style="color:#c678dd;">import</span> ABC, abstractmethod
+
+@dataclass
+<span style="color:#c678dd;">class</span> LogEntry:
+    <span style="color:#e5c07b;">"""Unified log entry — what our app speaks."""</span>
+    timestamp: datetime
+    message: str
+    source: str
+
+<span style="color:#5c6370;"># Abstract target interface</span>
+<span style="color:#c678dd;">class</span> LogProvider(ABC):
+    @abstractmethod
+    <span style="color:#c678dd;">def</span> get_logs(self, start_time: datetime) -&gt; list[LogEntry]:
+        <span style="color:#c678dd;">pass</span>
+
+<span style="color:#5c6370;"># Adapter 1: Wrap CloudWatch</span>
+<span style="color:#c678dd;">class</span> CloudWatchAdapter(LogProvider):
+    <span style="color:#c678dd;">def</span> __init__(self, client: CloudWatchClient, log_group: str):
+        self._client = client
+        self._log_group = log_group
+    
+    <span style="color:#c678dd;">def</span> get_logs(self, start_time: datetime) -&gt; list[LogEntry]:
+        raw = self._client.get_log_events(
+            log_group=self._log_group,
+            start_time=int(start_time.timestamp())
+        )
+        <span style="color:#c678dd;">return</span> [
+            LogEntry(
+                timestamp=datetime.fromtimestamp(e[<span style="color:#e5c07b;">"timestamp"</span>]),
+                message=e[<span style="color:#e5c07b;">"message"</span>],
+                source=<span style="color:#e5c07b;">"cloudwatch"</span>
+            )
+            <span style="color:#c678dd;">for</span> e <span style="color:#c678dd;">in</span> raw[<span style="color:#e5c07b;">"events"</span>]
+        ]
+
+<span style="color:#5c6370;"># Adapter 2: Wrap DataDog</span>
+<span style="color:#c678dd;">class</span> DatadogAdapter(LogProvider):
+    <span style="color:#c678dd;">def</span> __init__(self, client: DatadogClient, service: str):
+        self._client = client
+        self._service = service
+    
+    <span style="color:#c678dd;">def</span> get_logs(self, start_time: datetime) -&gt; list[LogEntry]:
+        now = datetime.now().timestamp()
+        raw = self._client.query_logs(
+            service=self._service,
+            from_ts=start_time.timestamp(),
+            to_ts=now
+        )
+        <span style="color:#c678dd;">return</span> [
+            LogEntry(
+                timestamp=datetime.fromtimestamp(e[<span style="color:#e5c07b;">"date"</span>] / <span style="color:#56b6c2;">1000</span>),  <span style="color:#5c6370;"># ms → s</span>
+                message=e[<span style="color:#e5c07b;">"text"</span>],
+                source=<span style="color:#e5c07b;">"datadog"</span>
+            )
+            <span style="color:#c678dd;">for</span> e <span style="color:#c678dd;">in</span> raw
+        ]
+
+<span style="color:#5c6370;"># Adapter 3: Wrap MySQL</span>
+<span style="color:#c678dd;">class</span> MySQLAdapter(LogProvider):
+    <span style="color:#c678dd;">def</span> __init__(self, logger: MySQLLogger, table: str):
+        self._logger = logger
+        self._table = table
+    
+    <span style="color:#c678dd;">def</span> get_logs(self, start_time: datetime) -&gt; list[LogEntry]:
+        raw = self._logger.fetch_records(
+            table=self._table,
+            since=start_time.strftime(<span style="color:#e5c07b;">"%Y-%m-%d %H:%M:%S"</span>)
+        )
+        <span style="color:#c678dd;">return</span> [
+            LogEntry(
+                timestamp=datetime.strptime(row[<span style="color:#56b6c2;">0</span>], <span style="color:#e5c07b;">"%Y-%m-%d %H:%M:%S"</span>),
+                message=row[<span style="color:#56b6c2;">1</span>],
+                source=<span style="color:#e5c07b;">"mysql"</span>
+            )
+            <span style="color:#c678dd;">for</span> row <span style="color:#c678dd;">in</span> raw
+        ]</code></pre>
+</div>
+
+<hr/>
+
+<h2>统一调用 / Unified Usage</h2>
+
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# Dashboard code — completely unaware of underlying SDKs&#10;def aggregate_logs(providers: list[LogProvider], since: datetime) -&gt; list[LogEntry]:&#10;    all_logs = []&#10;    for provider in providers:&#10;        all_logs.extend(provider.get_logs(since))&#10;    &#10;    return sorted(all_logs, key=lambda x: x.timestamp)&#10;&#10;# Setup — only done once at startup&#10;providers = [&#10;    CloudWatchAdapter(CloudWatchClient(), log_group=&quot;/app/prod&quot;),&#10;    DatadogAdapter(DatadogClient(), service=&quot;payment-service&quot;),&#10;    MySQLAdapter(MySQLLogger(), table=&quot;app_logs&quot;),&#10;]&#10;&#10;# Use — dashboard just calls this&#10;logs = aggregate_logs(providers, since=datetime(2026, 6, 12, 8, 0))">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># Dashboard code — completely unaware of underlying SDKs</span>
+<span style="color:#c678dd;">def</span> aggregate_logs(providers: list[LogProvider], since: datetime) -&gt; list[LogEntry]:
+    all_logs = []
+    <span style="color:#c678dd;">for</span> provider <span style="color:#c678dd;">in</span> providers:
+        all_logs.extend(provider.get_logs(since))
+    
+    <span style="color:#c678dd;">return</span> sorted(all_logs, key=<span style="color:#c678dd;">lambda</span> x: x.timestamp)
+
+<span style="color:#5c6370;"># Setup — only done once at startup</span>
+providers = [
+    CloudWatchAdapter(CloudWatchClient(), log_group=<span style="color:#e5c07b;">"/app/prod"</span>),
+    DatadogAdapter(DatadogClient(), service=<span style="color:#e5c07b;">"payment-service"</span>),
+    MySQLAdapter(MySQLLogger(), table=<span style="color:#e5c07b;">"app_logs"</span>),
+]
+
+<span style="color:#5c6370;"># Use — dashboard just calls this</span>
+logs = aggregate_logs(providers, since=datetime(<span style="color:#56b6c2;">2026</span>, <span style="color:#56b6c2;">6</span>, <span style="color:#56b6c2;">12</span>, <span style="color:#56b6c2;">8</span>, <span style="color:#56b6c2;">0</span>))</code></pre>
+</div>
+
+<hr/>
+
+<h2>核心结构 / Core Structure</h2>
+
+<div class="diagram-block">Your App Code
+     │  calls
+     ▼
+LogProvider (abstract interface)
+     │  implements
+     ├── CloudWatchAdapter ──wraps──► CloudWatchClient (3rd party)
+     ├── DatadogAdapter    ──wraps──► DatadogClient    (3rd party)
+     └── MySQLAdapter      ──wraps──► MySQLLogger      (3rd party)</div>
+
+<hr/>
+
+<h2>❌ 常见误用 / Common Mistakes</h2>
+
+<p><strong>❌ 让适配器做业务逻辑</strong>  </p>
+<p>适配器只负责接口转换，不应该包含过滤、聚合、业务规则。</p>
+<div class="code-block">
+  <button class="copy-btn" type="button" data-copy="# 错误 ❌&#10;class CloudWatchAdapter(LogProvider):&#10;    def get_logs(self, start_time):&#10;        logs = ...&#10;        return [l for l in logs if &quot;ERROR&quot; in l.message]  # 业务过滤放这里！&#10;&#10;# 正确 ✅ — 过滤留给调用方&#10;logs = [l for l in provider.get_logs(since) if &quot;ERROR&quot; in l.message]">Copy</button>
+  <pre><code class="language-python"><span style="color:#5c6370;"># 错误 ❌</span>
+<span style="color:#c678dd;">class</span> CloudWatchAdapter(LogProvider):
+    <span style="color:#c678dd;">def</span> get_logs(self, start_time):
+        logs = ...
+        <span style="color:#c678dd;">return</span> [l <span style="color:#c678dd;">for</span> l <span style="color:#c678dd;">in</span> logs <span style="color:#c678dd;">if</span> <span style="color:#e5c07b;">"ERROR"</span> <span style="color:#c678dd;">in</span> l.message]  <span style="color:#5c6370;"># 业务过滤放这里！</span>
+
+<span style="color:#5c6370;"># 正确 ✅ — 过滤留给调用方</span>
+logs = [l <span style="color:#c678dd;">for</span> l <span style="color:#c678dd;">in</span> provider.get_logs(since) <span style="color:#c678dd;">if</span> <span style="color:#e5c07b;">"ERROR"</span> <span style="color:#c678dd;">in</span> l.message]</code></pre>
+</div>
+
+<p><strong>❌ 适配器包含状态</strong>  </p>
+<p>适配器应该是无状态的包装器，状态属于底层客户端。</p>
+
+<hr/>
+
+<h2>适配器 vs 外观 / Adapter vs Facade</h2>
+
+<table><thead><tr><th></th><th>适配器 Adapter</th><th>外观 Facade</th></tr></thead><tbody><tr><td>目的</td><td>接口不兼容 → 转换</td><td>多个接口 → 简化</td></tr><tr><td>被包装数量</td><td>一个类</td><td>多个类</td></tr><tr><td>场景</td><td>第三方 SDK 接入</td><td>子系统简化</td></tr></tbody></table>
+
+<hr/>
+
+<h2>📚 References</h2>
+<ul><li>https://refactoring.guru/design-patterns/adapter</li><li>https://refactoring.guru/design-patterns/adapter/python/example</li><li>https://docs.python.org/3/library/abc.html</li></ul>
+
+<h2>🧒 ELI5</h2>
+<p>适配器就像电源插头转换器。你从中国带来一个两脚插头的笔记本，到美国发现插座是三孔的。转换器不改变笔记本，也不改变插座——它中间做一个「翻译」，让不兼容的东西能一起工作。</p>
+
+<p>Adapter is like a power plug converter. You bring a Chinese laptop with a two-prong plug to the US with three-prong outlets. The converter doesn't change your laptop or the outlet — it translates in the middle so incompatible things work together.</p>
 
       </div>
     </div>
